@@ -8,6 +8,7 @@ on:
       - "tests/worker_foundation.test.mjs"
       - "tests/ai_assistant_api.test.mjs"
       - "tests/auth_foundation.test.mjs"
+      - "tests/premium_plans.test.mjs"
       - "migrations/**"
       - "wrangler.toml"
       - ".github/workflows/worker-foundation.yml"
@@ -17,6 +18,8 @@ on:
       - "worker/**"
       - "tests/worker_foundation.test.mjs"
       - "tests/ai_assistant_api.test.mjs"
+      - "tests/premium_plans.test.mjs"
+      - "migrations/**"
       - "wrangler.toml"
       - ".github/workflows/worker-foundation.yml"
   workflow_dispatch:
@@ -38,6 +41,8 @@ jobs:
         run: node --test tests/auth_foundation.test.mjs
       - name: Test AI assistant API
         run: node --test tests/ai_assistant_api.test.mjs
+      - name: Test Premium plans and monthly usage rules
+        run: node --test tests/premium_plans.test.mjs
       - name: Verify Wrangler configuration
         run: |
           test -f worker/index.js
