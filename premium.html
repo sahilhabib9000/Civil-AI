@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Premium Plans | CIVIL AI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#081321;color:#e5eef8;font-family:Arial,sans-serif}
+header{padding:20px 6%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #29445f;gap:16px;flex-wrap:wrap}
+.brand{font-size:23px;font-weight:800;color:#38bdf8}a{color:#7dd3fc;text-decoration:none}
+main{width:min(1120px,92%);margin:42px auto 70px}.intro{text-align:center;margin-bottom:28px}.eyebrow{color:#38bdf8;font-size:12px;letter-spacing:2px;font-weight:bold}
+h1{font-size:clamp(32px,6vw,48px);margin:12px 0}.intro p,.muted{color:#a9bbcf;line-height:1.7}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px;margin-top:28px}
+.plan{background:linear-gradient(145deg,#142a43,#0e1d30);border:1px solid #29445f;border-radius:16px;padding:24px;display:flex;flex-direction:column}
+.plan.featured{border-color:#38bdf8;box-shadow:0 0 0 1px #38bdf8}
+.plan h2{margin:0;color:#7dd3fc}.price{font-size:34px;font-weight:800;margin:18px 0 5px}.price small{font-size:14px;color:#a9bbcf;font-weight:normal}
+.plan ul{padding-left:20px;color:#cbd5e1;line-height:1.9;flex:1}
+button{border:0;border-radius:9px;padding:14px 18px;background:#0284c7;color:#fff;font-weight:bold;font-size:15px;cursor:pointer;width:100%}
+button:disabled{opacity:.55;cursor:not-allowed}
+#status{margin:24px auto 0;padding:15px;border:1px solid #29445f;border-radius:10px;background:#10243a;max-width:760px;min-height:48px;line-height:1.6}
+.notice{max-width:850px;margin:24px auto;color:#a9bbcf;font-size:13px;line-height:1.7}
+.actions{text-align:center;margin-top:18px;display:flex;gap:20px;justify-content:center;flex-wrap:wrap}
+@media(max-width:560px){header{padding:16px 4%}.plan{padding:20px}}
+</style>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+</head>
+<body>
+<header><div class="brand">CIVIL AI</div><nav><a href="index.html">Home</a>　<a href="account.html">Account</a>　<a href="dashboard.html">Dashboard</a></nav></header>
+<main>
+<div class="intro"><div class="eyebrow">CIVIL AI MEMBERSHIP</div><h1>Choose your Premium Plan</h1><p>Professional tools and monthly usage limits for civil-engineering workflows.</p></div>
+<div class="actions"><a href="#plans">View plans ↓</a><a href="account.html">Sign in / Create account</a></div>
+<div id="plans" class="plans">
+<article class="plan"><h2>Individual</h2><div class="price">₹599 <small>/ 30 days</small></div><p class="muted">For independent engineers.</p><ul><li>1 BOQ generation</li><li>1 project report</li><li>2 mix designs</li><li>10 drawing/PDF pages</li><li>1 cost estimate</li><li>1 structural analysis run</li><li>1 active project</li></ul><button data-plan="individual">Choose Individual</button></article>
+<article class="plan featured"><h2>Professional</h2><div class="price">₹1,299 <small>/ 30 days</small></div><p class="muted">For regular professional work.</p><ul><li>3 BOQ generations</li><li>2 project reports</li><li>5 mix designs</li><li>50 drawing/PDF pages</li><li>3 cost estimates</li><li>3 structural analysis runs</li><li>3 active projects</li></ul><button data-plan="professional">Choose Professional</button></article>
+<article class="plan"><h2>Engineering Team</h2><div class="price">₹2,999 <small>/ 30 days</small></div><p class="muted">For small engineering teams.</p><ul><li>10 BOQ generations</li><li>6 project reports</li><li>15 mix designs</li><li>150 drawing/PDF pages</li><li>10 cost estimates</li><li>10 structural analysis runs</li><li>Up to 5 seats; 10 active projects</li></ul><button data-plan="team">Choose Team</button></article>
+</div>
+<div id="status" role="status" aria-live="polite">Checking account and payment service…</div>
+<p class="notice"><strong>Test mode:</strong> Checkout is connected to Razorpay Test Mode. No real payment should be made or captured. Use only Razorpay's official test payment details. Access is enabled only after the backend verifies the captured payment. The current test flow grants 30 days from one successful payment; automatic monthly renewal is not enabled yet.<br><br>Plan quotas are monthly allowances. Structural analysis and mix-design outputs are engineering aids, not certified designs, laboratory test results or professional sign-off. Applicable taxes, if any, are not included in displayed prices.</p>
+</main>
+<script>
+const API="";
+const statusBox=document.getElementById("status");
+function say(message){statusBox.textContent=message}
+async function api(path,body){
+ const response=await fetch(API+path,{method:body===undefined?"GET":"POST",credentials:"include",headers:body===undefined?{}:{"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body)});
+ let data={};try{data=await response.json()}catch{}
+ if(!response.ok)throw new Error(data.error||"Request failed. Please try again.");
+ return data;
+}
+let signedIn=false;
+(async()=>{
+ try{const data=await api("/api/auth/me");signedIn=Boolean(data.user&&data.user.email_verified);say(signedIn?"Your verified account is ready. Choose a plan to open Razorpay Test Checkout.":data.user?"Your email is not verified. Verify it before purchasing Premium.":"Please sign in with your verified CIVIL AI account before checkout.");}
+ catch(error){say("Account check: "+error.message+" You can still view the plans; sign in before checkout.")}
+})();
+async function startCheckout(planId,button){
+ button.disabled=true;const old=button.textContent;button.textContent="Preparing checkout…";
+ try{
+  const account=await api("/api/auth/me");
+  if(!account.user){say("Please sign in first. After signing in, return to this Premium page.");window.location.href="account.html";return;}
+  if(!account.user.email_verified){say("Email verification is required. Please verify your account, then return here.");return;}
+  if(typeof Razorpay!=="function")throw new Error("Razorpay Checkout could not load. Refresh the page and try again.");
+  const order=await api("/api/payments/order",{plan_id:planId});
+  if(order.mode!=="test"||!order.key_id||!order.order_id)throw new Error("The server did not return a valid Test Mode order.");
+  const checkout=new Razorpay({
+   key:order.key_id,amount:order.amount,currency:order.currency,name:"CIVIL AI",
+   description:order.plan.name+" — 30 days (Test Mode)",order_id:order.order_id,
+   prefill:{email:account.user.email},
+   notes:{plan_id:planId,environment:"TEST"},
+   theme:{color:"#0284c7"},
+   handler:async function(payment){
+    say("Payment response received. Verifying payment securely with CIVIL AI…");
+    try{
+     const verified=await api("/api/payments/verify",{
+      razorpay_order_id:payment.razorpay_order_id,
+      razorpay_payment_id:payment.razorpay_payment_id,
+      razorpay_signature:payment.razorpay_signature
+     });
+     if(!verified.verified||!verified.premium_access)throw new Error("Payment could not be confirmed. Do not retry immediately; contact support with the order ID.");
+     say("TEST PAYMENT VERIFIED. Premium access is active for 30 days on your account. Open Dashboard to confirm.");
+     const dashboard=document.createElement("a");dashboard.href="dashboard.html";dashboard.textContent=" Open Dashboard";dashboard.style.marginLeft="8px";statusBox.appendChild(dashboard);
+    }catch(error){say("Payment was returned by Checkout, but server verification did not complete: "+error.message+" Please do not make another payment until this order is checked.")}
+   },
+   modal:{ondismiss:function(){say("Checkout closed. No Premium access was granted unless payment is captured and verified.")}}
+  });
+  checkout.on("payment.failed",function(response){say("Test payment failed or was cancelled: "+(response.error&&response.error.description?response.error.description:"Please try again."));});
+  checkout.open();
+  say("Razorpay Test Checkout opened. Complete the test payment there; no real money should be used.");
+ }catch(error){say(error.message)}
+ finally{button.disabled=false;button.textContent=old}
+}
+document.querySelectorAll("[data-plan]").forEach(button=>button.addEventListener("click",()=>startCheckout(button.dataset.plan,button)));
+</script>
+</body></html>
