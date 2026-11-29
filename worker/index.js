@@ -3,6 +3,7 @@
  * AI answers are informational only; never a substitute for engineering review.
  */
 import { handleAuthRequest, getSessionUser, requirePremium } from "./auth.js";
+import { PLAN_CATALOG, readPremiumUsage } from "./premium.js";
 
 const ALLOWED_ORIGIN = "https://civil-ai.pages.dev";
 const AI_MODEL = "@cf/google/gemma-4-26b-a4b-it";
@@ -56,6 +57,15 @@ export default {
       return await handleAuthRequest(request, env, origin);
     }
 
+    // Public, read-only subscription catalogue. No payment is initiated here.
+    if (url.pathname === "/api/plans" && request.method === "GET") {
+      return jsonResponse({
+        currency_options: ["INR", "USD"],
+        billing_interval: "month",
+        plans: Object.values(PLAN_CATALOG)
+      }, 200, origin);
+    }
+
     // All Premium APIs are fail-closed behind the same server-side entitlement guard.
     // Add feature handlers below this gate; never rely on frontend-only locks.
     if (url.pathname === "/api/premium" || url.pathname.startsWith("/api/premium/")) {
@@ -81,6 +91,23 @@ export default {
           premium_access: true,
           user: { id: premium.user.id, email: premium.user.email }
         }, 200, origin);
+      }
+
+      if (url.pathname === "/api/premium/usage" && request.method === "GET") {
+        try {
+          const usage = await readPremiumUsage(env.DB, premium.user.id);
+          if (usage.error === "plan_not_configured") {
+            return jsonResponse({
+              error: "This Premium entitlement has no subscription plan assigned yet."
+            }, 409, origin);
+          }
+          return jsonResponse({ premium_access: true, ...usage }, 200, origin);
+        } catch (error) {
+          console.error("CIVIL AI Premium usage lookup failed:", {
+            name: error instanceof Error ? error.name : "UnknownError"
+          });
+          return jsonResponse({ error: "Could not load Premium usage." }, 503, origin);
+        }
       }
       return jsonResponse({ error: "Premium API route is protected but not implemented yet." }, 501, origin);
     }
