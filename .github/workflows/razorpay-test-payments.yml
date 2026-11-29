@@ -1,0 +1,36 @@
+name: CIVIL AI Razorpay Test Payment Checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "worker/payments.js"
+      - "worker/index.js"
+      - "migrations/0005_razorpay_test_payments.sql"
+      - ".github/workflows/razorpay-test-payments.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "worker/payments.js"
+      - "worker/index.js"
+      - "migrations/0005_razorpay_test_payments.sql"
+      - ".github/workflows/razorpay-test-payments.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  payment-foundation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify payment implementation files
+        run: |
+          test -f worker/payments.js
+          grep -q 'handlePaymentRequest' worker/index.js
+          grep -q 'payment_orders' migrations/0005_razorpay_test_payments.sql
+          grep -q 'RAZORPAY_KEY_SECRET' worker/payments.js
+          grep -q 'X-Razorpay-Signature' worker/payments.js
