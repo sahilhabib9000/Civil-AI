@@ -1,0 +1,207 @@
+import { getSessionUser } from "./auth.js";
+import { PLAN_CATALOG } from "./premium.js";
+
+const MAX_BODY_BYTES = 8192;
+const PLAN_IDS = new Set(Object.keys(PLAN_CATALOG));
+
+function json(payload, status, origin) {
+  const headers = new Headers({
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Vary": "Origin"
+  });
+  if (origin === "https://civil-ai.pages.dev") {
+    headers.set("Access-Control-Allow-Origin", origin);
+    headers.set("Access-Control-Allow-Credentials", "true");
+  }
+  return new Response(JSON.stringify(payload), { status, headers });
+}
+
+async function readBody(request) {
+  if (!(request.headers.get("Content-Type") || "").toLowerCase().includes("application/json")) return null;
+  const raw = await request.text();
+  if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return null;
+  try { return JSON.parse(raw); } catch { return null; }
+}
+
+function hex(bytes) {
+  return [...new Uint8Array(bytes)].map(value => value.toString(16).padStart(2, "0")).join("");
+}
+
+async function hmacHex(secret, message) {
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  return hex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message)));
+}
+
+function safeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+async function razorpay(env, path, options = {}) {
+  if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) throw new Error("payment_not_configured");
+  const auth = btoa(env.RAZORPAY_KEY_ID + ":" + env.RAZORPAY_KEY_SECRET);
+  const response = await fetch("https://api.razorpay.com/v1" + path, {
+    ...options,
+    headers: {
+      "Authorization": "Basic " + auth,
+      "Content-Type": "application/json",
+      ...(options.headers || {})
+    }
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    console.error("Razorpay API request failed", { status: response.status, code: payload?.error?.code || "provider_error" });
+    throw new Error("payment_provider_error");
+  }
+  return payload;
+}
+
+async function activatePayment(db, { userId, planId, orderId, paymentId, now }) {
+  const plan = PLAN_CATALOG[planId];
+  if (!plan) throw new Error("invalid_plan");
+  const order = await db.prepare(
+    "SELECT id, user_id, plan_id, amount, currency, status FROM payment_orders WHERE provider_order_id = ? LIMIT 1"
+  ).bind(orderId).first();
+  if (!order || order.user_id !== userId || order.plan_id !== planId ||
+      order.amount !== plan.price.INR * 100 || order.currency !== "INR") {
+    throw new Error("order_mismatch");
+  }
+  if (order.status === "paid") {
+    const existing = await db.prepare(
+      "SELECT id FROM premium_entitlements WHERE provider = 'razorpay' AND provider_reference = ? LIMIT 1"
+    ).bind(paymentId).first();
+    return { activated: Boolean(existing), already_processed: true };
+  }
+  const entitlementId = crypto.randomUUID();
+  const expiresAt = now + 30 * 24 * 60 * 60;
+  await db.batch([
+    db.prepare(
+      "INSERT OR IGNORE INTO premium_entitlements (id, user_id, status, starts_at, expires_at, provider, provider_reference, created_at, plan_id) VALUES (?, ?, 'active', ?, ?, 'razorpay', ?, ?, ?)"
+    ).bind(entitlementId, userId, now, expiresAt, paymentId, now, planId),
+    db.prepare(
+      "UPDATE payment_orders SET status = 'paid', provider_payment_id = ?, paid_at = ? WHERE provider_order_id = ? AND user_id = ? AND status = 'created'"
+    ).bind(paymentId, now, orderId, userId)
+  ]);
+  const confirmed = await db.prepare(
+    "SELECT id FROM premium_entitlements WHERE provider = 'razorpay' AND provider_reference = ? AND user_id = ? LIMIT 1"
+  ).bind(paymentId, userId).first();
+  return { activated: Boolean(confirmed), already_processed: false };
+}
+
+export async function handlePaymentRequest(request, env, origin) {
+  const url = new URL(request.url);
+  const route = url.pathname;
+
+  if (route === "/api/payments/webhook" && request.method === "POST") {
+    if (!env.RAZORPAY_WEBHOOK_SECRET) return json({ error: "Webhook verification is not configured." }, 503, origin);
+    const raw = await request.text();
+    if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return json({ error: "Payload too large." }, 413, origin);
+    const supplied = request.headers.get("X-Razorpay-Signature") || "";
+    const expected = await hmacHex(env.RAZORPAY_WEBHOOK_SECRET, raw);
+    if (!safeEqual(supplied, expected)) return json({ error: "Invalid webhook signature." }, 400, origin);
+    let event;
+    try { event = JSON.parse(raw); } catch { return json({ error: "Invalid webhook payload." }, 400, origin); }
+    if (event?.event !== "payment.captured" && event?.event !== "order.paid") {
+      return json({ received: true, ignored: true }, 200, origin);
+    }
+    const payment = event?.payload?.payment?.entity;
+    const orderId = payment?.order_id;
+    const paymentId = payment?.id;
+    if (!orderId || !paymentId || payment?.status !== "captured") return json({ error: "Captured payment details are missing." }, 400, origin);
+    const order = await env.DB.prepare(
+      "SELECT user_id, plan_id FROM payment_orders WHERE provider_order_id = ? LIMIT 1"
+    ).bind(orderId).first();
+    if (!order) return json({ error: "Order not found." }, 404, origin);
+    try {
+      await activatePayment(env.DB, { userId: order.user_id, planId: order.plan_id, orderId, paymentId, now: Math.floor(Date.now() / 1000) });
+      const eventId = typeof event.id === "string" ? event.id : paymentId;
+      await env.DB.prepare(
+        "INSERT OR IGNORE INTO webhook_events (provider, event_id, processed_at) VALUES ('razorpay', ?, ?)"
+      ).bind(eventId, Math.floor(Date.now() / 1000)).run();
+      return json({ received: true }, 200, origin);
+    } catch (error) {
+      console.error("Razorpay webhook processing failed", { name: error instanceof Error ? error.name : "UnknownError" });
+      return json({ error: "Webhook could not be processed." }, 500, origin);
+    }
+  }
+
+  if (route !== "/api/payments/order" && route !== "/api/payments/verify") return null;
+  if (request.method !== "POST") return json({ error: "Method not allowed." }, 405, origin);
+  const user = await getSessionUser(request, env);
+  if (!user || Number(user.email_verified) !== 1) return json({ error: "Verified sign-in is required." }, 401, origin);
+  if (!env?.DB || !env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) {
+    return json({ error: "Test payment service is not configured." }, 503, origin);
+  }
+  const body = await readBody(request);
+  if (!body) return json({ error: "Invalid JSON request." }, 400, origin);
+
+  if (route === "/api/payments/order") {
+    const planId = typeof body.plan_id === "string" ? body.plan_id : "";
+    if (!PLAN_IDS.has(planId)) return json({ error: "Choose a valid plan." }, 400, origin);
+    const plan = PLAN_CATALOG[planId];
+    const amount = plan.price.INR * 100;
+    try {
+      const created = await razorpay(env, "/orders", {
+        method: "POST",
+        body: JSON.stringify({
+          amount,
+          currency: "INR",
+          receipt: crypto.randomUUID(),
+          notes: { civil_ai_user_id: user.id, civil_ai_plan_id: planId, billing_period: "30_days" }
+        })
+      });
+      if (!created?.id || created.amount !== amount || created.currency !== "INR") {
+        return json({ error: "Payment provider returned an invalid order." }, 502, origin);
+      }
+      const now = Math.floor(Date.now() / 1000);
+      await env.DB.prepare(
+        "INSERT INTO payment_orders (id, user_id, provider_order_id, plan_id, amount, currency, status, created_at) VALUES (?, ?, ?, ?, ?, 'INR', 'created', ?)"
+      ).bind(crypto.randomUUID(), user.id, created.id, planId, amount, now).run();
+      return json({
+        order_id: created.id,
+        amount,
+        currency: "INR",
+        plan: { id: planId, name: plan.name },
+        key_id: env.RAZORPAY_KEY_ID,
+        mode: "test"
+      }, 201, origin);
+    } catch (error) {
+      console.error("Razorpay order creation failed", { name: error instanceof Error ? error.name : "UnknownError" });
+      return json({ error: "Could not create a test payment order." }, 502, origin);
+    }
+  }
+
+  const orderId = typeof body.razorpay_order_id === "string" ? body.razorpay_order_id : "";
+  const paymentId = typeof body.razorpay_payment_id === "string" ? body.razorpay_payment_id : "";
+  const signature = typeof body.razorpay_signature === "string" ? body.razorpay_signature : "";
+  if (!orderId || !paymentId || !signature || orderId.length > 100 || paymentId.length > 100) {
+    return json({ error: "Payment verification details are incomplete." }, 400, origin);
+  }
+  const order = await env.DB.prepare(
+    "SELECT plan_id FROM payment_orders WHERE provider_order_id = ? AND user_id = ? LIMIT 1"
+  ).bind(orderId, user.id).first();
+  if (!order) return json({ error: "Payment order not found." }, 404, origin);
+  try {
+    const expected = await hmacHex(env.RAZORPAY_KEY_SECRET, orderId + "|" + paymentId);
+    if (!safeEqual(signature, expected)) return json({ error: "Payment signature is invalid." }, 400, origin);
+    const payment = await razorpay(env, "/payments/" + encodeURIComponent(paymentId));
+    if (payment.order_id !== orderId || payment.status !== "captured" ||
+        payment.currency !== "INR" || Number(payment.amount) !== PLAN_CATALOG[order.plan_id].price.INR * 100) {
+      return json({ error: "Payment is not captured or does not match this order." }, 409, origin);
+    }
+    const result = await activatePayment(env.DB, {
+      userId: user.id, planId: order.plan_id, orderId, paymentId, now: Math.floor(Date.now() / 1000)
+    });
+    if (!result.activated) return json({ error: "Premium activation could not be confirmed." }, 503, origin);
+    return json({ verified: true, premium_access: true, plan_id: order.plan_id, already_processed: result.already_processed }, 200, origin);
+  } catch (error) {
+    console.error("Razorpay payment verification failed", { name: error instanceof Error ? error.name : "UnknownError" });
+    return json({ error: "Payment verification is temporarily unavailable." }, 503, origin);
+  }
+}
