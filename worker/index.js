@@ -4,6 +4,7 @@
  */
 import { handleAuthRequest, getSessionUser, requirePremium } from "./auth.js";
 import { PLAN_CATALOG, readPremiumUsage } from "./premium.js";
+import { handlePaymentRequest } from "./payments.js";
 
 const ALLOWED_ORIGIN = "https://civil-ai.pages.dev";
 const AI_MODEL = "@cf/google/gemma-4-26b-a4b-it";
@@ -57,7 +58,17 @@ export default {
       return await handleAuthRequest(request, env, origin);
     }
 
-    // Public, read-only subscription catalogue. No payment is initiated here.
+    if (url.pathname.startsWith("/api/payments/")) {
+      try {
+        const paymentResponse = await handlePaymentRequest(request, env, origin);
+        if (paymentResponse) return paymentResponse;
+      } catch (error) {
+        console.error("CIVIL AI payment handler failed:", { name: error instanceof Error ? error.name : "UnknownError" });
+        return jsonResponse({ error: "Payment service is temporarily unavailable." }, 503, origin);
+      }
+    }
+
+    // Public, read-only subscription catalogue.
     if (url.pathname === "/api/plans" && request.method === "GET") {
       return jsonResponse({
         currency_options: ["INR", "USD"],
