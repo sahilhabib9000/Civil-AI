@@ -56,8 +56,11 @@ async function razorpay(env, path, options = {}) {
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    console.error("Razorpay API request failed", { status: response.status, code: payload?.error?.code || "provider_error" });
-    throw new Error("payment_provider_error");
+    const providerError = new Error("payment_provider_error");
+    providerError.providerStatus = response.status;
+    providerError.providerCode = typeof payload?.error?.code === "string" ? payload.error.code.slice(0, 80) : "provider_error";
+    console.error("Razorpay API request failed", { status: providerError.providerStatus, code: providerError.providerCode });
+    throw providerError;
   }
   return payload;
 }
@@ -172,8 +175,21 @@ export async function handlePaymentRequest(request, env, origin) {
         mode: "test"
       }, 201, origin);
     } catch (error) {
-      console.error("Razorpay order creation failed", { name: error instanceof Error ? error.name : "UnknownError" });
-      return json({ error: "Could not create a test payment order." }, 502, origin);
+      console.error("Razorpay order creation failed", {
+        name: error instanceof Error ? error.name : "UnknownError",
+        provider_status: Number.isInteger(error?.providerStatus) ? error.providerStatus : null,
+        provider_code: typeof error?.providerCode === "string" ? error.providerCode : null
+      });
+      if (Number.isInteger(error?.providerStatus)) {
+        const code = typeof error.providerCode === "string" ? error.providerCode : "provider_error";
+        return json({
+          error: "Razorpay rejected the test order (HTTP " + error.providerStatus + ", " + code + ").",
+          diagnostic: error.providerStatus === 401
+            ? "Check that RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET are the matching TEST MODE key pair."
+            : "Check the Razorpay Test Mode account and order API settings."
+        }, 502, origin);
+      }
+      return json({ error: "Could not save the test order in CIVIL AI. Check Worker database logs." }, 503, origin);
     }
   }
 
