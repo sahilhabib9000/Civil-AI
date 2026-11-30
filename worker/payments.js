@@ -110,25 +110,41 @@ export async function handlePaymentRequest(request, env, origin) {
     if (!safeEqual(supplied, expected)) return json({ error: "Invalid webhook signature." }, 400, origin);
     let event;
     try { event = JSON.parse(raw); } catch { return json({ error: "Invalid webhook payload." }, 400, origin); }
-    if (event?.event !== "payment.captured" && event?.event !== "order.paid") {
+    if (event?.event !== "payment.captured") {
       return json({ received: true, ignored: true }, 200, origin);
     }
     const payment = event?.payload?.payment?.entity;
     const orderId = payment?.order_id;
     const paymentId = payment?.id;
     if (!orderId || !paymentId || payment?.status !== "captured") return json({ error: "Captured payment details are missing." }, 400, origin);
+    const eventId = typeof event.id === "string" && event.id.length <= 120 ? event.id : paymentId;
     const order = await env.DB.prepare(
       "SELECT user_id, plan_id FROM payment_orders WHERE provider_order_id = ? LIMIT 1"
     ).bind(orderId).first();
     if (!order) return json({ error: "Order not found." }, 404, origin);
+    let claimed = false;
     try {
-      await activatePayment(env.DB, { userId: order.user_id, planId: order.plan_id, orderId, paymentId, now: Math.floor(Date.now() / 1000) });
-      const eventId = typeof event.id === "string" ? event.id : paymentId;
-      await env.DB.prepare(
+      // Claim the unique provider event before applying its side effects. This
+      // prevents concurrent Razorpay retries from activating the same payment twice.
+      const claim = await env.DB.prepare(
         "INSERT OR IGNORE INTO webhook_events (provider, event_id, processed_at) VALUES ('razorpay', ?, ?)"
       ).bind(eventId, Math.floor(Date.now() / 1000)).run();
+      if (!Number(claim?.meta?.changes || 0)) {
+        return json({ received: true, duplicate: true }, 200, origin);
+      }
+      claimed = true;
+      await activatePayment(env.DB, { userId: order.user_id, planId: order.plan_id, orderId, paymentId, now: Math.floor(Date.now() / 1000) });
       return json({ received: true }, 200, origin);
     } catch (error) {
+      if (claimed) {
+        try {
+          await env.DB.prepare(
+            "DELETE FROM webhook_events WHERE provider = 'razorpay' AND event_id = ?"
+          ).bind(eventId).run();
+        } catch (cleanupError) {
+          console.error("Razorpay webhook claim cleanup failed", { name: cleanupError instanceof Error ? cleanupError.name : "UnknownError" });
+        }
+      }
       console.error("Razorpay webhook processing failed", { name: error instanceof Error ? error.name : "UnknownError" });
       return json({ error: "Webhook could not be processed." }, 500, origin);
     }
