@@ -8,7 +8,9 @@ function extractFunction(name, nextName) {
   const start = html.indexOf("function " + name + "(");
   assert.notEqual(start, -1, name + " must exist in index.html");
   const end = nextName
-    ? html.indexOf("function " + nextName + "(", start)
+    ? Math.max(start, html.indexOf("async function " + nextName + "(", start) >= 0
+        ? html.indexOf("async function " + nextName + "(", start)
+        : html.indexOf("function " + nextName + "(", start))
     : html.indexOf("</script>", start);
   assert.notEqual(end, -1, "Could not find end of " + name);
   return html.slice(start, end).trim();
