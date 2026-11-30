@@ -110,24 +110,32 @@ export async function handlePaymentRequest(request, env, origin) {
     if (!safeEqual(supplied, expected)) return json({ error: "Invalid webhook signature." }, 400, origin);
     let event;
     try { event = JSON.parse(raw); } catch { return json({ error: "Invalid webhook payload." }, 400, origin); }
-    if (event?.event !== "payment.captured" && event?.event !== "order.paid") {
+    if (event?.event !== "payment.captured") {
       return json({ received: true, ignored: true }, 200, origin);
     }
     const payment = event?.payload?.payment?.entity;
     const orderId = payment?.order_id;
     const paymentId = payment?.id;
     if (!orderId || !paymentId || payment?.status !== "captured") return json({ error: "Captured payment details are missing." }, 400, origin);
+    const eventId = typeof event.id === "string" && event.id.length <= 120 ? event.id : paymentId;
     const order = await env.DB.prepare(
       "SELECT user_id, plan_id FROM payment_orders WHERE provider_order_id = ? LIMIT 1"
     ).bind(orderId).first();
     if (!order) return json({ error: "Order not found." }, 404, origin);
     try {
-      await activatePayment(env.DB, { userId: order.user_id, planId: order.plan_id, orderId, paymentId, now: Math.floor(Date.now() / 1000) });
-      const eventId = typeof event.id === "string" ? event.id : paymentId;
-      await env.DB.prepare(
+      // Payment activation is idempotent at the database level: entitlement
+      // provider_reference and payment_orders.provider_payment_id are unique.
+      // Record the webhook event only after activation, so a transient failure
+      // can be retried instead of leaving a permanently claimed, unprocessed event.
+      const activation = await activatePayment(env.DB, {
+        userId: order.user_id, planId: order.plan_id, orderId, paymentId,
+        now: Math.floor(Date.now() / 1000)
+      });
+      if (!activation.activated) throw new Error("premium_activation_not_confirmed");
+      const recorded = await env.DB.prepare(
         "INSERT OR IGNORE INTO webhook_events (provider, event_id, processed_at) VALUES ('razorpay', ?, ?)"
       ).bind(eventId, Math.floor(Date.now() / 1000)).run();
-      return json({ received: true }, 200, origin);
+      return json({ received: true, duplicate: Number(recorded?.meta?.changes || 0) === 0 }, 200, origin);
     } catch (error) {
       console.error("Razorpay webhook processing failed", { name: error instanceof Error ? error.name : "UnknownError" });
       return json({ error: "Webhook could not be processed." }, 500, origin);

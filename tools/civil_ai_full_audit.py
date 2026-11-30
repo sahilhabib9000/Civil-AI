@@ -20,14 +20,21 @@ files = {
     "guardian": read("guardian.html"),
     "wrangler": read("wrangler.toml"),
     "worker": read("worker/index.js"),
+    "payments_worker": read("worker/payments.js"),
+    "premium_worker": read("worker/premium.js"),
     "auth": read("worker/auth.js"),
     "migration": read("migrations/0001_auth_entitlements.sql"),
-    "admin_migration": read("migrations/0002_admin_audit_logs.sql"),
+    "email_migration": read("migrations/0002_email_verification.sql"),
+    "admin_migration": read("migrations/0003_admin_audit_logs.sql"),
+    "premium_migration": read("migrations/0004_premium_plans_usage.sql"),
+    "payments_migration": read("migrations/0005_razorpay_test_payments.sql"),
     "ai_tests": read("tests/ai_assistant_api.test.mjs"),
     "auth_tests": read("tests/auth_e2e.test.mjs"),
     "calculator_tests": read("tests/calculator_regression.test.cjs"),
     "brick_tests": read("tests/brick_calculator.test.cjs"),
     "dom_tests": read("tests/dom_xss_regression.test.cjs"),
+    "payment_tests": read("tests/payments.test.mjs"),
+    "premium_tests": read("tests/premium_plans.test.mjs"),
     "security_audit": read("tools/civil_ai_security_audit.py"),
 }
 workflow_dir = ROOT / ".github/workflows"
@@ -44,6 +51,7 @@ def has(text, pattern):
     return bool(re.search(pattern, text, re.I | re.M))
 
 idx, worker, auth = files["index"], files["worker"], files["auth"]
+payments_worker, premium_worker = files["payments_worker"], files["premium_worker"]
 coverage["frontend_calculators"] = {
     "concrete": "function ccCalculate" in idx,
     "steel": "function steelCalculate" in idx,
@@ -56,6 +64,8 @@ coverage["regression_tests"] = {
     "ai_api": bool(files["ai_tests"]),
     "auth_e2e": bool(files["auth_tests"]),
     "dom_xss": bool(files["dom_tests"]),
+    "payment_webhook": bool(files["payment_tests"]),
+    "premium_quota": bool(files["premium_tests"]),
 }
 coverage["ai_assistant_backend_call"] = has(idx, r'fetch\s*\(\s*["\']https://civil-ai-backend[^\']*/api/ai/ask')
 coverage["ai_worker_route"] = 'url.pathname === "/api/ai/ask"' in worker
@@ -86,6 +96,8 @@ coverage["premium"] = {
     "require_premium_guard_defined": "export async function requirePremium" in auth,
     "require_premium_guard_used_by_worker_routes": "requirePremium(" in worker,
     "premium_api_routes_detected": has(worker, r'premium|boq|report|takeoff|estimate|structural'),
+    "quota_consumer_defined": "export async function consumePremiumQuota" in premium_worker,
+    "quota_consumer_used_by_worker_routes": "consumePremiumQuota(" in worker,
 }
 if coverage["premium"]["entitlement_table"] and coverage["premium"]["require_premium_guard_defined"] and not coverage["premium"]["require_premium_guard_used_by_worker_routes"]:
     finding("PREM-001", "critical", "Premium access control", "Premium entitlement guard exists but is not wired into Worker feature routes",
@@ -97,9 +109,11 @@ elif not coverage["premium"]["entitlement_table"] or not coverage["premium"]["re
             "Implement the entitlement schema and require verified sessions plus active entitlements on every Premium endpoint.")
 
 coverage["payments"] = {
-    "provider_or_checkout_in_worker": has(worker + auth, r'razorpay|stripe|cashfree|payu|checkout'),
-    "webhook_route": has(worker + auth, r'webhook'),
-    "signature_verification": has(worker + auth, r'webhook.{0,80}signature|signature.{0,80}webhook|verify.{0,40}signature'),
+    "provider_or_checkout_in_worker": has(payments_worker, r'razorpay|checkout'),
+    "webhook_route": has(payments_worker, r'api/payments/webhook'),
+    "signature_verification": has(payments_worker, r'X-Razorpay-Signature|hmacHex'),
+    "event_idempotency": has(payments_worker, r'INSERT OR IGNORE INTO webhook_events'),
+    "payment_tests": bool(files["payment_tests"]),
 }
 if not coverage["payments"]["provider_or_checkout_in_worker"] or not coverage["payments"]["webhook_route"]:
     finding("PAY-001", "critical", "Payments", "Verified payment-to-entitlement workflow is not implemented",
@@ -109,6 +123,12 @@ elif not coverage["payments"]["signature_verification"]:
     finding("PAY-002", "high", "Payments", "Payment webhook signature verification was not detected",
             "A payment callback route may exist, but the audit did not find signature verification.",
             "Verify provider signatures, replay protection and idempotency before granting entitlements.")
+
+if coverage["premium"]["quota_consumer_defined"] and not coverage["premium"]["quota_consumer_used_by_worker_routes"]:
+    finding("PREM-002", "high", "Premium quota enforcement", "Premium quotas are not yet enforced by feature endpoints",
+            "An atomic quota helper exists and validates the active plan, but no Worker feature route calls it yet. UI quota labels alone do not enforce limits.",
+            "Wire the helper into each Premium generation endpoint before enabling paid use.")
+    coverage["premium"]["quota_enforcement_status"] = "helper tested; not connected to feature routes"
 
 coverage["worker"] = {
     "wrangler_main": has(files["wrangler"], r'^\s*main\s*='),

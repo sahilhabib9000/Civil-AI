@@ -111,6 +111,13 @@ export async function consumePremiumQuota(db, userId, planId, feature, amount = 
     return { allowed: false, reason: "invalid_amount" };
   }
 
+  const entitlement = await db.prepare(
+    "SELECT plan_id FROM premium_entitlements WHERE user_id = ? AND status = 'active' AND starts_at <= ? AND (expires_at IS NULL OR expires_at > ?) ORDER BY starts_at DESC LIMIT 1"
+  ).bind(userId, nowSeconds, nowSeconds).first();
+  if (!entitlement || entitlement.plan_id !== planId) {
+    return { allowed: false, reason: "active_entitlement_required" };
+  }
+
   const limit = plan.quotas[feature];
   const period = monthKey(nowSeconds);
   const row = await db.prepare(

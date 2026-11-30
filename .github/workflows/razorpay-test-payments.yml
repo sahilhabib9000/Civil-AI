@@ -5,7 +5,10 @@ on:
     branches: [main]
     paths:
       - "worker/payments.js"
+      - "tests/payments.test.mjs"
       - "worker/index.js"
+      - "worker/premium.js"
+      - "tests/premium_plans.test.mjs"
       - "migrations/0005_razorpay_test_payments.sql"
       - ".github/workflows/razorpay-test-payments.yml"
   pull_request:
@@ -34,3 +37,5 @@ jobs:
           grep -q 'payment_orders' migrations/0005_razorpay_test_payments.sql
           grep -q 'RAZORPAY_KEY_SECRET' worker/payments.js
           grep -q 'X-Razorpay-Signature' worker/payments.js
+      - name: Run Razorpay signature and webhook idempotency tests
+        run: node --test tests/payments.test.mjs

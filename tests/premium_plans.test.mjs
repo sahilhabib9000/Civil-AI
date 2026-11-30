@@ -47,3 +47,30 @@ test("quota consumer rejects unknown features and invalid amounts", async () => 
     allowed: false, reason: "invalid_amount"
   });
 });
+
+test("quota consumption requires a live entitlement matching the requested plan", async () => {
+  let quotaWriteCount = 0;
+  const db = {
+    prepare(sql) {
+      return {
+        bind(...values) {
+          return {
+            async first() {
+              if (sql.includes("SELECT plan_id FROM premium_entitlements")) {
+                return { plan_id: "professional" };
+              }
+              if (sql.includes("INSERT INTO premium_usage")) {
+                quotaWriteCount++;
+                return { used_count: values[3] };
+              }
+              throw new Error("Unexpected first query");
+            }
+          };
+        }
+      };
+    }
+  };
+  const denied = await consumePremiumQuota(db, "user-1", "individual", "boq_generations", 1, 1795996800);
+  assert.deepEqual(denied, { allowed: false, reason: "active_entitlement_required" });
+  assert.equal(quotaWriteCount, 0);
+});
