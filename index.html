@@ -607,8 +607,7 @@ function brickCalculate() {
   </form>
 
   <p class="ai-note">
-    AI connection is being configured. Answers will be
-    activated after secure AI backend integration.
+    AI-generated guidance is informational. Verify calculations, applicable standards and project decisions with a qualified engineer before use.
   </p>
 </section>
 
@@ -1073,10 +1072,46 @@ function boqCalculate() {
   return true;
 }
 
-function boqPrint() {
+async function boqPrint() {
   if (!boqCalculate()) return false;
-  window.print();
-  return true;
+  const button = document.querySelector('#boq-generator button[onclick="boqPrint()"]');
+  if (button?.disabled) return false;
+  const original = button?.textContent || "Print / Save PDF";
+  if (button) { button.disabled = true; button.textContent = "Checking Premium plan..."; }
+  try {
+    const payload = {
+      request_key: crypto.randomUUID(),
+      project_name: document.getElementById("boqProject").value,
+      client_name: document.getElementById("boqClient").value,
+      location: document.getElementById("boqLocation").value,
+      gst: Number(document.getElementById("boqGst").value),
+      items: [...document.querySelectorAll("#boqRows tr")].map(row => ({
+        description: row.querySelector(".boq-desc").value,
+        quantity: Number(row.querySelector(".boq-qty").value),
+        unit: row.querySelector(".boq-unit").value,
+        rate: Number(row.querySelector(".boq-rate").value)
+      }))
+    };
+    const response = await fetch("https://civil-ai-backend.sahilhabib9000.workers.dev/api/premium/boq/generate", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "BOQ could not be generated.");
+    document.getElementById("boqSubtotal").textContent = "₹" + Number(data.subtotal).toFixed(2);
+    document.getElementById("boqTax").textContent = "₹" + Number(data.tax_amount).toFixed(2);
+    document.getElementById("boqGrandTotal").textContent = "₹" + Number(data.grand_total).toFixed(2);
+    window.alert("BOQ successfully generated and recorded against your " + data.plan + " plan. Remaining this month: " + data.quota.remaining + ".");
+    window.print();
+    return true;
+  } catch (error) {
+    window.alert(error.message || "Please sign in with an active Premium plan.");
+    return false;
+  } finally {
+    if (button) { button.disabled = false; button.textContent = original; }
+  }
 }
 
 document.addEventListener("input", function(event) {
