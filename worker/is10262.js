@@ -113,10 +113,10 @@ export function calculateIS10262Mix(body) {
   if (![fineAbs,coarseAbs,fineMC,coarseMC].every(x => positive(x,0,15))) {
     return invalid("Provide fine/coarse aggregate absorption and current moisture percentages (0–15%).");
   }
-  const fineWet = fineMass * (1+fineMC/100);
-  const coarseWet = coarseMass * (1+coarseMC/100);
-  const fineFreeWater = fineMass * (fineMC-fineAbs)/100;
-  const coarseFreeWater = coarseMass * (coarseMC-coarseAbs)/100;
+  const fineWet = fineMass * (1+fineMC/100) / (1+fineAbs/100);
+  const coarseWet = coarseMass * (1+coarseMC/100) / (1+coarseAbs/100);
+  const fineFreeWater = fineMass * (fineMC-fineAbs)/(100+fineAbs);
+  const coarseFreeWater = coarseMass * (coarseMC-coarseAbs)/(100+coarseAbs);
   const batch = {
     water_to_add_l: water - fineFreeWater - coarseFreeWater,
     binder_kg: binder,
