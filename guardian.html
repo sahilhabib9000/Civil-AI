@@ -148,7 +148,7 @@ footer{color:var(--muted);font-size:10px;margin-top:28px}
       <h1>Company Guardian</h1>
       <div class="sub">Central control room for the CIVIL AI platform</div>
     </div>
-    <div class="status">● DASHBOARD UI · PARTIALLY CONNECTED</div>
+    <div class="status" id="liveStatus">● CHECKING BACKEND HEALTH</div>
   </div>
 
   <section id="overview">
@@ -158,9 +158,9 @@ footer{color:var(--muted);font-size:10px;margin-top:28px}
     </div>
 
     <div class="grid">
-      <div class="card"><div class="metric-label">AI AGENT ROLES</div><div class="metric-value">8</div><div class="metric-note">Planned specialist roles</div></div>
+      <div class="card"><div class="metric-label">AI AGENT ROLES</div><div class="metric-value">8</div><div class="metric-note">Planned roles · not autonomous agents</div></div>
       <div class="card"><div class="metric-label">LATEST SOURCE AUDIT</div><div class="metric-value">PASS</div><div class="metric-note">Latest verified report: 0 warnings, 0 errors</div></div>
-      <div class="card"><div class="metric-label">SYSTEM HEALTH</div><div class="metric-value">—</div><div class="metric-note">Live monitoring pending</div></div>
+      <div class="card"><div class="metric-label">SYSTEM HEALTH</div><div class="metric-value">—</div><div class="metric-note" id="healthDetail">Checking read-only backend health…</div></div>
       <div class="card"><div class="metric-label">APPROVAL QUEUE</div><div class="metric-value">—</div><div class="metric-note">Approval integration pending</div></div>
     </div>
 
@@ -233,7 +233,15 @@ footer{color:var(--muted);font-size:10px;margin-top:28px}
     <div class="notice">Current coverage: expanded static source checks in index.html and guardian.html, including duplicate IDs, internal links, local files, JavaScript element references, accessibility indicators and external-link safety. This is not a live browser test and does not verify calculator formulas, API/backend behavior, authentication, payment processing or firewall effectiveness.</div>
   </section>
 
-  <footer>CIVIL AI COMPANY GUARDIAN · OWNER CONTROLLED · STATIC AUDIT CONNECTED · LIVE MONITORING IN DEVELOPMENT</footer>
+  <section id="project-report" hidden>
+    <h2 class="section-title">Project Report Generator</h2>
+    <div class="card">
+      <h3>In Development</h3>
+      <p class="sub">The Project Report Generator is not available yet. It will remain unavailable until a complete report workflow, server-side Premium quota enforcement and regression tests are ready.</p>
+    </div>
+  </section>
+
+  <footer>CIVIL AI COMPANY GUARDIAN · OWNER CONTROLLED · STATIC AUDIT + READ-ONLY BACKEND HEALTH · AGENT AUTOMATION IN DEVELOPMENT</footer>
 </main>
 </div>
 <div id="toast"></div>
@@ -267,6 +275,27 @@ agents.forEach(([icon, name, description]) => {
  agentCards.appendChild(card);
 });
 
+async function refreshBackendHealth() {
+  const status = document.getElementById("liveStatus");
+  const detail = document.getElementById("healthDetail");
+  const value = document.querySelector("#overview .grid .card:nth-child(3) .metric-value");
+  try {
+    const response = await fetch("https://civil-ai-backend.sahilhabib9000.workers.dev/api/health", {
+      method: "GET",
+      cache: "no-store"
+    });
+    const data = await response.json();
+    if (!response.ok || data.status !== "online") throw new Error("Backend health check failed");
+    value.textContent = "ONLINE";
+    detail.textContent = "Workers AI binding: " + (data.ai_enabled ? "available" : "not configured") + " · checked " + new Date().toLocaleString();
+    status.textContent = "● BACKEND ONLINE · READ-ONLY";
+  } catch {
+    value.textContent = "UNKNOWN";
+    detail.textContent = "Live health check unavailable · " + new Date().toLocaleString();
+    status.textContent = "● BACKEND STATUS UNKNOWN";
+  }
+}
+refreshBackendHealth();
 function showSection(id,btn){
  document.querySelectorAll("main section").forEach(s=>s.hidden=true);
  document.getElementById(id).hidden=false;
