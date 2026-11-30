@@ -282,8 +282,8 @@ export default {
       const now = Math.floor(Date.now() / 1000);
       try {
         const result = await env.DB.prepare(
-          "SELECT u.id, u.email, u.email_verified, u.status, u.created_at, CASE WHEN EXISTS (SELECT 1 FROM premium_entitlements p WHERE p.user_id = u.id AND p.status = 'active' AND p.starts_at <= ? AND (p.expires_at IS NULL OR p.expires_at > ?)) THEN 1 ELSE 0 END AS premium_active FROM users u WHERE (? = '' OR instr(lower(u.email), lower(?)) > 0) ORDER BY u.created_at DESC LIMIT 100"
-        ).bind(now, now, search, search).all();
+          "SELECT u.id, u.email, u.email_verified, u.status, u.created_at, (SELECT p.plan_id FROM premium_entitlements p WHERE p.user_id = u.id AND p.status = 'active' AND p.starts_at <= ? AND (p.expires_at IS NULL OR p.expires_at > ?) ORDER BY p.starts_at DESC LIMIT 1) AS plan_id, CASE WHEN EXISTS (SELECT 1 FROM premium_entitlements p WHERE p.user_id = u.id AND p.status = 'active' AND p.starts_at <= ? AND (p.expires_at IS NULL OR p.expires_at > ?)) THEN 1 ELSE 0 END AS premium_active, (SELECT COALESCE(SUM(pu.used_count), 0) FROM premium_usage pu WHERE pu.user_id = u.id AND pu.period_key = ?) AS monthly_metered_usage FROM users u WHERE (? = '' OR instr(lower(u.email), lower(?)) > 0) ORDER BY u.created_at DESC LIMIT 100"
+        ).bind(now, now, now, now, new Date(now * 1000).toISOString().slice(0, 7), search, search).all();
         return jsonResponse({
           customers: (result?.results || []).map(user => ({
             id: user.id,
@@ -291,6 +291,8 @@ export default {
             email_verified: Number(user.email_verified) === 1,
             status: user.status,
             premium_active: Number(user.premium_active) === 1,
+            plan_id: user.plan_id || null,
+            monthly_metered_usage: Number(user.monthly_metered_usage || 0),
             created_at: user.created_at
           })),
           limit: 100,
