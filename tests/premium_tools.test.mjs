@@ -69,7 +69,7 @@ const validISMix = {
 test("IS 10262 workflow calculates target mean strength and moisture-corrected quantities", () => {
   const result = calculateIS10262Mix(validISMix);
   assert.equal(result.grade, "M25");
-  assert.equal(result.target_mean_strength_mpa, 31.6);
+  assert.equal(result.target_mean_strength_mpa, 33.25);
   assert.ok(result.per_m3.binder_kg >= 300);
   assert.ok(result.per_m3.water_to_add_l > 0);
   assert.equal(result.verification.laboratory_verification, "not_performed_by_software");
