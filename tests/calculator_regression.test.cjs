@@ -139,7 +139,7 @@ function runBoq({ qty, rate, gst, print = false }) {
 }
 
 {
-  assert.match(html, /async function boqPrint\\(\\)/);
+  assert.ok(html.includes("async function boqPrint()"));
   assert.ok(html.includes("api/premium/boq/generate"));
   assert.ok(html.includes("window.print()"));
   assert.ok(html.includes("consumePremiumQuota"));
