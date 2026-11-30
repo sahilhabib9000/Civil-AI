@@ -5,6 +5,7 @@
 import { handleAuthRequest, getSessionUser, requirePremium } from "./auth.js";
 import { PLAN_CATALOG, readPremiumUsage, consumePremiumQuota } from "./premium.js";
 import { handlePaymentRequest } from "./payments.js";
+import { handlePremiumToolRequest } from "./premium-tools.js";
 
 const ALLOWED_ORIGIN = "https://civil-ai.pages.dev";
 const AI_MODEL = "@cf/google/gemma-4-26b-a4b-it";
@@ -219,6 +220,17 @@ export default {
         await env.DB.prepare("UPDATE premium_outputs SET status = 'completed', payload_json = ? WHERE id = ?")
           .bind(JSON.stringify(result), outputId).run();
         return jsonResponse(result, 200, origin);
+      }
+      try {
+        const toolResponse = await handlePremiumToolRequest(request, env, premium.user, {
+          jsonResponse, origin, consumePremiumQuota
+        });
+        if (toolResponse) return toolResponse;
+      } catch (error) {
+        console.error("CIVIL AI Premium tool failed:", {
+          name: error instanceof Error ? error.name : "UnknownError"
+        });
+        return jsonResponse({ error: "Premium tool calculation is temporarily unavailable." }, 503, origin);
       }
       return jsonResponse({ error: "Premium API route is protected but not implemented yet." }, 501, origin);
     }

@@ -22,6 +22,8 @@ files = {
     "worker": read("worker/index.js"),
     "payments_worker": read("worker/payments.js"),
     "premium_worker": read("worker/premium.js"),
+    "premium_tools": read("worker/premium-tools.js"),
+    "premium_tools_tests": read("tests/premium_tools.test.mjs"),
     "auth": read("worker/auth.js"),
     "migration": read("migrations/0001_auth_entitlements.sql"),
     "email_migration": read("migrations/0002_email_verification.sql"),
@@ -91,6 +93,21 @@ if not coverage["authentication"]["worker_routes_to_auth_handler"] or not covera
     finding("AUTH-001", "critical", "Authentication", "Worker authentication routing or session lookup is missing",
             "Expected Worker-to-auth-handler routing and session lookup were not both detected.",
             "Restore and test the account registration, verification, session and logout routes.")
+coverage["premium_engineering_tools"] = {
+    "takeoff_calculation": "export function calculateTakeoff" in files["premium_tools"],
+    "mix_estimate": "export function calculatePreliminaryMix" in files["premium_tools"],
+    "beam_analysis": "export function analyzeSimplySupportedBeam" in files["premium_tools"],
+    "quota_metered_routes": all(x in files["premium_tools"] for x in [
+        "/api/premium/takeoff/calculate", "/api/premium/mix-design/calculate",
+        "/api/premium/structural/beam-analysis"
+    ]),
+    "tests": bool(files["premium_tools_tests"]),
+    "worker_handler_connected": "handlePremiumToolRequest" in worker,
+}
+if not all(coverage["premium_engineering_tools"].values()):
+    finding("PREM-003", "high", "Premium engineering tools", "Premium engineering tool backend or quota routes are incomplete",
+            "Takeoff, preliminary mix estimate and beam analysis must have server routes, quota metering and tests before being advertised as available.",
+            "Complete the missing server calculation, authorization, quota reservation and regression tests.")
 coverage["premium"] = {
     "entitlement_table": "CREATE TABLE IF NOT EXISTS premium_entitlements" in files["migration"],
     "require_premium_guard_defined": "export async function requirePremium" in auth,
