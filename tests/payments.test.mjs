@@ -29,7 +29,7 @@ class FakeD1 {
     const statement = {
       bind(...args) { values = args; return statement; },
       async first() {
-        if (sql.includes("SELECT user_id, plan_id FROM payment_orders")) return db.order;
+        if (sql.includes("FROM payment_orders WHERE provider_order_id = ? LIMIT 1")) return db.order;
         if (sql.includes("SELECT id FROM premium_entitlements WHERE provider = 'razorpay' AND provider_reference = ? LIMIT 1")) {
           const item = db.entitlements.get(values[0]);
           return item ? { id: item.id } : null;
