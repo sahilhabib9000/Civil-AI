@@ -1,3 +1,4 @@
+import { calculateIS10262Mix } from "./is10262.js";
 /**
  * Limited-scope, server-side Premium engineering tools.
  * These endpoints are quota-metered and deliberately disclose their scope.
@@ -236,7 +237,7 @@ export async function handlePremiumToolRequest(request, env, user, helpers) {
     return jsonResponse({ error: "A valid request_key (16–80 letters, numbers, _ or -) is required." }, 400, origin);
   }
   const calculated = route.label === "takeoff" ? calculateTakeoff(body) :
-    route.label === "mix-design" ? calculatePreliminaryMix(body) : analyzeSimplySupportedBeam(body);
+    route.label === "mix-design" ? calculateIS10262Mix(body) : analyzeSimplySupportedBeam(body);
   if (calculated.error) return jsonResponse({ error: calculated.error }, 400, origin);
   const planId = await activePlan(env.DB, user.id);
   if (!planId) return jsonResponse({ error: "Your active Premium plan could not be identified." }, 409, origin);

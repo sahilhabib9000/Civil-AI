@@ -51,3 +51,39 @@ test("simply supported beam reactions satisfy vertical equilibrium for UDL and p
 test("beam analysis rejects loads outside the span", () => {
   assert.ok(analyzeSimplySupportedBeam({ span_m: 5, udl_kn_per_m: 0, point_loads: [{ position_m: 6, load_kn: 10 }] }).error);
 });
+
+
+import { calculateIS10262Mix } from "../worker/is10262.js";
+
+const validISMix = {
+  grade: "M25", batch_volume_m3: 1, slump_mm: 100,
+  nominal_max_aggregate_mm: 20, fine_aggregate_zone: "II",
+  water_binder_ratio: 0.45,
+  durability: { max_water_binder_ratio: 0.50, min_binder_kg_m3: 300, max_binder_kg_m3: 450 },
+  cement_specific_gravity: 3.15,
+  fine_aggregate_specific_gravity: 2.65, coarse_aggregate_specific_gravity: 2.70,
+  fine_absorption_percent: 1, coarse_absorption_percent: 0.5,
+  fine_moisture_percent: 3, coarse_moisture_percent: 1
+};
+
+test("IS 10262 workflow calculates target mean strength and moisture-corrected quantities", () => {
+  const result = calculateIS10262Mix(validISMix);
+  assert.equal(result.grade, "M25");
+  assert.equal(result.target_mean_strength_mpa, 33.25);
+  assert.ok(result.per_m3.binder_kg >= 300);
+  assert.ok(result.per_m3.water_to_add_l > 0);
+  assert.equal(result.verification.laboratory_verification, "not_performed_by_software");
+  assert.match(result.notes.join(" "), /does not invent the IS 10262 strength curve/);
+});
+
+test("IS 10262 workflow fails closed when durability limits are missing or exceeded", () => {
+  const missing = { ...validISMix, durability: {} };
+  assert.ok(calculateIS10262Mix(missing).error);
+  const exceeded = { ...validISMix, water_binder_ratio: 0.60 };
+  assert.match(calculateIS10262Mix(exceeded).error, /exceeds the supplied IS 456 durability maximum/);
+});
+
+test("IS 10262 workflow rejects unsupported special concrete and invalid aggregate moisture", () => {
+  assert.ok(calculateIS10262Mix({ ...validISMix, grade: "M80" }).error);
+  assert.ok(calculateIS10262Mix({ ...validISMix, fine_moisture_percent: 30 }).error);
+});
