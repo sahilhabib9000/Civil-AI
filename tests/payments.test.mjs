@@ -63,7 +63,7 @@ class FakeD1 {
         const paymentId = values[4];
         if (!this.entitlements.has(paymentId)) {
           this.entitlements.set(paymentId, {
-            id: values[0], user_id: values[1], plan_id: values[7]
+            id: values[0], user_id: values[1], plan_id: values[6]
           });
           this.entitlementInserts++;
         }
