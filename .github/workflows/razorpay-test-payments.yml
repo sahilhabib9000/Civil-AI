@@ -9,6 +9,8 @@ on:
       - "worker/index.js"
       - "worker/premium.js"
       - "tests/premium_plans.test.mjs"
+      - "tests/premium_boq_api.test.mjs"
+      - "migrations/0006_premium_outputs.sql"
       - "migrations/0005_razorpay_test_payments.sql"
       - ".github/workflows/razorpay-test-payments.yml"
   pull_request:
@@ -16,7 +18,11 @@ on:
     paths:
       - "worker/payments.js"
       - "worker/index.js"
+      - "worker/premium.js"
+      - "tests/premium_plans.test.mjs"
+      - "tests/premium_boq_api.test.mjs"
       - "migrations/0005_razorpay_test_payments.sql"
+      - "migrations/0006_premium_outputs.sql"
       - ".github/workflows/razorpay-test-payments.yml"
 
 permissions:
@@ -37,5 +43,5 @@ jobs:
           grep -q 'payment_orders' migrations/0005_razorpay_test_payments.sql
           grep -q 'RAZORPAY_KEY_SECRET' worker/payments.js
           grep -q 'X-Razorpay-Signature' worker/payments.js
-      - name: Run Razorpay signature and webhook idempotency tests
-        run: node --test tests/payments.test.mjs
+      - name: Run Razorpay, Premium quota and BOQ authorization tests
+        run: node --test tests/payments.test.mjs tests/premium_plans.test.mjs tests/premium_boq_api.test.mjs
