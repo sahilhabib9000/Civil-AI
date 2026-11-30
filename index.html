@@ -330,7 +330,7 @@ footer{text-align:center;padding:30px;color:#94a3b8;border-top:1px solid #263449
         <div id="steelOutput"></div>
     </div>
 </section>
-<p class="boq-note" role="note"><strong>Engineering limitation:</strong> This is a theoretical steel-weight estimate based on nominal diameter and length. It is not a Bar Bending Schedule (BBS) and does not calculate verified bends, hooks, laps, anchorage or wastage. Confirm detailing and quantities against approved drawings and applicable standards.</p>
+<p class="boq-note" role="note"><strong>Engineering limitation:</strong> This is theoretical steel weight only. It is not a Bar Bending Schedule (BBS) and excludes bends, hooks, laps and wastage. Verify all detailing against approved drawings and applicable standards. Confirm detailing and quantities against approved drawings and applicable standards.</p>
 <!-- END STEEL CALCULATOR CARD -->
 
 
@@ -440,7 +440,7 @@ function steelCalculate() {
 <section id="brick-calculator" class="brick-calculator">
   <h2>Brick Calculator</h2>
   <p>Estimate bricks and mortar after deducting door and window openings.</p>
-  <p class="note" role="note"><strong>Opening limitation:</strong> All door and window openings are assumed
+  <p class="note" role="note"><strong>Opening limitation:</strong> Openings must be non-overlapping. All door and window openings are assumed
   to be rectangular and non-overlapping. This calculator uses shared opening dimensions for each
   opening type and does not record opening positions, so it cannot detect overlaps. Check the
   wall drawing and ensure openings do not overlap before relying on the estimate.</p>
