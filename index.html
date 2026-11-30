@@ -47,6 +47,10 @@ footer{text-align:center;padding:30px;color:#94a3b8;border-top:1px solid #263449
 <div class="card"><h3>Project Reports</h3><p>Organize construction project information and reports.</p><a href="#contact">In Development →</a></div>
 </div>
 </section>
+<section id="project-report" style="padding:35px 7%;background:#f1f5f9;color:#0f172a">
+  <h2>Project Report Generator</h2>
+  <p><strong>In Development:</strong> This Premium tool is not available yet. It will be released only after the report workflow, server-side plan quotas and engineering checks are implemented and tested.</p>
+</section>
 <section id="premium-preview" style="padding:45px 7%;background:#10243c;text-align:center"><h2>Unlock CIVIL AI Premium</h2><p style="color:#cbd5e1;line-height:1.7">BOQ, project reports, advanced mix design, drawing takeoff, cost estimation and more.</p><a class="btn" href="premium.html">View Premium Plans & Checkout</a></section>
 <section id="about">
 <h2>About CIVIL AI</h2>
@@ -145,7 +149,7 @@ footer{text-align:center;padding:30px;color:#94a3b8;border-top:1px solid #263449
 
   <div class="result" id="cc-result" aria-live="polite"></div>
   <p class="note" role="note">
-    <strong>Engineering limitation:</strong> This is a nominal-mix quantity estimate only,
+    <strong>Engineering limitation:</strong> This is a nominal-mix quantity estimate only, using a nominal mix ratio,
     using the selected ratio and dry-volume factor. It is not an IS-code laboratory mix design
     and does not account for all aggregate moisture, absorption, bulking or batch corrections.
     Confirm the mix design and material quantities with a qualified concrete engineer before
@@ -326,6 +330,7 @@ footer{text-align:center;padding:30px;color:#94a3b8;border-top:1px solid #263449
         <div id="steelOutput"></div>
     </div>
 </section>
+<p class="boq-note" role="note"><strong>Engineering limitation:</strong> This is theoretical steel weight only. It is not a Bar Bending Schedule (BBS) and excludes bends, hooks, laps and wastage. It excludes cutting-length rules, hooks, bends, laps, couplers and wastage. Verify all detailing against approved drawings and applicable standards. Confirm detailing and quantities against approved drawings and applicable standards.</p>
 <!-- END STEEL CALCULATOR CARD -->
 
 
@@ -435,7 +440,7 @@ function steelCalculate() {
 <section id="brick-calculator" class="brick-calculator">
   <h2>Brick Calculator</h2>
   <p>Estimate bricks and mortar after deducting door and window openings.</p>
-  <p class="note" role="note"><strong>Opening limitation:</strong> All door and window openings are assumed
+  <p class="note" role="note"><strong>Opening limitation:</strong> Openings must be non-overlapping. All door and window openings are assumed
   to be rectangular and non-overlapping. This calculator uses shared opening dimensions for each
   opening type and does not record opening positions, so it cannot detect overlaps. Check the
   wall drawing and ensure openings do not overlap before relying on the estimate.</p>
@@ -607,8 +612,7 @@ function brickCalculate() {
   </form>
 
   <p class="ai-note">
-    AI connection is being configured. Answers will be
-    activated after secure AI backend integration.
+    AI-generated guidance is informational. Verify calculations, applicable standards and project decisions with a qualified engineer before use.
   </p>
 </section>
 
@@ -1073,10 +1077,46 @@ function boqCalculate() {
   return true;
 }
 
-function boqPrint() {
+async function boqPrint() {
   if (!boqCalculate()) return false;
-  window.print();
-  return true;
+  const button = document.querySelector('#boq-generator button[onclick="boqPrint()"]');
+  if (button?.disabled) return false;
+  const original = button?.textContent || "Print / Save PDF";
+  if (button) { button.disabled = true; button.textContent = "Checking Premium plan..."; }
+  try {
+    const payload = {
+      request_key: crypto.randomUUID(),
+      project_name: document.getElementById("boqProject").value,
+      client_name: document.getElementById("boqClient").value,
+      location: document.getElementById("boqLocation").value,
+      gst: Number(document.getElementById("boqGst").value),
+      items: [...document.querySelectorAll("#boqRows tr")].map(row => ({
+        description: row.querySelector(".boq-desc").value,
+        quantity: Number(row.querySelector(".boq-qty").value),
+        unit: row.querySelector(".boq-unit").value,
+        rate: Number(row.querySelector(".boq-rate").value)
+      }))
+    };
+    const response = await fetch("https://civil-ai-backend.sahilhabib9000.workers.dev/api/premium/boq/generate", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "BOQ could not be generated.");
+    document.getElementById("boqSubtotal").textContent = "₹" + Number(data.subtotal).toFixed(2);
+    document.getElementById("boqTax").textContent = "₹" + Number(data.tax_amount).toFixed(2);
+    document.getElementById("boqGrandTotal").textContent = "₹" + Number(data.grand_total).toFixed(2);
+    window.alert("BOQ successfully generated and recorded against your " + data.plan + " plan. Remaining this month: " + data.quota.remaining + ".");
+    window.print();
+    return true;
+  } catch (error) {
+    window.alert(error.message || "Please sign in with an active Premium plan.");
+    return false;
+  } finally {
+    if (button) { button.disabled = false; button.textContent = original; }
+  }
 }
 
 document.addEventListener("input", function(event) {

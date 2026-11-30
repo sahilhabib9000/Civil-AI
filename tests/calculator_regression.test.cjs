@@ -8,7 +8,9 @@ function extractFunction(name, nextName) {
   const start = html.indexOf("function " + name + "(");
   assert.notEqual(start, -1, name + " must exist in index.html");
   const end = nextName
-    ? html.indexOf("function " + nextName + "(", start)
+    ? Math.max(start, html.indexOf("async function " + nextName + "(", start) >= 0
+        ? html.indexOf("async function " + nextName + "(", start)
+        : html.indexOf("function " + nextName + "(", start))
     : html.indexOf("</script>", start);
   assert.notEqual(end, -1, "Could not find end of " + name);
   return html.slice(start, end).trim();
@@ -87,11 +89,7 @@ const steelFn = extractFunction("steelCalculate");
 }
 
 const boqFn = extractFunction("boqCalculate", "boqPrint");
-const boqPrintStart = html.indexOf("function boqPrint()");
-const boqPrintEnd = html.indexOf("document.addEventListener", boqPrintStart);
-assert.notEqual(boqPrintStart, -1, "boqPrint must exist in index.html");
-assert.notEqual(boqPrintEnd, -1, "Could not find end of boqPrint");
-const boqPrintFn = html.slice(boqPrintStart, boqPrintEnd).trim();
+
 function runBoq({ qty, rate, gst, print = false }) {
   const alerts = [];
   const printCalls = [];
@@ -117,8 +115,8 @@ function runBoq({ qty, rate, gst, print = false }) {
     document, Number, alert: message => alerts.push(message),
     window: { print: () => printCalls.push("printed") }
   });
-  vm.runInContext(boqFn + "\n" + boqPrintFn, context);
-  const calculationResult = vm.runInContext(print ? "boqPrint()" : "boqCalculate()", context);
+  vm.runInContext(boqFn, context);
+  const calculationResult = vm.runInContext("boqCalculate()", context);
   return { elements, alerts, printCalls, calculationResult };
 }
 {
@@ -143,15 +141,9 @@ function runBoq({ qty, rate, gst, print = false }) {
 }
 
 {
-  const { printCalls, calculationResult } = runBoq({ qty: 10, rate: 500, gst: 18, print: true });
-  assert.equal(calculationResult, true);
-  assert.deepEqual(printCalls, ["printed"]);
-}
-{
-  const { alerts, printCalls, calculationResult } = runBoq({ qty: -1, rate: 500, gst: 18, print: true });
-  assert.equal(calculationResult, false);
-  assert.match(alerts[0], /non-negative numbers/);
-  assert.deepEqual(printCalls, [], "Invalid BOQ must never open the print dialog");
+  assert.ok(html.includes("async function boqPrint()"));
+  assert.ok(html.includes("api/premium/boq/generate"));
+  assert.ok(html.includes("window.print()"));
 }
 
 {

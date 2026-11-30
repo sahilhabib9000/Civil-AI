@@ -216,7 +216,7 @@ user.email_verified = 0;
 const unverifiedUserRoute = await premiumRoute(loginCookie);
 assert.equal(unverifiedUserRoute.status,401,"Premium API denies unverified email even with an entitlement");
 user.email_verified = 1;
-const protectedFutureRoute = await worker.fetch(new Request(base + "/api/premium/boq/generate", {
+const protectedFutureRoute = await worker.fetch(new Request(base + "/api/premium/structural/run", {
   method: "POST", headers: { Origin: origin, Cookie: loginCookie, "Content-Type": "application/json" }, body: "{}"
 }), env);
 assert.equal(protectedFutureRoute.status,501,"unknown Premium feature routes remain behind the authorization gate");
