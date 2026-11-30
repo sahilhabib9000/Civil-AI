@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "worker/**"
+      - "tests/premium_tools.test.mjs"
       - "tests/worker_foundation.test.mjs"
       - "tests/ai_assistant_api.test.mjs"
       - "tests/auth_foundation.test.mjs"
@@ -43,6 +44,8 @@ jobs:
         run: node --test tests/ai_assistant_api.test.mjs
       - name: Test Premium plans and monthly usage rules
         run: node --test tests/premium_plans.test.mjs
+      - name: Test Premium engineering tool calculations
+        run: node --test tests/premium_tools.test.mjs
       - name: Verify Wrangler configuration
         run: |
           test -f worker/index.js
