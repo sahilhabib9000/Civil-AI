@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS premium_outputs (
   request_key TEXT NOT NULL,
   feature_key TEXT NOT NULL,
   plan_id TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('processing', 'completed', 'denied')),
   payload_json TEXT NOT NULL,
   created_at INTEGER NOT NULL,
   UNIQUE(user_id, request_key)
