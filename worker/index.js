@@ -3,7 +3,7 @@
  * AI answers are informational only; never a substitute for engineering review.
  */
 import { handleAuthRequest, getSessionUser, requirePremium } from "./auth.js";
-import { PLAN_CATALOG, readPremiumUsage } from "./premium.js";
+import { PLAN_CATALOG, readPremiumUsage, consumePremiumQuota } from "./premium.js";
 import { handlePaymentRequest } from "./payments.js";
 
 const ALLOWED_ORIGIN = "https://civil-ai.pages.dev";
@@ -119,6 +119,106 @@ export default {
           });
           return jsonResponse({ error: "Could not load Premium usage." }, 503, origin);
         }
+      }
+      if (url.pathname === "/api/premium/boq/generate" && request.method === "POST") {
+        const contentType = request.headers.get("Content-Type") || "";
+        if (!contentType.toLowerCase().includes("application/json")) {
+          return jsonResponse({ error: "Content-Type must be application/json." }, 415, origin);
+        }
+        const raw = await request.text();
+        if (new TextEncoder().encode(raw).byteLength > 24000) {
+          return jsonResponse({ error: "BOQ request is too large." }, 413, origin);
+        }
+        let body;
+        try { body = JSON.parse(raw); } catch {
+          return jsonResponse({ error: "Invalid BOQ request." }, 400, origin);
+        }
+        const requestKey = typeof body?.request_key === "string" ? body.request_key : "";
+        if (!/^[A-Za-z0-9_-]{16,80}$/.test(requestKey)) {
+          return jsonResponse({ error: "A valid request key is required. Please retry the BOQ generation." }, 400, origin);
+        }
+        const project = typeof body?.project_name === "string" ? body.project_name.trim().slice(0, 120) : "";
+        const client = typeof body?.client_name === "string" ? body.client_name.trim().slice(0, 120) : "";
+        const location = typeof body?.location === "string" ? body.location.trim().slice(0, 160) : "";
+        const gst = Number(body?.gst);
+        const items = Array.isArray(body?.items) ? body.items : [];
+        const units = new Set(["m³", "m²", "m", "kg", "tonne", "Nos", "LS"]);
+        if (!project || !client || !location || !Number.isFinite(gst) || gst < 0 || gst > 100 ||
+            items.length < 1 || items.length > 100) {
+          return jsonResponse({ error: "Enter project, client, location, valid tax and 1–100 BOQ items." }, 400, origin);
+        }
+        let subtotal = 0;
+        const calculatedItems = [];
+        for (const item of items) {
+          const description = typeof item?.description === "string" ? item.description.trim().slice(0, 180) : "";
+          const quantity = Number(item?.quantity);
+          const unit = typeof item?.unit === "string" ? item.unit : "";
+          const rate = Number(item?.rate);
+          if (!description || !Number.isFinite(quantity) || quantity <= 0 || quantity > 1e9 ||
+              !units.has(unit) || !Number.isFinite(rate) || rate < 0 || rate > 1e9) {
+            return jsonResponse({ error: "One or more BOQ rows contain invalid descriptions, quantities, units or rates." }, 400, origin);
+          }
+          const amount = Math.round(quantity * rate * 100) / 100;
+          if (!Number.isFinite(amount) || amount > 1e15) {
+            return jsonResponse({ error: "A BOQ amount is outside the supported range." }, 400, origin);
+          }
+          subtotal += amount;
+          calculatedItems.push({ description, quantity, unit, rate, amount });
+        }
+        subtotal = Math.round(subtotal * 100) / 100;
+        const taxAmount = Math.round(subtotal * gst) / 100;
+        const grandTotal = Math.round((subtotal + taxAmount) * 100) / 100;
+        const active = await env.DB.prepare(
+          "SELECT plan_id FROM premium_entitlements WHERE user_id = ? AND status = 'active' AND starts_at <= ? AND (expires_at IS NULL OR expires_at > ?) ORDER BY starts_at DESC LIMIT 1"
+        ).bind(premium.user.id, Math.floor(Date.now() / 1000), Math.floor(Date.now() / 1000)).first();
+        const planId = active?.plan_id;
+        if (!planId || !PLAN_CATALOG[planId]) {
+          return jsonResponse({ error: "Your Premium subscription has no valid plan. Contact support." }, 409, origin);
+        }
+        const outputId = crypto.randomUUID();
+        const now = Math.floor(Date.now() / 1000);
+        const claim = await env.DB.prepare(
+          "INSERT OR IGNORE INTO premium_outputs (id, user_id, request_key, feature_key, plan_id, status, payload_json, created_at) VALUES (?, ?, ?, 'boq_generations', ?, 'processing', '{}', ?)"
+        ).bind(outputId, premium.user.id, requestKey, planId, now).run();
+        if (!Number(claim?.meta?.changes || 0)) {
+          const existing = await env.DB.prepare(
+            "SELECT status, payload_json FROM premium_outputs WHERE user_id = ? AND request_key = ? LIMIT 1"
+          ).bind(premium.user.id, requestKey).first();
+          if (existing?.status === "completed") {
+            try { return jsonResponse(JSON.parse(existing.payload_json), 200, origin); } catch {}
+          }
+          if (existing?.status === "denied") {
+            let denial = {};
+            try { denial = JSON.parse(existing.payload_json); } catch {}
+            return jsonResponse(denial, 429, origin);
+          }
+          return jsonResponse({ error: "This BOQ request is already being processed. Please wait and retry." }, 409, origin);
+        }
+        const quota = await consumePremiumQuota(env.DB, premium.user.id, planId, "boq_generations", 1, now);
+        if (!quota.allowed) {
+          const status = quota.reason === "quota_exceeded" ? 429 : 403;
+          const denial = { error: quota.reason === "quota_exceeded" ? "Your monthly BOQ quota is used up. Upgrade your plan or wait for the next billing month." : "An active matching Premium plan is required." };
+          await env.DB.prepare("UPDATE premium_outputs SET status = 'denied', payload_json = ? WHERE id = ?")
+            .bind(JSON.stringify(denial), outputId).run();
+          return jsonResponse({ ...denial, quota }, status, origin);
+        }
+        const result = {
+          output_id: outputId,
+          feature: "boq_generations",
+          plan: planId,
+          project_name: project,
+          client_name: client,
+          location,
+          items: calculatedItems,
+          gst_percent: gst,
+          subtotal,
+          tax_amount: taxAmount,
+          grand_total: grandTotal,
+          quota
+        };
+        await env.DB.prepare("UPDATE premium_outputs SET status = 'completed', payload_json = ? WHERE id = ?")
+          .bind(JSON.stringify(result), outputId).run();
+        return jsonResponse(result, 200, origin);
       }
       return jsonResponse({ error: "Premium API route is protected but not implemented yet." }, 501, origin);
     }
