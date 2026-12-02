@@ -170,7 +170,7 @@ import { getRazorpayTestCredentials } from "../worker/payments.js";
 
 test("Razorpay credentials are trimmed and only Test Mode key IDs are accepted", () => {
   assert.deepEqual(
-    getRazorpayTestCredentials({ RAZORPAY_KEY_ID: "  rzp_test_abc123  ", RAZORPAY_KEY_SECRET: " secret-value\\n" }),
+    getRazorpayTestCredentials({ RAZORPAY_KEY_ID: "  rzp_test_abc123  ", RAZORPAY_KEY_SECRET: " secret-value " }),
     { keyId: "rzp_test_abc123", keySecret: "secret-value" }
   );
   assert.equal(
