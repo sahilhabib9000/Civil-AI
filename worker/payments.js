@@ -167,6 +167,8 @@ export async function handlePaymentRequest(request, env, origin) {
     if (!PLAN_IDS.has(planId)) return json({ error: "Choose a valid plan." }, 400, origin);
     const plan = PLAN_CATALOG[planId];
     const amount = plan.price.INR * 100;
+    const credentials = getRazorpayTestCredentials(env);
+    if (!credentials) return json({ error: "Test payment credentials are invalid or unavailable." }, 503, origin);
     try {
       const created = await razorpay(env, "/orders", {
         method: "POST",
