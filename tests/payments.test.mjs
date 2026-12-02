@@ -164,3 +164,21 @@ test("Razorpay webhook retries can recover after a temporary event-recording fai
   assert.equal(db.entitlements.size, 1);
   assert.equal(db.entitlementInserts, 1);
 });
+
+
+import { getRazorpayTestCredentials } from "../worker/payments.js";
+
+test("Razorpay credentials are trimmed and only Test Mode key IDs are accepted", () => {
+  assert.deepEqual(
+    getRazorpayTestCredentials({ RAZORPAY_KEY_ID: "  rzp_test_abc123  ", RAZORPAY_KEY_SECRET: " secret-value " }),
+    { keyId: "rzp_test_abc123", keySecret: "secret-value" }
+  );
+  assert.equal(
+    getRazorpayTestCredentials({ RAZORPAY_KEY_ID: "rzp_live_abc123", RAZORPAY_KEY_SECRET: "secret-value" }),
+    null
+  );
+  assert.equal(
+    getRazorpayTestCredentials({ RAZORPAY_KEY_ID: "rzp_test_abc123", RAZORPAY_KEY_SECRET: "   " }),
+    null
+  );
+});

@@ -43,9 +43,19 @@ function safeEqual(a, b) {
   return diff === 0;
 }
 
+export function getRazorpayTestCredentials(env) {
+  const keyId = typeof env?.RAZORPAY_KEY_ID === "string" ? env.RAZORPAY_KEY_ID.trim() : "";
+  const keySecret = typeof env?.RAZORPAY_KEY_SECRET === "string" ? env.RAZORPAY_KEY_SECRET.trim() : "";
+  // This integration is intentionally Test Mode only. Never let a live key
+  // accidentally turn the Premium page into a real-money checkout.
+  if (!/^rzp_test_[A-Za-z0-9]+$/.test(keyId) || !keySecret) return null;
+  return { keyId, keySecret };
+}
+
 async function razorpay(env, path, options = {}) {
-  if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) throw new Error("payment_not_configured");
-  const auth = btoa(env.RAZORPAY_KEY_ID + ":" + env.RAZORPAY_KEY_SECRET);
+  const credentials = getRazorpayTestCredentials(env);
+  if (!credentials) throw new Error("payment_not_configured");
+  const auth = btoa(credentials.keyId + ":" + credentials.keySecret);
   const response = await fetch("https://api.razorpay.com/v1" + path, {
     ...options,
     headers: {
@@ -179,7 +189,7 @@ export async function handlePaymentRequest(request, env, origin) {
         amount,
         currency: "INR",
         plan: { id: planId, name: plan.name },
-        key_id: env.RAZORPAY_KEY_ID,
+        key_id: credentials.keyId,
         mode: "test"
       }, 201, origin);
     } catch (error) {
