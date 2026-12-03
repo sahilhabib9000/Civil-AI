@@ -7,9 +7,6 @@ on:
       - "worker/**"
       - "tests/premium_tools.test.mjs"
       - "tests/premium_business.test.mjs"
-      - "worker/premium-business.js"
-      - "tests/premium_business.test.mjs"
-      - "worker/premium-business.js"
       - "tests/worker_foundation.test.mjs"
       - "tests/ai_assistant_api.test.mjs"
       - "tests/auth_foundation.test.mjs"
@@ -21,6 +18,7 @@ on:
     branches: [main]
     paths:
       - "worker/**"
+      - "tests/premium_business.test.mjs"
       - "tests/worker_foundation.test.mjs"
       - "tests/ai_assistant_api.test.mjs"
       - "tests/premium_plans.test.mjs"
