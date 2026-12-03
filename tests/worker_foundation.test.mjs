@@ -34,3 +34,28 @@ test("untrusted preflight requests are rejected", async () => {
   }));
   assert.equal(response.status, 403);
 });
+
+
+test("CIVIL AI HTTPS Pages preview origins are allowed", async () => {
+  const previewOrigin = "https://fix-pages-preview-cors.civil-ai.pages.dev";
+  const response = await worker.fetch(new Request("https://backend.example/api/health", {
+    headers: { Origin: previewOrigin }
+  }));
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("access-control-allow-origin"), previewOrigin);
+  assert.equal(response.headers.get("access-control-allow-credentials"), "true");
+});
+
+test("unrelated Pages projects and insecure preview origins are rejected", async () => {
+  for (const origin of [
+    "https://attacker.pages.dev",
+    "http://fix-pages-preview-cors.civil-ai.pages.dev",
+    "https://civil-ai.pages.dev.attacker.example"
+  ]) {
+    const response = await worker.fetch(new Request("https://backend.example/api/health", {
+      headers: { Origin: origin }
+    }));
+    assert.equal(response.status, 403, origin);
+    assert.equal(response.headers.get("access-control-allow-origin"), null, origin);
+  }
+});
