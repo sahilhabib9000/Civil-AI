@@ -12,7 +12,7 @@ const ALLOWED_ORIGIN = "https://civil-ai.pages.dev";
 const PREVIEW_HOST_SUFFIX = ".civil-ai.pages.dev";
 
 function isAllowedOrigin(origin) {
-  if (!origin) return true;
+  if (!origin) return false;
   try {
     const parsed = new URL(origin);
     if (parsed.protocol !== "https:" || parsed.origin !== origin) return false;
@@ -34,8 +34,8 @@ function corsHeaders(origin) {
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Max-Age": "86400"
   });
-  if (isAllowedOrigin(origin)) {
-    headers.set("Access-Control-Allow-Origin", origin || ALLOWED_ORIGIN);
+  if (origin && isAllowedOrigin(origin)) {
+    headers.set("Access-Control-Allow-Origin", origin);
     headers.set("Access-Control-Allow-Credentials", "true");
   }
   return headers;
@@ -62,7 +62,7 @@ export default {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
 
-    if (!isAllowedOrigin(origin)) {
+    if (origin && !isAllowedOrigin(origin)) {
       return jsonResponse({ error: "Origin not allowed." }, 403, "");
     }
 
