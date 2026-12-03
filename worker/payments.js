@@ -152,6 +152,66 @@ export async function handlePaymentRequest(request, env, origin) {
     }
   }
 
+  // Read-only credential check. This calls Razorpay's Fetch All Orders endpoint
+  // with count=1; it never creates an order or changes payment/account state.
+  if (route === "/api/payments/diagnostics/credentials") {
+    if (request.method !== "GET") return json({ error: "Method not allowed." }, 405, origin);
+    const user = await getSessionUser(request, env);
+    if (!user || Number(user.email_verified) !== 1) {
+      return json({ error: "Verified sign-in is required." }, 401, origin);
+    }
+    const credentials = getRazorpayTestCredentials(env);
+    if (!credentials) {
+      return json({
+        ok: false,
+        credentials_configured: false,
+        diagnostic: "Test Mode credentials are missing or have an invalid format."
+      }, 503, origin);
+    }
+    try {
+      const result = await razorpay(env, "/orders?count=1", { method: "GET" });
+      if (result?.entity !== "collection" || !Array.isArray(result?.items)) {
+        return json({
+          ok: false,
+          credentials_configured: true,
+          diagnostic: "Razorpay responded, but the read-only Orders response was unexpected."
+        }, 502, origin);
+      }
+      return json({
+        ok: true,
+        credentials_configured: true,
+        credentials_accepted: true,
+        provider: "Razorpay",
+        mode: "test",
+        diagnostic: "Razorpay accepted the configured Test Mode Key ID and Secret."
+      }, 200, origin);
+    } catch (error) {
+      if (Number.isInteger(error?.providerStatus)) {
+        return json({
+          ok: false,
+          credentials_configured: true,
+          credentials_accepted: false,
+          provider: "Razorpay",
+          mode: "test",
+          provider_status: error.providerStatus,
+          provider_code: typeof error.providerCode === "string" ? error.providerCode : "provider_error",
+          diagnostic: error.providerStatus === 401 || error.providerStatus === 400
+            ? "Razorpay rejected the credentials. Confirm that the Key ID and Secret are the matching active Test Mode pair."
+            : "Razorpay received the request but did not accept it. Check the Test Mode account/API access."
+        }, 200, origin);
+      }
+      console.error("Razorpay credential diagnostic request failed", {
+        name: error instanceof Error ? error.name : "UnknownError"
+      });
+      return json({
+        ok: false,
+        credentials_configured: true,
+        credentials_accepted: false,
+        diagnostic: "CIVIL AI could not reach Razorpay. Retry the read-only check."
+      }, 503, origin);
+    }
+  }
+
   if (route !== "/api/payments/order" && route !== "/api/payments/verify") return null;
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405, origin);
   const user = await getSessionUser(request, env);
