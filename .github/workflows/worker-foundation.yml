@@ -6,6 +6,10 @@ on:
     paths:
       - "worker/**"
       - "tests/premium_tools.test.mjs"
+      - "tests/premium_business.test.mjs"
+      - "worker/premium-business.js"
+      - "tests/premium_business.test.mjs"
+      - "worker/premium-business.js"
       - "tests/worker_foundation.test.mjs"
       - "tests/ai_assistant_api.test.mjs"
       - "tests/auth_foundation.test.mjs"
@@ -46,6 +50,8 @@ jobs:
         run: node --test tests/premium_plans.test.mjs
       - name: Test Premium engineering tool calculations
         run: node --test tests/premium_tools.test.mjs
+      - name: Test Premium report and cost workflows
+        run: node --test tests/premium_business.test.mjs
       - name: Verify Wrangler configuration
         run: |
           test -f worker/index.js
