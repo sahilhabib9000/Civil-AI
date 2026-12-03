@@ -33,3 +33,21 @@ test("cost estimator rejects missing rows, negative quantities and unsupported u
   assert.ok(calculateCostEstimate({ items: [{ description: "x", quantity: -1, unit: "m³", rate: 5 }] }).error);
   assert.ok(calculateCostEstimate({ items: [{ description: "x", quantity: 1, unit: "pixel", rate: 5 }] }).error);
 });
+
+
+test("cost estimator rejects overflowed aggregate totals", () => {
+  const result = calculateCostEstimate({
+    tax_percent: 100,
+    items: [
+      { description: "Large", quantity: 1e9, unit: "Nos", rate: 1e9 },
+      { description: "Overflow", quantity: 1e9, unit: "Nos", rate: 1e9 }
+    ]
+  });
+  assert.ok(result.error);
+});
+
+test("cost estimator rejects malformed item values", () => {
+  assert.ok(calculateCostEstimate({
+    items: [{ description: "Concrete", quantity: 1, unit: "m³", rate: Infinity }]
+  }).error);
+});
