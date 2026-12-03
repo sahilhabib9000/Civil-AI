@@ -182,3 +182,95 @@ test("Razorpay credentials are trimmed and only Test Mode key IDs are accepted",
     null
   );
 });
+
+
+// Read-only credential diagnostic tests. The fake session DB only serves the
+// authenticated user lookup; no payment-order or entitlement writes are used.
+function diagnosticSessionEnv() {
+  return {
+    DB: {
+      prepare(sql) {
+        return {
+          bind() { return this; },
+          async first() {
+            if (sql.includes("FROM sessions s JOIN users u")) {
+              return { id: "user-1", email: "engineer@example.test", email_verified: 1 };
+            }
+            throw new Error("Unexpected diagnostic DB query: " + sql);
+          }
+        };
+      }
+    },
+    RAZORPAY_KEY_ID: "  rzp_test_abc123  ",
+    RAZORPAY_KEY_SECRET: " secret-value "
+  };
+}
+
+test("read-only Razorpay diagnostic authenticates with trimmed Test credentials and creates no order", async () => {
+  const originalFetch = globalThis.fetch;
+  let requestedUrl = "";
+  let requestedMethod = "";
+  let authorization = "";
+  globalThis.fetch = async (url, options) => {
+    requestedUrl = String(url);
+    requestedMethod = options.method;
+    authorization = options.headers.Authorization;
+    return new Response(JSON.stringify({ entity: "collection", count: 0, items: [] }), {
+      status: 200, headers: { "Content-Type": "application/json" }
+    });
+  };
+  try {
+    const { handlePaymentRequest } = await import("../worker/payments.js");
+    const request = new Request("https://worker.example/api/payments/diagnostics/credentials", {
+      method: "GET",
+      headers: { Cookie: "__Host-civilai_session=session-token" }
+    });
+    const response = await handlePaymentRequest(request, diagnosticSessionEnv(), "");
+    const payload = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(payload.credentials_accepted, true);
+    assert.equal(requestedUrl, "https://api.razorpay.com/v1/orders?count=1");
+    assert.equal(requestedMethod, "GET");
+    assert.equal(atob(authorization.slice("Basic ".length)), "rzp_test_abc123:secret-value");
+    assert.equal(JSON.stringify(payload).includes("secret-value"), false);
+    assert.equal(JSON.stringify(payload).includes("abc123"), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("read-only Razorpay diagnostic reports a rejected credential pair without exposing secrets", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    error: { code: "BAD_REQUEST_ERROR", description: "The api key provided is invalid" }
+  }), { status: 401, headers: { "Content-Type": "application/json" } });
+  try {
+    const { handlePaymentRequest } = await import("../worker/payments.js");
+    const request = new Request("https://worker.example/api/payments/diagnostics/credentials", {
+      method: "GET",
+      headers: { Cookie: "__Host-civilai_session=session-token" }
+    });
+    const response = await handlePaymentRequest(request, diagnosticSessionEnv(), "");
+    const payload = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(payload.credentials_accepted, false);
+    assert.equal(payload.provider_status, 401);
+    assert.equal(payload.provider_code, "BAD_REQUEST_ERROR");
+    assert.equal(JSON.stringify(payload).includes("secret-value"), false);
+    assert.equal(JSON.stringify(payload).includes("abc123"), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("read-only Razorpay diagnostic requires a verified signed-in session", async () => {
+  const { handlePaymentRequest } = await import("../worker/payments.js");
+  const request = new Request("https://worker.example/api/payments/diagnostics/credentials", { method: "GET" });
+  const response = await handlePaymentRequest(request, {
+    DB: { prepare() { return { bind() { return this; }, async first() { return null; } }; } },
+    RAZORPAY_KEY_ID: "rzp_test_abc123",
+    RAZORPAY_KEY_SECRET: "secret-value"
+  }, "");
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: "Verified sign-in is required." });
+});
