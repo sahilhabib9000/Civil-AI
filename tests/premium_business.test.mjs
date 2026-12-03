@@ -11,7 +11,7 @@ test("project report requires project-specific inputs and does not invent cost o
   });
   assert.equal(report.title, "Bridge approach road — Project Report");
   assert.match(report.sections[6].content, /No duration or cost has been assumed/);
-  assert.match(report.limitations, /structured draft/);
+  assert.match(report.limitations, /Drafting template only/);
 });
 
 test("cost estimator calculates item totals and tax from user-supplied rates", () => {
