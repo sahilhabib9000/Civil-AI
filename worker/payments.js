@@ -168,6 +168,12 @@ export async function handlePaymentRequest(request, env, origin) {
         diagnostic: "Test Mode credentials are missing or have an invalid format."
       }, 503, origin);
     }
+    // Expose only a short Key ID fingerprint for safe comparison with the
+    // merchant dashboard. Never return the Key Secret or the full Key ID.
+    const keyIdFingerprint = {
+      key_id_last4: credentials.keyId.slice(-4),
+      key_id_length: credentials.keyId.length
+    };
     try {
       const result = await razorpay(env, "/orders?count=1", { method: "GET" });
       if (result?.entity !== "collection" || !Array.isArray(result?.items)) {
@@ -191,6 +197,7 @@ export async function handlePaymentRequest(request, env, origin) {
           ok: false,
           credentials_configured: true,
           credentials_accepted: false,
+          ...keyIdFingerprint,
           provider: "Razorpay",
           mode: "test",
           provider_status: error.providerStatus,
@@ -207,6 +214,7 @@ export async function handlePaymentRequest(request, env, origin) {
         ok: false,
         credentials_configured: true,
         credentials_accepted: false,
+        ...keyIdFingerprint,
         diagnostic: "CIVIL AI could not reach Razorpay. Retry the read-only check."
       }, 503, origin);
     }
