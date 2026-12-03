@@ -79,10 +79,12 @@ export function calculateCostEstimate(input) {
     const amount = Math.round(quantity * rate * 100) / 100;
     if (!Number.isFinite(amount) || amount > 1e15) return { error: "An estimate line exceeds the supported amount." };
     subtotal += amount;
+    if (!Number.isFinite(subtotal) || subtotal > 1e15) return { error: "The estimate subtotal exceeds the supported amount." };
     items.push({ description, quantity, unit, rate, amount });
   }
   subtotal = Math.round(subtotal * 100) / 100;
   const taxAmount = Math.round(subtotal * tax) / 100;
+  if (!Number.isFinite(taxAmount) || taxAmount > 1e15 || subtotal + taxAmount > 1e15) return { error: "The estimate total exceeds the supported amount." };
   return {
     items, currency: typeof input?.currency === "string" && /^[A-Z]{3}$/.test(input.currency) ? input.currency : "INR",
     tax_percent: tax, subtotal, tax_amount: taxAmount,
@@ -139,6 +141,8 @@ async function projectRoutes(request, env, user, jsonResponse, origin, url) {
     if (parsed.response) return parsed.response;
     const name = typeof parsed.body?.name === "string" ? parsed.body.name.trim().slice(0, 140) : "";
     const details = parsed.body?.details && typeof parsed.body.details === "object" && !Array.isArray(parsed.body.details) ? parsed.body.details : {};
+    const detailsJson = JSON.stringify(details);
+    if (new TextEncoder().encode(detailsJson).byteLength > 20000) return json(jsonResponse, { error: "Project details must be 20 KB or smaller." }, 413, origin);
     if (!name) return json(jsonResponse, { error: "Project name is required." }, 400, origin);
     const planId = await currentPlan(env.DB, user.id);
     if (!planId) return json(jsonResponse, { error: "An active Premium plan is required." }, 403, origin);
@@ -147,7 +151,7 @@ async function projectRoutes(request, env, user, jsonResponse, origin, url) {
     const limit = PLAN_CATALOG[planId].quotas.active_projects;
     const inserted = await env.DB.prepare(
       "INSERT INTO premium_projects (id,user_id,name,status,details_json,created_at,updated_at) SELECT ?,?,?,'active',?,?,? WHERE (SELECT COUNT(*) FROM premium_projects WHERE user_id=? AND status='active') < ? RETURNING id,name,status,details_json,created_at,updated_at"
-    ).bind(id, user.id, name, JSON.stringify(details), now, now, user.id, limit).first();
+    ).bind(id, user.id, name, detailsJson, now, now, user.id, limit).first();
     if (!inserted) return json(jsonResponse, { error: "Your active-project limit has been reached. Archive a project or upgrade your plan.", limit }, 429, origin);
     return json(jsonResponse, { project: { ...inserted, details } }, 201, origin);
   }
@@ -166,7 +170,9 @@ async function projectRoutes(request, env, user, jsonResponse, origin, url) {
       fields.push("status=?"); values.push(parsed.body.status);
     }
     if (parsed.body?.details && typeof parsed.body.details === "object" && !Array.isArray(parsed.body.details)) {
-      fields.push("details_json=?"); values.push(JSON.stringify(parsed.body.details));
+      const detailsJson = JSON.stringify(parsed.body.details);
+      if (new TextEncoder().encode(detailsJson).byteLength > 20000) return json(jsonResponse, { error: "Project details must be 20 KB or smaller." }, 413, origin);
+      fields.push("details_json=?"); values.push(detailsJson);
     }
     if (!fields.length) return json(jsonResponse, { error: "Provide a valid name, status or details update." }, 400, origin);
     fields.push("updated_at=?"); values.push(Math.floor(Date.now() / 1000), match[1], user.id);
