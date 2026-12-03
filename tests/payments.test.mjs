@@ -182,3 +182,92 @@ test("Razorpay credentials are trimmed and only Test Mode key IDs are accepted",
     null
   );
 });
+
+
+import { diagnoseRazorpayCredentials } from "../worker/payments.js";
+
+test("read-only Razorpay credential diagnostic accepts valid Test Mode credentials without creating an order", async () => {
+  const originalFetch = globalThis.fetch;
+  let calledUrl = "";
+  let calledMethod = "";
+  try {
+    globalThis.fetch = async (url, options) => {
+      calledUrl = String(url);
+      calledMethod = options.method;
+      return new Response(JSON.stringify({ items: [] }), {
+        status: 200, headers: { "Content-Type": "application/json" }
+      });
+    };
+    const result = await diagnoseRazorpayCredentials({
+      RAZORPAY_KEY_ID: "rzp_test_example123",
+      RAZORPAY_KEY_SECRET: "test-secret"
+    });
+    assert.deepEqual(result, { ok: true, status: 200, code: "authentication_accepted" });
+    assert.equal(calledUrl, "https://api.razorpay.com/v1/orders?count=1");
+    assert.equal(calledMethod, "GET");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("read-only Razorpay credential diagnostic reports rejected credentials without exposing them", async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => new Response(JSON.stringify({
+      error: { code: "BAD_REQUEST_ERROR", description: "Authentication failed" }
+    }), { status: 401, headers: { "Content-Type": "application/json" } });
+    const result = await diagnoseRazorpayCredentials({
+      RAZORPAY_KEY_ID: "rzp_test_example123",
+      RAZORPAY_KEY_SECRET: "test-secret"
+    });
+    assert.deepEqual(result, { ok: false, status: 401, code: "BAD_REQUEST_ERROR" });
+    assert.equal(JSON.stringify(result).includes("test-secret"), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("read-only Razorpay credential diagnostic rejects missing or live credentials without making a request", async () => {
+  const originalFetch = globalThis.fetch;
+  let called = false;
+  try {
+    globalThis.fetch = async () => { called = true; throw new Error("must not call provider"); };
+    const result = await diagnoseRazorpayCredentials({
+      RAZORPAY_KEY_ID: "rzp_live_example123",
+      RAZORPAY_KEY_SECRET: "test-secret"
+    });
+    assert.deepEqual(result, { ok: false, status: null, code: "credentials_missing_or_invalid" });
+    assert.equal(called, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+import { handlePaymentRequest } from "../worker/payments.js";
+
+test("credential diagnostic rejects requests outside the CIVIL AI Pages origin", async () => {
+  const request = new Request("https://worker.example/api/payments/diagnostic", {
+    method: "POST",
+    headers: { Origin: "https://attacker.example" }
+  });
+  const response = await handlePaymentRequest(request, {}, "https://attacker.example");
+  assert.equal(response.status, 403);
+});
+
+test("credential diagnostic requires a verified signed-in session", async () => {
+  const db = {
+    prepare() {
+      return {
+        bind() { return this; },
+        async first() { return null; }
+      };
+    }
+  };
+  const request = new Request("https://worker.example/api/payments/diagnostic", {
+    method: "POST",
+    headers: { Origin: "https://civil-ai.pages.dev" }
+  });
+  const response = await handlePaymentRequest(request, { DB: db }, "https://civil-ai.pages.dev");
+  assert.equal(response.status, 401);
+});

@@ -75,6 +75,25 @@ async function razorpay(env, path, options = {}) {
   return payload;
 }
 
+export async function diagnoseRazorpayCredentials(env) {
+  const credentials = getRazorpayTestCredentials(env);
+  if (!credentials) return { ok: false, status: null, code: "credentials_missing_or_invalid" };
+  try {
+    // Read-only Razorpay API call. It never creates an order or payment.
+    await razorpay(env, "/orders?count=1", { method: "GET" });
+    return { ok: true, status: 200, code: "authentication_accepted" };
+  } catch (error) {
+    if (Number.isInteger(error?.providerStatus)) {
+      return {
+        ok: false,
+        status: error.providerStatus,
+        code: typeof error.providerCode === "string" ? error.providerCode : "provider_error"
+      };
+    }
+    return { ok: false, status: null, code: "network_or_provider_unavailable" };
+  }
+}
+
 async function activatePayment(db, { userId, planId, orderId, paymentId, now }) {
   const plan = PLAN_CATALOG[planId];
   if (!plan) throw new Error("invalid_plan");
@@ -150,6 +169,25 @@ export async function handlePaymentRequest(request, env, origin) {
       console.error("Razorpay webhook processing failed", { name: error instanceof Error ? error.name : "UnknownError" });
       return json({ error: "Webhook could not be processed." }, 500, origin);
     }
+  }
+
+  if (route === "/api/payments/diagnostic") {
+    if (request.method !== "POST") return json({ error: "Method not allowed." }, 405, origin);
+    if (origin !== "https://civil-ai.pages.dev" || request.headers.get("Origin") !== "https://civil-ai.pages.dev") {
+      return json({ error: "Same-origin CIVIL AI request required." }, 403, origin);
+    }
+    const user = await getSessionUser(request, env);
+    if (!user || Number(user.email_verified) !== 1) {
+      return json({ error: "Verified sign-in is required." }, 401, origin);
+    }
+    const diagnostic = await diagnoseRazorpayCredentials(env);
+    return json({
+      diagnostic: "read_only",
+      credentials_configured: diagnostic.code !== "credentials_missing_or_invalid",
+      authentication: diagnostic.ok ? "accepted" : "not_accepted",
+      provider_status: diagnostic.status,
+      provider_code: diagnostic.code
+    }, diagnostic.ok ? 200 : 502, origin);
   }
 
   if (route !== "/api/payments/order" && route !== "/api/payments/verify") return null;
