@@ -181,16 +181,21 @@ async function projectRoutes(request, env, user, jsonResponse, origin, url) {
     if (!existing) return json(jsonResponse, { error: "Project not found." }, 404, origin);
     const statusIndex = fields.findIndex(field => field.startsWith("status=?"));
     const requestedStatus = statusIndex >= 0 ? values[statusIndex] : existing.status;
-    if (requestedStatus === "active" && existing.status !== "active") {
+    const reactivating = requestedStatus === "active" && existing.status !== "active";
+    let updateSql = `UPDATE premium_projects SET ${fields.join(",")} WHERE id=? AND user_id=?`;
+    const updateValues = [...values];
+    if (reactivating) {
       const planId = await currentPlan(env.DB, user.id);
-      const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM premium_projects WHERE user_id=? AND status='active'").bind(user.id).first();
-      if (Number(count?.total || 0) >= (PLAN_CATALOG[planId]?.quotas.active_projects || 0)) {
-        return json(jsonResponse, { error: "This change would exceed your active-project limit. Archive another project first." }, 429, origin);
-      }
+      const limit = PLAN_CATALOG[planId]?.quotas.active_projects || 0;
+      updateSql += " AND (SELECT COUNT(*) FROM premium_projects WHERE user_id=? AND status='active') < ?";
+      updateValues.push(user.id, limit);
     }
     const updated = await env.DB.prepare(
-      `UPDATE premium_projects SET ${fields.join(",")} WHERE id=? AND user_id=? RETURNING id,name,status,details_json,created_at,updated_at`
-    ).bind(...values).first();
+      updateSql + " RETURNING id,name,status,details_json,created_at,updated_at"
+    ).bind(...updateValues).first();
+    if (!updated && reactivating) {
+      return json(jsonResponse, { error: "This change would exceed your active-project limit. Archive another project first." }, 429, origin);
+    }
     if (!updated) return json(jsonResponse, { error: "Project not found." }, 404, origin);
     return json(jsonResponse, { project: { ...updated, details: safeJson(updated.details_json), details_json: undefined } }, 200, origin);
   }
