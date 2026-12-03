@@ -60,9 +60,7 @@ const METERED_FEATURES = new Set([
   "mix_designs",
   "takeoff_pages",
   "cost_estimates",
-  "structural_runs",
-  "report_generations",
-  "cost_estimates"
+  "structural_runs"
 ]);
 
 function monthKey(nowSeconds) {
@@ -91,7 +89,7 @@ export async function readPremiumUsage(db, userId, nowSeconds = Math.floor(Date.
       limit,
       used: count,
       remaining: isMetered ? Math.max(0, limit - count) : null,
-      tracking: isMetered ? "monthly" : "active-project counter not connected yet"
+      tracking: isMetered ? "monthly" : feature === "active_projects" ? "active-project count enforced" : "not metered"
     };
   }
 
