@@ -44,19 +44,19 @@ h1{font-size:clamp(30px,5vw,42px);margin:9px 0}h2{font-size:20px;margin:0 0 16px
 <div class="detail"><span class="label">Premium access</span><span class="value" id="premium">Not active</span></div>
 <p class="note">Premium tools remain locked until a verified payment or approved entitlement is recorded.</p><a href="premium.html" style="display:inline-block;margin-top:12px;font-weight:700">View Premium Plans / Checkout →</a>
 </section>
-<section class="panel projects"><h2>My Projects</h2><div class="empty"><strong>Your project workspace is being prepared.</strong><br>Saved projects, project files and progress tracking will appear here when the project-management module is ready.</div></section>
+<section class="panel projects"><h2>My Projects</h2><div id="projectSummary" class="empty">Loading your saved projects…</div><a href="premium-workspace.html" style="display:inline-block;margin-top:14px;font-weight:700">Open Project Workspace →</a></section>
 <section class="panel tools"><h2>Your CIVIL AI Tools</h2><div class="toolgrid">
 <article class="tool"><h3>Concrete Calculator</h3><p>Estimate concrete volume and nominal material quantities.</p><a href="index.html#civil-concrete">Open free tool →</a></article>
 <article class="tool"><h3>Steel Calculator</h3><p>Estimate theoretical reinforcement bar weight.</p><a href="index.html#steel-calculator">Open free tool →</a></article>
 <article class="tool"><h3>Brick Calculator</h3><p>Estimate brickwork quantities.</p><a href="index.html#brick-calculator">Open free tool →</a></article>
 <article class="tool"><h3>AI Engineering Assistant</h3><p>Ask civil engineering questions with clear assumptions.</p><a href="index.html#ai-assistant">Open free tool →</a></article>
 <article class="tool"><h3>BOQ Generator</h3><p>Prepare structured quantity schedules for projects.</p><span class="pill locked">Premium · In development</span></article>
-<article class="tool"><h3>Project Report Generator</h3><p>Create organized construction project reports.</p><span class="pill locked">Premium · In development</span></article>
+<article class="tool"><h3>Project Report Generator</h3><p>Create structured construction project report drafts.</p><a href="premium-workspace.html">Open Premium tool →</a></article>
 <article class="tool"><h3>Advanced Mix Design</h3><p>Advanced concrete mix design workspace.</p><span class="pill locked">Premium · In development</span></article>
 <article class="tool"><h3>Drawing / PDF Quantity Takeoff</h3><p>Extract and review quantities from project drawings.</p><span class="pill locked">Premium · In development</span></article>
-<article class="tool"><h3>Advanced Cost Estimation</h3><p>Build detailed construction cost estimates.</p><span class="pill locked">Premium · In development</span></article>
+<article class="tool"><h3>Advanced Cost Estimation</h3><p>Calculate estimates from entered quantities and rates.</p><a href="premium-workspace.html">Open Premium tool →</a></article>
 <article class="tool"><h3>Structural Analysis</h3><p>Engineering analysis tools with professional review.</p><span class="pill locked">Premium · In development</span></article>
-<article class="tool"><h3>Project Management</h3><p>Organize multiple projects and track progress.</p><span class="pill locked">Premium · In development</span></article>
+<article class="tool"><h3>Project Management</h3><p>Save projects and track active, completed and archived status.</p><a href="premium-workspace.html">Open Premium workspace →</a></article>
 </div><p class="note">Engineering outputs are informational and must be independently checked by a qualified engineer before construction or design decisions.</p></section>
 </div>
 </main>
@@ -74,6 +74,7 @@ document.getElementById("plan").classList.toggle("free",!premium);
 document.getElementById("premium").textContent=premium?"Active":"Not active";
 document.getElementById("premium").style.color=premium?"#8af0c8":"#cbd5e1";
 document.getElementById("dashboardContent").hidden=false;
+if(premium){try{const p=await api("/api/premium/projects");const active=p.projects.filter(x=>x.status==="active").length;const total=p.projects.length;document.getElementById("projectSummary").textContent=total?`${active} active · ${total-active} completed/archived · ${total} saved project(s).`:"No projects saved yet. Create your first project in the Premium workspace.";}catch(e){document.getElementById("projectSummary").textContent="Project summary unavailable. Open the Premium workspace to retry."}}else{document.getElementById("projectSummary").textContent="Premium access is required to save and manage projects."}
 }catch(error){showError(error.message+" Please refresh the page or sign in again.")}})();
 document.getElementById("logout").addEventListener("click",async()=>{try{await api("/api/auth/logout",{});window.location.replace("account.html")}catch(error){showError(error.message)}});
 </script>
