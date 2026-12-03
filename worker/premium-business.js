@@ -170,17 +170,22 @@ async function projectRoutes(request, env, user, jsonResponse, origin, url) {
     }
     if (!fields.length) return json(jsonResponse, { error: "Provide a valid name, status or details update." }, 400, origin);
     fields.push("updated_at=?"); values.push(Math.floor(Date.now() / 1000), match[1], user.id);
+    const existing = await env.DB.prepare("SELECT status FROM premium_projects WHERE id=? AND user_id=?")
+      .bind(match[1], user.id).first();
+    if (!existing) return json(jsonResponse, { error: "Project not found." }, 404, origin);
+    const statusIndex = fields.findIndex(field => field.startsWith("status=?"));
+    const requestedStatus = statusIndex >= 0 ? values[statusIndex] : existing.status;
+    if (requestedStatus === "active" && existing.status !== "active") {
+      const planId = await currentPlan(env.DB, user.id);
+      const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM premium_projects WHERE user_id=? AND status='active'").bind(user.id).first();
+      if (Number(count?.total || 0) >= (PLAN_CATALOG[planId]?.quotas.active_projects || 0)) {
+        return json(jsonResponse, { error: "This change would exceed your active-project limit. Archive another project first." }, 429, origin);
+      }
+    }
     const updated = await env.DB.prepare(
       `UPDATE premium_projects SET ${fields.join(",")} WHERE id=? AND user_id=? RETURNING id,name,status,details_json,created_at,updated_at`
     ).bind(...values).first();
     if (!updated) return json(jsonResponse, { error: "Project not found." }, 404, origin);
-    if (updated.status === "active") {
-      const planId = await currentPlan(env.DB, user.id);
-      const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM premium_projects WHERE user_id=? AND status='active'").bind(user.id).first();
-      if (Number(count?.total || 0) > (PLAN_CATALOG[planId]?.quotas.active_projects || 0)) {
-        return json(jsonResponse, { error: "This change would exceed your active-project limit. Archive another project first." }, 429, origin);
-      }
-    }
     return json(jsonResponse, { project: { ...updated, details: safeJson(updated.details_json), details_json: undefined } }, 200, origin);
   }
   if (match && method === "DELETE") {
