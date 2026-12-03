@@ -60,7 +60,9 @@ const METERED_FEATURES = new Set([
   "mix_designs",
   "takeoff_pages",
   "cost_estimates",
-  "structural_runs"
+  "structural_runs",
+  "report_generations",
+  "cost_estimates"
 ]);
 
 function monthKey(nowSeconds) {
