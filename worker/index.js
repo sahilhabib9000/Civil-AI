@@ -9,6 +9,20 @@ import { handlePremiumToolRequest } from "./premium-tools.js";
 import { handlePremiumBusinessRequest } from "./premium-business.js";
 
 const ALLOWED_ORIGIN = "https://civil-ai.pages.dev";
+const PREVIEW_HOST_SUFFIX = ".civil-ai.pages.dev";
+
+function isAllowedOrigin(origin) {
+  if (!origin) return false;
+  try {
+    const parsed = new URL(origin);
+    if (parsed.protocol !== "https:" || parsed.origin !== origin) return false;
+    return parsed.origin === ALLOWED_ORIGIN ||
+      (parsed.hostname.endsWith(PREVIEW_HOST_SUFFIX) &&
+       parsed.hostname.length > PREVIEW_HOST_SUFFIX.length);
+  } catch {
+    return false;
+  }
+}
 const AI_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const MAX_BODY_BYTES = 16 * 1024;
 const MAX_QUESTION_CHARS = 4000;
@@ -20,8 +34,8 @@ function corsHeaders(origin) {
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Max-Age": "86400"
   });
-  if (origin === ALLOWED_ORIGIN) {
-    headers.set("Access-Control-Allow-Origin", ALLOWED_ORIGIN);
+  if (origin && isAllowedOrigin(origin)) {
+    headers.set("Access-Control-Allow-Origin", origin);
     headers.set("Access-Control-Allow-Credentials", "true");
   }
   return headers;
@@ -48,7 +62,7 @@ export default {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
 
-    if (origin && origin !== ALLOWED_ORIGIN) {
+    if (origin && !isAllowedOrigin(origin)) {
       return jsonResponse({ error: "Origin not allowed." }, 403, "");
     }
 
