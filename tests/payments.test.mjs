@@ -242,3 +242,32 @@ test("read-only Razorpay credential diagnostic rejects missing or live credentia
     globalThis.fetch = originalFetch;
   }
 });
+
+
+import { handlePaymentRequest } from "../worker/payments.js";
+
+test("credential diagnostic rejects requests outside the CIVIL AI Pages origin", async () => {
+  const request = new Request("https://worker.example/api/payments/diagnostic", {
+    method: "POST",
+    headers: { Origin: "https://attacker.example" }
+  });
+  const response = await handlePaymentRequest(request, {}, "https://attacker.example");
+  assert.equal(response.status, 403);
+});
+
+test("credential diagnostic requires a verified signed-in session", async () => {
+  const db = {
+    prepare() {
+      return {
+        bind() { return this; },
+        async first() { return null; }
+      };
+    }
+  };
+  const request = new Request("https://worker.example/api/payments/diagnostic", {
+    method: "POST",
+    headers: { Origin: "https://civil-ai.pages.dev" }
+  });
+  const response = await handlePaymentRequest(request, { DB: db }, "https://civil-ai.pages.dev");
+  assert.equal(response.status, 401);
+});
