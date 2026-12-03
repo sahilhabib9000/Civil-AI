@@ -34,9 +34,9 @@ async function claim(db, userId, planId, feature, key, now, jsonResponse, origin
     "INSERT OR IGNORE INTO premium_outputs (id,user_id,request_key,feature_key,plan_id,status,payload_json,created_at) VALUES (?,?,?,?,?,'processing','{}',?)"
   ).bind(id, userId, key, feature, planId, now).run();
   if (Number(inserted?.meta?.changes || 0)) return { id };
-  const old = await db.prepare("SELECT status,payload_json FROM premium_outputs WHERE user_id=? AND request_key=? LIMIT 1")
+  const old = await db.prepare("SELECT status,payload_json,feature_key,plan_id FROM premium_outputs WHERE user_id=? AND request_key=? LIMIT 1")
     .bind(userId, key).first();
-  if (old?.status === "completed") {
+  if (old && (old.feature_key !== feature || old.plan_id !== planId)) {\n    return { response: json(jsonResponse, { error: "This request_key was already used for a different Premium operation. Generate a new request key." }, 409, origin) };\n  }\n  if (old?.status === "completed") {
     try { return { response: json(jsonResponse, JSON.parse(old.payload_json), 200, origin) }; } catch {}
   }
   if (old?.status === "denied") {
