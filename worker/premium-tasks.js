@@ -27,7 +27,7 @@ function validDate(value) {
 }
 function cleanTask(row) {
   return { id: row.id, project_id: row.project_id, title: row.title,
-    description: row.description, due_date: row.due_date, status: row.status,
+    description: row.description, start_date: row.start_date, due_date: row.due_date, status: row.status,
     created_at: row.created_at, updated_at: row.updated_at };
 }
 export async function handlePremiumTaskRequest(request, env, user, helpers) {
@@ -41,7 +41,7 @@ export async function handlePremiumTaskRequest(request, env, user, helpers) {
     if (!project) return reply(jsonResponse, { error: "Project not found." }, 404, origin);
     if (request.method === "GET") {
       const rows = await env.DB.prepare(
-        "SELECT id,project_id,title,description,due_date,status,created_at,updated_at FROM premium_project_tasks WHERE project_id=? AND user_id=? ORDER BY CASE WHEN due_date IS NULL THEN 1 ELSE 0 END,due_date,created_at LIMIT 200"
+        "SELECT id,project_id,title,description,start_date,due_date,status,created_at,updated_at FROM premium_project_tasks WHERE project_id=? AND user_id=? ORDER BY CASE WHEN start_date IS NULL AND due_date IS NULL THEN 1 ELSE 0 END,COALESCE(start_date,due_date),created_at LIMIT 200"
       ).bind(projectId, user.id).all();
       return reply(jsonResponse, { tasks: (rows.results || []).map(cleanTask), limit: 200 }, 200, origin);
     }
@@ -50,15 +50,16 @@ export async function handlePremiumTaskRequest(request, env, user, helpers) {
       if (parsed.response) return parsed.response;
       const title = typeof parsed.body?.title === "string" ? parsed.body.title.trim() : "";
       const description = typeof parsed.body?.description === "string" ? parsed.body.description.trim() : "";
+      const startDate = parsed.body?.start_date ?? null;
       const dueDate = parsed.body?.due_date ?? null;
-      if (!title || title.length > 160 || description.length > 2000 || !validDate(dueDate)) {
+      if (!title || title.length > 160 || description.length > 2000 || !validDate(startDate) || !validDate(dueDate) || (startDate && dueDate && startDate > dueDate)) {
         return reply(jsonResponse, { error: "Enter a task title (1–160 characters), description up to 2,000 characters and a valid due date." }, 400, origin);
       }
       const now = Math.floor(Date.now() / 1000);
       const id = crypto.randomUUID();
       const row = await env.DB.prepare(
-        "INSERT INTO premium_project_tasks (id,project_id,user_id,title,description,due_date,status,created_at,updated_at) SELECT ?,?,?,?,?,?,'pending',?,? WHERE (SELECT COUNT(*) FROM premium_project_tasks WHERE project_id=? AND user_id=?) < 200 RETURNING id,project_id,title,description,due_date,status,created_at,updated_at"
-      ).bind(id, projectId, user.id, title, description, dueDate || null, now, now, projectId, user.id).first();
+        "INSERT INTO premium_project_tasks (id,project_id,user_id,title,description,start_date,due_date,status,created_at,updated_at) SELECT ?,?,?,?,?,?,?,'pending',?,? WHERE (SELECT COUNT(*) FROM premium_project_tasks WHERE project_id=? AND user_id=?) < 200 RETURNING id,project_id,title,description,start_date,due_date,status,created_at,updated_at"
+      ).bind(id, projectId, user.id, title, description, startDate || null, dueDate || null, now, now, projectId, user.id).first();
       if (!row) return reply(jsonResponse, { error: "This project has reached its 200-task limit." }, 429, origin);
       return reply(jsonResponse, { task: cleanTask(row) }, 201, origin);
     }
@@ -90,6 +91,10 @@ export async function handlePremiumTaskRequest(request, env, user, helpers) {
       return reply(jsonResponse, { error: "Task description must be 2,000 characters or fewer." }, 400, origin);
     fields.push("description=?"); values.push(body.description.trim());
   }
+  if (Object.hasOwn(body, "start_date")) {
+    if (!validDate(body.start_date)) return reply(jsonResponse, { error: "Invalid start date." }, 400, origin);
+    fields.push("start_date=?"); values.push(body.start_date || null);
+  }
   if (Object.hasOwn(body, "due_date")) {
     if (!validDate(body.due_date)) return reply(jsonResponse, { error: "Due date must be a valid YYYY-MM-DD date or blank." }, 400, origin);
     fields.push("due_date=?"); values.push(body.due_date || null);
@@ -100,8 +105,12 @@ export async function handlePremiumTaskRequest(request, env, user, helpers) {
   }
   if (!fields.length) return reply(jsonResponse, { error: "Provide at least one valid task field to update." }, 400, origin);
   fields.push("updated_at=?"); values.push(Math.floor(Date.now() / 1000), taskId, user.id);
+  const dates = await env.DB.prepare("SELECT start_date,due_date FROM premium_project_tasks WHERE id=? AND user_id=?").bind(taskId,user.id).first();
+  const sd = Object.hasOwn(body,"start_date") ? (body.start_date || null) : dates?.start_date;
+  const dd = Object.hasOwn(body,"due_date") ? (body.due_date || null) : dates?.due_date;
+  if (sd && dd && sd > dd) return reply(jsonResponse, { error: "Start date cannot be after due date." }, 400, origin);
   const row = await env.DB.prepare(
-    "UPDATE premium_project_tasks SET " + fields.join(",") + " WHERE id=? AND user_id=? RETURNING id,project_id,title,description,due_date,status,created_at,updated_at"
+    "UPDATE premium_project_tasks SET " + fields.join(",") + " WHERE id=? AND user_id=? RETURNING id,project_id,title,description,start_date,due_date,status,created_at,updated_at"
   ).bind(...values).first();
   return row ? reply(jsonResponse, { task: cleanTask(row) }, 200, origin)
     : reply(jsonResponse, { error: "Task not found." }, 404, origin);
