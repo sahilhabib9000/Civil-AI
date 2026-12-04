@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { handlePremiumTaskRequest } from "../worker/premium-tasks.js";
 
 function mockEnv() {
-  const projects = new Set(["project-a"]);
+  const projects = new Set(["00000000-0000-4000-8000-000000000001"]);
   const tasks = new Map();
   const DB = { prepare(sql) {
     let args=[];
@@ -44,7 +44,7 @@ async function call(env,method,path,user="user-a",body){
  return handlePremiumTaskRequest(req,env,{id:user},{jsonResponse:(p,s)=>new Response(JSON.stringify(p),{status:s}),origin:""});
 }
 test("Premium project tasks create, list, update and delete",async()=>{
- const env=mockEnv(), path="/api/premium/projects/project-a/tasks";
+ const env=mockEnv(), path="/api/premium/projects/00000000-0000-4000-8000-000000000001/tasks";
  const created=await call(env,"POST",path,"user-a",{title:"Pour foundation",description:"Check reinforcement",due_date:"2026-12-20"});
  assert.equal(created.status,201);const task=(await created.json()).task;
  assert.equal(task.status,"pending");
@@ -55,7 +55,7 @@ test("Premium project tasks create, list, update and delete",async()=>{
  const final=await call(env,"GET",path);assert.equal((await final.json()).tasks.length,0);
 });
 test("Premium project tasks enforce ownership, project existence and validation",async()=>{
- const env=mockEnv(), path="/api/premium/projects/project-a/tasks";
+ const env=mockEnv(), path="/api/premium/projects/00000000-0000-4000-8000-000000000001/tasks";
  assert.equal((await call(env,"GET",path,"user-b")).status,404);
  assert.equal((await call(env,"POST",path,"user-a",{title:" ",due_date:"2026-02-30"})).status,400);
  const created=await call(env,"POST",path,"user-a",{title:"Task"});const id=(await created.json()).task.id;
