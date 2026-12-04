@@ -8,6 +8,7 @@ import { handlePaymentRequest } from "./payments.js";
 import { handlePremiumToolRequest } from "./premium-tools.js";
 import { handlePremiumBusinessRequest } from "./premium-business.js";
 import { handlePremiumTaskRequest } from "./premium-tasks.js";
+import { handlePremiumTeamRequest, handleTeamInvitationAccept } from "./premium-team.js";
 
 const ALLOWED_ORIGIN = "https://civil-ai.pages.dev";
 const PREVIEW_HOST_SUFFIX = ".civil-ai.pages.dev";
@@ -31,7 +32,7 @@ const MAX_QUESTION_CHARS = 4000;
 function corsHeaders(origin) {
   const headers = new Headers({
     "Vary": "Origin",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Max-Age": "86400"
   });
@@ -73,6 +74,17 @@ export default {
 
     if (url.pathname.startsWith("/api/auth/")) {
       return await handleAuthRequest(request, env, origin);
+    }
+
+    if (url.pathname === "/api/team-invitations/accept") {
+      const user = await getSessionUser(request, env);
+      try {
+        const invitationResponse = await handleTeamInvitationAccept(request, env, user, { jsonResponse, origin });
+        if (invitationResponse) return invitationResponse;
+      } catch (error) {
+        console.error("CIVIL AI team invitation acceptance failed:", { name: error instanceof Error ? error.name : "UnknownError" });
+        return jsonResponse({ error: "Invitation acceptance is temporarily unavailable." }, 503, origin);
+      }
     }
 
     if (url.pathname.startsWith("/api/payments/")) {
@@ -238,6 +250,8 @@ export default {
         return jsonResponse(result, 200, origin);
       }
       try {
+        const teamResponse = await handlePremiumTeamRequest(request, env, premium.user, { jsonResponse, origin });
+        if (teamResponse) return teamResponse;
         const businessResponse = await handlePremiumBusinessRequest(request, env, premium.user, {
           jsonResponse, origin, consumePremiumQuota
         });

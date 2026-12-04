@@ -9,6 +9,7 @@ on:
       - "tests/premium_business.test.mjs"
       - "tests/premium_project_crud.test.mjs"
       - "tests/premium_project_tasks.test.mjs"
+      - "tests/premium_team.test.mjs"
       - "tests/worker_foundation.test.mjs"
       - "tests/ai_assistant_api.test.mjs"
       - "tests/auth_foundation.test.mjs"
@@ -57,6 +58,8 @@ jobs:
         run: node --test tests/premium_project_crud.test.mjs
       - name: Test Premium project task scheduling API
         run: node --test tests/premium_project_tasks.test.mjs
+      - name: Test Premium team invitations and membership
+        run: node --test tests/premium_team.test.mjs
       - name: Verify Wrangler configuration
         run: |
           test -f worker/index.js
