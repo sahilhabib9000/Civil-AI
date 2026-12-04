@@ -132,3 +132,31 @@ test("Project Management rejects invalid create and update requests", async () =
   const invalidBody = await invoke(env, "PATCH", "/api/premium/projects/00000000-0000-0000-0000-000000000000", "user-a", {});
   assert.equal(invalidBody.status, 400);
 });
+
+test("Project Management edits name and details without changing status", async () => {
+  const env = mockDb();
+  const created = await invoke(env, "POST", "/api/premium/projects", "user-a", {
+    name: "Existing project", details: { notes: "Old note", client: "Client A" }
+  });
+  const id = (await created.json()).project.id;
+  const edited = await invoke(env, "PATCH", "/api/premium/projects/" + id, "user-a", {
+    name: "Renamed project", details: { notes: "Updated scope and site notes", client: "Client A" }
+  });
+  assert.equal(edited.status, 200);
+  const project = (await edited.json()).project;
+  assert.equal(project.name, "Renamed project");
+  assert.equal(project.status, "active");
+  assert.deepEqual(project.details, { notes: "Updated scope and site notes", client: "Client A" });
+});
+
+test("Project Management rejects invalid edit fields", async () => {
+  const env = mockDb();
+  const created = await invoke(env, "POST", "/api/premium/projects", "user-a", { name: "Valid project" });
+  const id = (await created.json()).project.id;
+  const invalidName = await invoke(env, "PATCH", "/api/premium/projects/" + id, "user-a", { name: "   " });
+  assert.equal(invalidName.status, 400);
+  const invalidDetails = await invoke(env, "PATCH", "/api/premium/projects/" + id, "user-a", { details: "not-an-object" });
+  assert.equal(invalidDetails.status, 400);
+  const invalidStatus = await invoke(env, "PATCH", "/api/premium/projects/" + id, "user-a", { status: "deleted" });
+  assert.equal(invalidStatus.status, 400);
+});

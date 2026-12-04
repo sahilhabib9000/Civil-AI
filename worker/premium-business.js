@@ -164,16 +164,25 @@ async function projectRoutes(request, env, user, jsonResponse, origin, url) {
     if (parsed.response) return parsed.response;
     const fields = [];
     const values = [];
-    if (typeof parsed.body?.name === "string") {
-      const name = parsed.body.name.trim().slice(0, 140);
-      if (!name) return json(jsonResponse, { error: "Project name cannot be empty." }, 400, origin);
-      fields.push("name=?"); values.push(name);
+    if (Object.prototype.hasOwnProperty.call(parsed.body || {}, "name")) {
+      if (typeof parsed.body.name !== "string" || !parsed.body.name.trim() || parsed.body.name.trim().length > 140) {
+        return json(jsonResponse, { error: "Project name must contain 1–140 characters." }, 400, origin);
+      }
+      fields.push("name=?"); values.push(parsed.body.name.trim());
     }
-    if (["active", "archived", "completed"].includes(parsed.body?.status)) {
+    if (Object.prototype.hasOwnProperty.call(parsed.body || {}, "status")) {
+      if (!["active", "archived", "completed"].includes(parsed.body.status)) {
+        return json(jsonResponse, { error: "Project status is invalid." }, 400, origin);
+      }
       fields.push("status=?"); values.push(parsed.body.status);
     }
-    if (parsed.body?.details && typeof parsed.body.details === "object" && !Array.isArray(parsed.body.details)) {
-      const detailsJson = JSON.stringify(parsed.body.details);
+    if (Object.prototype.hasOwnProperty.call(parsed.body || {}, "details")) {
+      if (!parsed.body.details || typeof parsed.body.details !== "object" || Array.isArray(parsed.body.details)) {
+        return json(jsonResponse, { error: "Project details must be a JSON object." }, 400, origin);
+      }
+      let detailsJson;
+      try { detailsJson = JSON.stringify(parsed.body.details); }
+      catch { return json(jsonResponse, { error: "Project details must be valid JSON data." }, 400, origin); }
       if (new TextEncoder().encode(detailsJson).byteLength > 20000) return json(jsonResponse, { error: "Project details must be 20 KB or smaller." }, 413, origin);
       fields.push("details_json=?"); values.push(detailsJson);
     }
