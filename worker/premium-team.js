@@ -65,6 +65,12 @@ export async function handlePremiumTeamRequest(request,env,user,{jsonResponse,or
     if(!sent){await env.DB.prepare("UPDATE team_invitations SET status='revoked' WHERE id=? AND owner_user_id=? AND status='pending'").bind(id,user.id).run();return json(jsonResponse,{error:"Invitation email could not be sent. Check the email service configuration and try again."},503,origin);}
     return json(jsonResponse,{sent:true,invitation:{id,email,status:"pending",expires_at:expires},message:"Invitation email sent. The invited person must sign in with this exact email and accept within 7 days."},201,origin);
   }
+  const memberMatch=path.match(/^\/api\/premium\/team\/members\/([0-9a-f-]{36})$/i);
+  if(memberMatch&&method==="DELETE"){
+    const removed=await env.DB.prepare("UPDATE team_members SET status='removed' WHERE id=? AND owner_user_id=? AND status='active' RETURNING id").bind(memberMatch[1],user.id).first();
+    if(!removed)return json(jsonResponse,{error:"Active team member not found."},404,origin);
+    return json(jsonResponse,{removed:true},200,origin);
+  }
   const match=path.match(/^\/api\/premium\/team\/invitations\/([0-9a-f-]{36})$/i);
   if(match&&method==="DELETE"){
     const changed=await env.DB.prepare("UPDATE team_invitations SET status='revoked' WHERE id=? AND owner_user_id=? AND status='pending' RETURNING id").bind(match[1],user.id).first();
