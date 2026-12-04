@@ -57,9 +57,10 @@ export async function handlePremiumTeamRequest(request,env,user,{jsonResponse,or
     if(seats.used>=seats.limit)return json(jsonResponse,{error:"All 5 Team seats are already assigned or reserved. Revoke a pending invitation or remove a member first."},409,origin);
     const existing=await env.DB.prepare("SELECT id FROM users WHERE email=? AND status='active' LIMIT 1").bind(email).first();
     if(existing?.id===user.id)return json(jsonResponse,{error:"You cannot invite your own account."},400,origin);
+    if(existing?.id){const prior=await env.DB.prepare("SELECT id FROM team_members WHERE owner_user_id=? AND member_user_id=? AND status='active' LIMIT 1").bind(user.id,existing.id).first();if(prior)return json(jsonResponse,{error:"This account is already an active team member."},409,origin)}
     const rawToken=token(),tokenHash=await hash(rawToken),id=crypto.randomUUID(),created=now(),expires=created+INVITE_SECONDS;
     const inserted=await env.DB.prepare(
-      "INSERT INTO team_invitations (id,owner_user_id,email,token_hash,status,expires_at,created_at) SELECT ?,?,?,?,'pending',?,? WHERE (SELECT COUNT(*) FROM team_members WHERE owner_user_id=? AND status='active') + (SELECT COUNT(*) FROM team_invitations WHERE owner_user_id=? AND status='pending' AND expires_at>?) < 4"
+      "INSERT OR IGNORE INTO team_invitations (id,owner_user_id,email,token_hash,status,expires_at,created_at) SELECT ?,?,?,?,'pending',?,? WHERE (SELECT COUNT(*) FROM team_members WHERE owner_user_id=? AND status='active') + (SELECT COUNT(*) FROM team_invitations WHERE owner_user_id=? AND status='pending' AND expires_at>?) < 4"
     ).bind(id,user.id,email,tokenHash,expires,created,user.id,user.id,created).run();
     if(!Number(inserted?.meta?.changes||0))return json(jsonResponse,{error:"All 5 Team seats are assigned or reserved. Revoke a pending invitation or remove a member first."},409,origin);
     let sent=false;try{sent=await sendInvite(env,email,rawToken)}catch{}
@@ -94,7 +95,7 @@ export async function handleTeamInvitationAccept(request,env,user,{jsonResponse,
   if(!await activeTeamPlan(env.DB,invitation.owner_user_id))return json(jsonResponse,{error:"The inviting Team subscription is no longer active."},403,origin);
   const memberId=crypto.randomUUID();
   const results=await env.DB.batch([
-    env.DB.prepare("INSERT INTO team_members (id,owner_user_id,member_user_id,invitation_id,status,created_at) SELECT ?,?,?,?,'active',? WHERE EXISTS (SELECT 1 FROM team_invitations WHERE id=? AND status='pending' AND expires_at>?) AND (SELECT COUNT(*) FROM team_members WHERE owner_user_id=? AND status='active')<4").bind(memberId,invitation.owner_user_id,user.id,invitation.id,t,invitation.id,t,invitation.owner_user_id),
+    env.DB.prepare("INSERT INTO team_members (id,owner_user_id,member_user_id,invitation_id,status,created_at) SELECT ?,?,?,?,'active',? WHERE EXISTS (SELECT 1 FROM team_invitations WHERE id=? AND status='pending' AND expires_at>?) AND (SELECT COUNT(*) FROM team_members WHERE owner_user_id=? AND status='active')<4 ON CONFLICT(owner_user_id,member_user_id) DO UPDATE SET invitation_id=excluded.invitation_id,status='active',created_at=excluded.created_at").bind(memberId,invitation.owner_user_id,user.id,invitation.id,t,invitation.id,t,invitation.owner_user_id),
     env.DB.prepare("UPDATE team_invitations SET status='accepted',accepted_at=?,accepted_user_id=? WHERE id=? AND status='pending' AND EXISTS (SELECT 1 FROM team_members WHERE invitation_id=? AND member_user_id=?)").bind(t,user.id,invitation.id,invitation.id,user.id)
   ]);
   if(!Number(results?.[0]?.meta?.changes||0))return json(jsonResponse,{error:"This invitation was already used or the Team has no available seat."},409,origin);
