@@ -57,8 +57,10 @@ export async function handlePremiumTeamRequest(request,env,user,{jsonResponse,or
     const existing=await env.DB.prepare("SELECT id FROM users WHERE email=? AND status='active' LIMIT 1").bind(email).first();
     if(existing?.id===user.id)return json(jsonResponse,{error:"You cannot invite your own account."},400,origin);
     const rawToken=token(),tokenHash=await hash(rawToken),id=crypto.randomUUID(),created=now(),expires=created+INVITE_SECONDS;
-    const inserted=await env.DB.prepare("INSERT INTO team_invitations (id,owner_user_id,email,token_hash,status,expires_at,created_at) VALUES (?,?,?,?, 'pending',?,?)").bind(id,user.id,email,tokenHash,expires,created).run();
-    if(!Number(inserted?.meta?.changes||0))return json(jsonResponse,{error:"Could not reserve a Team seat. Refresh and try again."},409,origin);
+    const inserted=await env.DB.prepare(
+      "INSERT INTO team_invitations (id,owner_user_id,email,token_hash,status,expires_at,created_at) SELECT ?,?,?,?,'pending',?,? WHERE (SELECT COUNT(*) FROM team_members WHERE owner_user_id=? AND status='active') + (SELECT COUNT(*) FROM team_invitations WHERE owner_user_id=? AND status='pending' AND expires_at>?) < 4"
+    ).bind(id,user.id,email,tokenHash,expires,created,user.id,user.id,created).run();
+    if(!Number(inserted?.meta?.changes||0))return json(jsonResponse,{error:"All 5 Team seats are assigned or reserved. Revoke a pending invitation or remove a member first."},409,origin);
     let sent=false;try{sent=await sendInvite(env,email,rawToken)}catch{}
     if(!sent){await env.DB.prepare("UPDATE team_invitations SET status='revoked' WHERE id=? AND owner_user_id=? AND status='pending'").bind(id,user.id).run();return json(jsonResponse,{error:"Invitation email could not be sent. Check the email service configuration and try again."},503,origin);}
     return json(jsonResponse,{sent:true,invitation:{id,email,status:"pending",expires_at:expires},message:"Invitation email sent. The invited person must sign in with this exact email and accept within 7 days."},201,origin);
