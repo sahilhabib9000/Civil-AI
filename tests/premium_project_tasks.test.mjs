@@ -1,0 +1,64 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { handlePremiumTaskRequest } from "../worker/premium-tasks.js";
+
+function mockEnv() {
+  const projects = new Set(["project-a"]);
+  const tasks = new Map();
+  const DB = { prepare(sql) {
+    let args=[];
+    const s={
+      bind(...a){args=a;return s;},
+      async first(){
+        if(sql.startsWith("SELECT id FROM premium_projects")) return projects.has(args[0]) && args[1]==="user-a" ? {id:args[0]} : null;
+        if(sql.startsWith("INSERT INTO premium_project_tasks")){
+          const [id,project_id,user_id,title,description,due_date,created_at,updated_at]=args;
+          const count=[...tasks.values()].filter(t=>t.project_id===project_id&&t.user_id===user_id).length;
+          if(count>=200)return null;
+          const row={id,project_id,user_id,title,description,due_date,status:"pending",created_at,updated_at};tasks.set(id,row);return {...row};
+        }
+        if(sql.startsWith("SELECT id FROM premium_project_tasks")){
+          const t=tasks.get(args[0]);return t?.user_id===args[1]?{id:t.id}:null;
+        }
+        if(sql.startsWith("UPDATE premium_project_tasks")){
+          const id=args[args.length-2], user=args[args.length-1], t=tasks.get(id);
+          if(!t||t.user_id!==user)return null;
+          const next={...t};let i=0;
+          const set=sql.slice("UPDATE premium_project_tasks SET ".length,sql.indexOf(" WHERE"));
+          for(const field of set.split(",")){const key=field.trim().split("=")[0];const value=args[i++];if(key==="updated_at")next.updated_at=value;else next[key]=value;}
+          tasks.set(id,next);return {...next};
+        }
+        return null;
+      },
+      async all(){
+        if(sql.startsWith("SELECT id,project_id,title"))return {results:[...tasks.values()].filter(t=>t.project_id===args[0]&&t.user_id===args[1]).map(t=>({...t}))};
+        return {results:[]};
+      },
+      async run(){const [id,user]=args;const t=tasks.get(id);if(t?.user_id===user)tasks.delete(id);return {meta:{changes:t?1:0}};}
+    };return s;
+  }};
+  return {DB,tasks};
+}
+async function call(env,method,path,user="user-a",body){
+ const req=new Request("https://worker.test"+path,{method,headers:body===undefined?{}:{"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body)});
+ return handlePremiumTaskRequest(req,env,{id:user},{jsonResponse:(p,s)=>new Response(JSON.stringify(p),{status:s}),origin:""});
+}
+test("Premium project tasks create, list, update and delete",async()=>{
+ const env=mockEnv(), path="/api/premium/projects/project-a/tasks";
+ const created=await call(env,"POST",path,"user-a",{title:"Pour foundation",description:"Check reinforcement",due_date:"2026-12-20"});
+ assert.equal(created.status,201);const task=(await created.json()).task;
+ assert.equal(task.status,"pending");
+ const listed=await call(env,"GET",path);assert.equal((await listed.json()).tasks.length,1);
+ const updated=await call(env,"PATCH","/api/premium/tasks/"+task.id,"user-a",{status:"in_progress",title:"Pour footing"});
+ assert.equal(updated.status,200);assert.equal((await updated.json()).task.status,"in_progress");
+ const deleted=await call(env,"DELETE","/api/premium/tasks/"+task.id);assert.equal(deleted.status,200);
+ const final=await call(env,"GET",path);assert.equal((await final.json()).tasks.length,0);
+});
+test("Premium project tasks enforce ownership, project existence and validation",async()=>{
+ const env=mockEnv(), path="/api/premium/projects/project-a/tasks";
+ assert.equal((await call(env,"GET",path,"user-b")).status,404);
+ assert.equal((await call(env,"POST",path,"user-a",{title:" ",due_date:"2026-02-30"})).status,400);
+ const created=await call(env,"POST",path,"user-a",{title:"Task"});const id=(await created.json()).task.id;
+ assert.equal((await call(env,"PATCH","/api/premium/tasks/"+id,"user-b",{status:"completed"})).status,404);
+ assert.equal((await call(env,"PATCH","/api/premium/tasks/"+id,"user-a",{status:"done"})).status,400);
+});
