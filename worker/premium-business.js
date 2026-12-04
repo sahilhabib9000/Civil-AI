@@ -219,7 +219,7 @@ async function projectRoutes(request, env, user, jsonResponse, origin, url) {
     if (!result) return json(jsonResponse, { error: "Project not found." }, 404, origin);
     return json(jsonResponse, { archived: true, project: result }, 200, origin);
   }
-  if (url.pathname.startsWith("/api/premium/projects")) return json(jsonResponse, { error: "Method not allowed." }, 405, origin);
+  if (url.pathname === "/api/premium/projects" || /^\/api\/premium\/projects\/[0-9a-f-]{36}$/i.test(url.pathname)) return json(jsonResponse, { error: "Method not allowed." }, 405, origin);
   return null;
 }
 function safeJson(value) { try { return JSON.parse(value || "{}"); } catch { return {}; } }
