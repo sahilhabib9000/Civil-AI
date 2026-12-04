@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>Accept Team Invitation | CIVIL AI</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#081321;color:#e5eef8;font-family:Arial,sans-serif;padding:20px}.card{width:min(520px,100%);background:#12243a;border:1px solid #29445f;border-radius:14px;padding:26px}h1{font-size:25px}p{color:#a9bbcf;line-height:1.6}button,a{display:inline-block;border:0;border-radius:8px;padding:11px 15px;background:#087eae;color:white;text-decoration:none;font-weight:700;cursor:pointer}button:disabled{opacity:.6}.status{margin-top:16px;padding:12px;border-radius:8px;background:#081a2d;white-space:pre-wrap}
+</style>
+</head>
+<body><main class="card">
+<h1>CIVIL AI Engineering Team</h1>
+<p id="intro">This is a one-time invitation to join an Engineering Team workspace. Sign in using the exact email address that received the invitation, then accept it.</p>
+<p id="account">Checking your sign-in…</p>
+<button id="accept" disabled>Accept invitation</button>
+<a href="account.html" id="signin" hidden>Sign in</a>
+<div class="status" id="status" role="status" aria-live="polite">Checking invitation…</div>
+</main>
+<script>
+const params=new URLSearchParams(location.search);const token=params.get("token")||"";
+const status=document.getElementById("status"),accept=document.getElementById("accept"),account=document.getElementById("account"),signin=document.getElementById("signin");
+const api=async(path,method="GET",data)=>{const r=await fetch("https://civil-ai-backend.sahilhabib9000.workers.dev"+path,{method,credentials:"include",headers:data?{"Content-Type":"application/json"}:{},body:data?JSON.stringify(data):undefined});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.error||"Request failed");return d};
+(async()=>{if(token.length<32||token.length>128){status.textContent="This invitation link is invalid.";return}try{const me=await api("/api/auth/me");if(!me.user||!me.user.email_verified){account.textContent="Please sign in with the invited email address.";signin.hidden=false;status.textContent="After signing in, reopen the invitation link from your email.";return}account.textContent="Signed in as "+me.user.email+". Make sure this is the invited email.";accept.disabled=false;status.textContent="Invitation link found. It can be used once and expires after 7 days."}catch(e){account.textContent="Please sign in to continue.";signin.hidden=false;status.textContent=e.message}})();
+accept.addEventListener("click",async()=>{accept.disabled=true;status.textContent="Accepting invitation…";try{const result=await api("/api/team-invitations/accept","POST",{token});status.textContent=result.message||"Invitation accepted.";accept.hidden=true;const link=document.createElement("a");link.href="dashboard.html";link.textContent="Open Dashboard";status.append(document.createElement("br"),link)}catch(e){status.textContent=e.message;accept.disabled=false}});
+</script>
+</body></html>
