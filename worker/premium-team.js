@@ -37,7 +37,7 @@ function isOwner(user){return !user?.team_role||user.team_role==="owner";}
 
 export async function handlePremiumTeamRequest(request,env,user,{jsonResponse,origin}) {
   const url=new URL(request.url), path=url.pathname, method=request.method;
-  if(!path.startsWith("/api/premium/team/"))return null;
+  if(path!=="/api/premium/team"&&!path.startsWith("/api/premium/team/"))return null;
   if(!isOwner(user))return json(jsonResponse,{error:"Only the Team plan owner can manage invitations."},403,origin);
   if(!await activeTeamPlan(env.DB,user.id))return json(jsonResponse,{error:"An active Engineering Team plan is required to manage team seats."},403,origin);
   if(path==="/api/premium/team"&&method==="GET"){
@@ -52,6 +52,7 @@ export async function handlePremiumTeamRequest(request,env,user,{jsonResponse,or
     const body=await readBody(request),email=typeof body?.email==="string"?body.email.trim().toLowerCase():"";
     if(!body||!EMAIL_RE.test(email)||email.length>254)return json(jsonResponse,{error:"Enter a valid team member email address."},400,origin);
     if(email===String(user.email||"").toLowerCase())return json(jsonResponse,{error:"You cannot invite your own account."},400,origin);
+    await env.DB.prepare("UPDATE team_invitations SET status='expired' WHERE owner_user_id=? AND status='pending' AND expires_at<=?").bind(user.id,now()).run();
     const seats=await seatCounts(env.DB,user.id);
     if(seats.used>=seats.limit)return json(jsonResponse,{error:"All 5 Team seats are already assigned or reserved. Revoke a pending invitation or remove a member first."},409,origin);
     const existing=await env.DB.prepare("SELECT id FROM users WHERE email=? AND status='active' LIMIT 1").bind(email).first();
