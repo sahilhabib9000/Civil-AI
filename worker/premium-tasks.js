@@ -1,0 +1,108 @@
+/**
+ * Premium project task scheduling API.
+ * Tasks are owned by the authenticated user and scoped to their project.
+ */
+const STATUSES = new Set(["pending", "in_progress", "completed"]);
+const UUID_RE = /^[0-9a-f-]{36}$/i;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+function reply(jsonResponse, payload, status, origin) {
+  return jsonResponse(payload, status, origin);
+}
+async function parseBody(request, jsonResponse, origin) {
+  if (!(request.headers.get("Content-Type") || "").toLowerCase().includes("application/json")) {
+    return { response: reply(jsonResponse, { error: "Content-Type must be application/json." }, 415, origin) };
+  }
+  const raw = await request.text();
+  if (new TextEncoder().encode(raw).byteLength > 12000) {
+    return { response: reply(jsonResponse, { error: "Task request is too large." }, 413, origin) };
+  }
+  try { return { body: JSON.parse(raw) }; }
+  catch { return { response: reply(jsonResponse, { error: "Invalid JSON request." }, 400, origin) }; }
+}
+function validDate(value) {
+  if (value === null || value === "") return true;
+  if (typeof value !== "string" || !DATE_RE.test(value)) return false;
+  const date = new Date(value + "T00:00:00.000Z");
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+function cleanTask(row) {
+  return { id: row.id, project_id: row.project_id, title: row.title,
+    description: row.description, due_date: row.due_date, status: row.status,
+    created_at: row.created_at, updated_at: row.updated_at };
+}
+export async function handlePremiumTaskRequest(request, env, user, helpers) {
+  const { jsonResponse, origin } = helpers;
+  const url = new URL(request.url);
+  const projectMatch = url.pathname.match(/^\/api\/premium\/projects\/([0-9a-f-]{36})\/tasks$/i);
+  if (projectMatch) {
+    const projectId = projectMatch[1];
+    const project = await env.DB.prepare("SELECT id FROM premium_projects WHERE id=? AND user_id=?")
+      .bind(projectId, user.id).first();
+    if (!project) return reply(jsonResponse, { error: "Project not found." }, 404, origin);
+    if (request.method === "GET") {
+      const rows = await env.DB.prepare(
+        "SELECT id,project_id,title,description,due_date,status,created_at,updated_at FROM premium_project_tasks WHERE project_id=? AND user_id=? ORDER BY CASE WHEN due_date IS NULL THEN 1 ELSE 0 END,due_date,created_at LIMIT 200"
+      ).bind(projectId, user.id).all();
+      return reply(jsonResponse, { tasks: (rows.results || []).map(cleanTask), limit: 200 }, 200, origin);
+    }
+    if (request.method === "POST") {
+      const parsed = await parseBody(request, jsonResponse, origin);
+      if (parsed.response) return parsed.response;
+      const title = typeof parsed.body?.title === "string" ? parsed.body.title.trim() : "";
+      const description = typeof parsed.body?.description === "string" ? parsed.body.description.trim() : "";
+      const dueDate = parsed.body?.due_date ?? null;
+      if (!title || title.length > 160 || description.length > 2000 || !validDate(dueDate)) {
+        return reply(jsonResponse, { error: "Enter a task title (1–160 characters), description up to 2,000 characters and a valid due date." }, 400, origin);
+      }
+      const now = Math.floor(Date.now() / 1000);
+      const id = crypto.randomUUID();
+      const row = await env.DB.prepare(
+        "INSERT INTO premium_project_tasks (id,project_id,user_id,title,description,due_date,status,created_at,updated_at) SELECT ?,?,?,?,?,?,'pending',?,? WHERE (SELECT COUNT(*) FROM premium_project_tasks WHERE project_id=? AND user_id=?) < 200 RETURNING id,project_id,title,description,due_date,status,created_at,updated_at"
+      ).bind(id, projectId, user.id, title, description, dueDate || null, now, now, projectId, user.id).first();
+      if (!row) return reply(jsonResponse, { error: "This project has reached its 200-task limit." }, 429, origin);
+      return reply(jsonResponse, { task: cleanTask(row) }, 201, origin);
+    }
+    return reply(jsonResponse, { error: "Method not allowed." }, 405, origin);
+  }
+  const taskMatch = url.pathname.match(/^\/api\/premium\/tasks\/([0-9a-f-]{36})$/i);
+  if (!taskMatch) return null;
+  const taskId = taskMatch[1];
+  const existing = await env.DB.prepare("SELECT id FROM premium_project_tasks WHERE id=? AND user_id=?")
+    .bind(taskId, user.id).first();
+  if (!existing) return reply(jsonResponse, { error: "Task not found." }, 404, origin);
+  if (request.method === "DELETE") {
+    await env.DB.prepare("DELETE FROM premium_project_tasks WHERE id=? AND user_id=?")
+      .bind(taskId, user.id).run();
+    return reply(jsonResponse, { deleted: true }, 200, origin);
+  }
+  if (request.method !== "PATCH") return reply(jsonResponse, { error: "Method not allowed." }, 405, origin);
+  const parsed = await parseBody(request, jsonResponse, origin);
+  if (parsed.response) return parsed.response;
+  const body = parsed.body || {};
+  const fields = [], values = [];
+  if (Object.hasOwn(body, "title")) {
+    if (typeof body.title !== "string" || !body.title.trim() || body.title.trim().length > 160)
+      return reply(jsonResponse, { error: "Task title must contain 1–160 characters." }, 400, origin);
+    fields.push("title=?"); values.push(body.title.trim());
+  }
+  if (Object.hasOwn(body, "description")) {
+    if (typeof body.description !== "string" || body.description.length > 2000)
+      return reply(jsonResponse, { error: "Task description must be 2,000 characters or fewer." }, 400, origin);
+    fields.push("description=?"); values.push(body.description.trim());
+  }
+  if (Object.hasOwn(body, "due_date")) {
+    if (!validDate(body.due_date)) return reply(jsonResponse, { error: "Due date must be a valid YYYY-MM-DD date or blank." }, 400, origin);
+    fields.push("due_date=?"); values.push(body.due_date || null);
+  }
+  if (Object.hasOwn(body, "status")) {
+    if (!STATUSES.has(body.status)) return reply(jsonResponse, { error: "Task status must be pending, in_progress or completed." }, 400, origin);
+    fields.push("status=?"); values.push(body.status);
+  }
+  if (!fields.length) return reply(jsonResponse, { error: "Provide at least one valid task field to update." }, 400, origin);
+  fields.push("updated_at=?"); values.push(Math.floor(Date.now() / 1000), taskId, user.id);
+  const row = await env.DB.prepare(
+    "UPDATE premium_project_tasks SET " + fields.join(",") + " WHERE id=? AND user_id=? RETURNING id,project_id,title,description,due_date,status,created_at,updated_at"
+  ).bind(...values).first();
+  return row ? reply(jsonResponse, { task: cleanTask(row) }, 200, origin)
+    : reply(jsonResponse, { error: "Task not found." }, 404, origin);
+}
