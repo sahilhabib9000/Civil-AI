@@ -7,6 +7,7 @@ import { PLAN_CATALOG, readPremiumUsage, consumePremiumQuota } from "./premium.j
 import { handlePaymentRequest } from "./payments.js";
 import { handlePremiumToolRequest } from "./premium-tools.js";
 import { handlePremiumBusinessRequest } from "./premium-business.js";
+import { handlePremiumTaskRequest } from "./premium-tasks.js";
 
 const ALLOWED_ORIGIN = "https://civil-ai.pages.dev";
 const PREVIEW_HOST_SUFFIX = ".civil-ai.pages.dev";
@@ -241,6 +242,8 @@ export default {
           jsonResponse, origin, consumePremiumQuota
         });
         if (businessResponse) return businessResponse;
+        const taskResponse = await handlePremiumTaskRequest(request, env, premium.user, { jsonResponse, origin });
+        if (taskResponse) return taskResponse;
         const toolResponse = await handlePremiumToolRequest(request, env, premium.user, {
           jsonResponse, origin, consumePremiumQuota
         });
