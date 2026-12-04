@@ -12,10 +12,10 @@ function mockEnv() {
       async first(){
         if(sql.startsWith("SELECT id FROM premium_projects")) return projects.has(args[0]) && args[1]==="user-a" ? {id:args[0]} : null;
         if(sql.startsWith("INSERT INTO premium_project_tasks")){
-          const [id,project_id,user_id,title,description,due_date,created_at,updated_at]=args;
+          const [id,project_id,user_id,title,description,start_date,due_date,created_at,updated_at]=args;
           const count=[...tasks.values()].filter(t=>t.project_id===project_id&&t.user_id===user_id).length;
           if(count>=200)return null;
-          const row={id,project_id,user_id,title,description,due_date,status:"pending",created_at,updated_at};tasks.set(id,row);return {...row};
+          const row={id,project_id,user_id,title,description,start_date,due_date,status:"pending",created_at,updated_at};tasks.set(id,row);return {...row};
         }
         if(sql.startsWith("SELECT id FROM premium_project_tasks")){
           const t=tasks.get(args[0]);return t?.user_id===args[1]?{id:t.id}:null;
@@ -45,9 +45,9 @@ async function call(env,method,path,user="user-a",body){
 }
 test("Premium project tasks create, list, update and delete",async()=>{
  const env=mockEnv(), path="/api/premium/projects/00000000-0000-4000-8000-000000000001/tasks";
- const created=await call(env,"POST",path,"user-a",{title:"Pour foundation",description:"Check reinforcement",due_date:"2026-12-20"});
+ const created=await call(env,"POST",path,"user-a",{title:"Pour foundation",description:"Check reinforcement",start_date:"2026-12-10",due_date:"2026-12-20"});
  assert.equal(created.status,201);const task=(await created.json()).task;
- assert.equal(task.status,"pending");
+ assert.equal(task.status,"pending"); assert.equal(task.start_date,"2026-12-10");
  const listed=await call(env,"GET",path);assert.equal((await listed.json()).tasks.length,1);
  const updated=await call(env,"PATCH","/api/premium/tasks/"+task.id,"user-a",{status:"in_progress",title:"Pour footing"});
  assert.equal(updated.status,200);assert.equal((await updated.json()).task.status,"in_progress");
@@ -61,4 +61,5 @@ test("Premium project tasks enforce ownership, project existence and validation"
  const created=await call(env,"POST",path,"user-a",{title:"Task"});const id=(await created.json()).task.id;
  assert.equal((await call(env,"PATCH","/api/premium/tasks/"+id,"user-b",{status:"completed"})).status,404);
  assert.equal((await call(env,"PATCH","/api/premium/tasks/"+id,"user-a",{status:"done"})).status,400);
+ assert.equal((await call(env,"PATCH","/api/premium/tasks/"+id,"user-a",{start_date:"2026-12-30",due_date:"2026-12-20"})).status,400);
 });
