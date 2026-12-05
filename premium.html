@@ -35,7 +35,10 @@ button:disabled{opacity:.55;cursor:not-allowed}
 <article class="plan"><h2>Engineering Team</h2><div class="price">₹2,999 <small>/ 30 days</small></div><p class="muted">For small engineering teams.</p><ul><li>10 BOQ generations</li><li>6 project reports</li><li>15 mix designs</li><li>150 drawing/PDF pages</li><li>10 cost estimates</li><li>10 structural analysis runs</li><li>Up to 5 seats; 10 active projects</li></ul><button data-plan="team">Choose Team</button></article>
 </div>
 <div id="status" role="status" aria-live="polite">Checking account and payment service…</div>
-<p class="notice"><strong>Test mode:</strong> Checkout is connected to Razorpay Test Mode. No real payment should be made or captured. Use only Razorpay's official test payment details. Access is enabled only after the backend verifies the captured payment. The current test flow grants 30 days from one successful payment; automatic monthly renewal is not enabled yet.<br><br>Plan quotas are monthly allowances. Structural analysis and mix-design outputs are engineering aids, not certified designs, laboratory test results or professional sign-off. Applicable taxes, if any, are not included in displayed prices.</p>
+<div id="subscriptionStatus" class="notice" role="status" aria-live="polite">Checking subscription status…</div>
+<div class="notice"><label><input id="recurringConsent" type="checkbox"> I authorize CIVIL AI to start a monthly recurring subscription through Razorpay Test Mode. I understand that the selected plan amount may be charged on each billing cycle until I cancel. I can request cancellation from this page.</label></div>
+<button id="cancelSubscription" type="button" hidden>Cancel future renewals</button>
+<p class="notice"><strong>Test mode:</strong> Checkout is connected to Razorpay Test Mode. No real payment should be made or captured. Use only Razorpay's official test payment details. Access is enabled only after the backend verifies the captured payment. Monthly recurring billing is being introduced in Razorpay Test Mode. A subscription begins only after provider authorization and verified webhook confirmation. Do not use live payment credentials. Existing one-time test orders remain supported.<br><br>Plan quotas are monthly allowances. Structural analysis and mix-design outputs are engineering aids, not certified designs, laboratory test results or professional sign-off. Applicable taxes, if any, are not included in displayed prices.</p>
 </main>
 <script>
 const API="";
@@ -48,46 +51,75 @@ async function api(path,body){
  return data;
 }
 let signedIn=false;
+const subscriptionBox=document.getElementById("subscriptionStatus");
+const consent=document.getElementById("recurringConsent");
+const cancelButton=document.getElementById("cancelSubscription");
+let currentSubscription=null;
+async function refreshSubscription(){
+ try{
+  const data=await api("/api/payments/subscription/status");
+  currentSubscription=data.subscription||null;
+  if(!currentSubscription){subscriptionBox.textContent="No recurring subscription is registered on this account.";cancelButton.hidden=true;return;}
+  const sub=currentSubscription;
+  const endText=sub.current_end?new Date(sub.current_end*1000).toLocaleString():"not yet supplied by Razorpay";
+  subscriptionBox.textContent="Subscription: "+sub.plan_name+" · Status: "+sub.status+" · Current period ends: "+endText+(sub.cancel_at_cycle_end?" · Renewal cancellation requested.":"");
+  cancelButton.hidden=!["created","authenticated","active","pending","halted","paused"].includes(sub.status)||sub.cancel_at_cycle_end;
+ }catch(error){subscriptionBox.textContent="Subscription status is temporarily unavailable: "+error.message;}
+}
 (async()=>{
- try{const data=await api("/api/auth/me");signedIn=Boolean(data.user&&data.user.email_verified);say(signedIn?"Your verified account is ready. Choose a plan to open Razorpay Test Checkout.":data.user?"Your email is not verified. Verify it before purchasing Premium.":"Please sign in with your verified CIVIL AI account before checkout.");}
- catch(error){say("Account check: "+error.message+" You can still view the plans; sign in before checkout.")}
+ try{const data=await api("/api/auth/me");signedIn=Boolean(data.user&&data.user.email_verified);say(signedIn?"Your verified account is ready. Select a plan and authorize monthly recurring billing in Test Mode.":data.user?"Your email is not verified. Verify it before subscribing to Premium.":"Please sign in with your verified CIVIL AI account before checkout.");}
+ catch(error){say("Account check: "+error.message+" Sign in before checkout.");}
+ await refreshSubscription();
 })();
 async function startCheckout(planId,button){
- button.disabled=true;const old=button.textContent;button.textContent="Preparing checkout…";
+ if(!consent.checked){say("Please read and accept the monthly recurring billing authorization before continuing.");consent.focus();return;}
+ button.disabled=true;const old=button.textContent;button.textContent="Preparing subscription…";
  try{
   const account=await api("/api/auth/me");
   if(!account.user){say("Please sign in first. After signing in, return to this Premium page.");window.location.href="account.html";return;}
-  if(!account.user.email_verified){say("Email verification is required. Please verify your account, then return here.");return;}
+  if(!account.user.email_verified){say("Email verification is required. Verify your account, then return here.");return;}
+  if(account.premium_access){throw new Error("This account already has active Premium access. A second recurring subscription cannot be started until it expires.");}
   if(typeof Razorpay!=="function")throw new Error("Razorpay Checkout could not load. Refresh the page and try again.");
-  const order=await api("/api/payments/order",{plan_id:planId});
-  if(order.mode!=="test"||!order.key_id||!order.order_id)throw new Error("The server did not return a valid Test Mode order.");
+  const sub=await api("/api/payments/subscription/create",{plan_id:planId});
+  if(sub.mode!=="test"||!sub.key_id||!sub.subscription_id)throw new Error("The server did not return a valid Test Mode subscription.");
   const checkout=new Razorpay({
-   key:order.key_id,amount:order.amount,currency:order.currency,name:"CIVIL AI",
-   description:order.plan.name+" — 30 days (Test Mode)",order_id:order.order_id,
+   key:sub.key_id,subscription_id:sub.subscription_id,
+   name:"CIVIL AI",description:sub.plan.name+" · Monthly recurring subscription (Test Mode)",
    prefill:{email:account.user.email},
-   notes:{plan_id:planId,environment:"TEST"},
+   notes:{plan_id:planId,environment:"TEST",billing:"monthly"},
    theme:{color:"#0284c7"},
    handler:async function(payment){
-    say("Payment response received. Verifying payment securely with CIVIL AI…");
+    say("Razorpay returned the subscription authorization. Verifying the signature and provider status…");
     try{
-     const verified=await api("/api/payments/verify",{
-      razorpay_order_id:payment.razorpay_order_id,
+     const verified=await api("/api/payments/subscription/verify",{
+      razorpay_subscription_id:payment.razorpay_subscription_id||sub.subscription_id,
       razorpay_payment_id:payment.razorpay_payment_id,
       razorpay_signature:payment.razorpay_signature
      });
-     if(!verified.verified||!verified.premium_access)throw new Error("Payment could not be confirmed. Do not retry immediately; contact support with the order ID.");
-     say("TEST PAYMENT VERIFIED. Premium access is active for 30 days on your account. Open Dashboard to confirm.");
-     const dashboard=document.createElement("a");dashboard.href="dashboard.html";dashboard.textContent=" Open Dashboard";dashboard.style.marginLeft="8px";statusBox.appendChild(dashboard);
-    }catch(error){say("Payment was returned by Checkout, but server verification did not complete: "+error.message+" Please do not make another payment until this order is checked.")}
+     say(verified.premium_access
+       ?"TEST MODE SUBSCRIPTION VERIFIED. Premium access is active."
+       :"Subscription authorization was verified. Premium access will begin after Razorpay confirms activation by webhook.");
+     await refreshSubscription();
+    }catch(error){say("Checkout returned a response but server verification did not complete: "+error.message+". Do not create another subscription until this one is checked.");}
    },
-   modal:{ondismiss:function(){say("Checkout closed. No Premium access was granted unless payment is captured and verified.")}}
+   modal:{ondismiss:function(){say("Checkout closed. Subscription access is not granted until Razorpay authorization and webhook verification succeed.");}}
   });
-  checkout.on("payment.failed",function(response){say("Test payment failed or was cancelled: "+(response.error&&response.error.description?response.error.description:"Please try again."));});
+  checkout.on("payment.failed",function(response){say("Test subscription authorization failed or was cancelled: "+(response.error&&response.error.description?response.error.description:"Please check status before retrying."));});
   checkout.open();
-  say("Razorpay Test Checkout opened. Complete the test payment there; no real money should be used.");
+  say("Razorpay Test Mode subscription checkout opened. Review the monthly mandate details before authorizing.");
  }catch(error){say(error.message)}
  finally{button.disabled=false;button.textContent=old}
 }
+cancelButton.addEventListener("click",async()=>{
+ if(!currentSubscription||!confirm("Cancel future monthly renewals? Your already-paid period should remain available until its end."))return;
+ cancelButton.disabled=true;
+ try{
+  const result=await api("/api/payments/subscription/cancel",{subscription_id:currentSubscription.id});
+  say(result.message||"Renewal cancellation requested.");
+  await refreshSubscription();
+ }catch(error){say(error.message)}
+ finally{cancelButton.disabled=false}
+});
 document.querySelectorAll("[data-plan]").forEach(button=>button.addEventListener("click",()=>startCheckout(button.dataset.plan,button)));
 </script>
 </body></html>
