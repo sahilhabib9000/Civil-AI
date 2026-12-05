@@ -8,7 +8,7 @@ main{width:min(1100px,92%);margin:32px auto 70px}h1{font-size:34px;margin:8px 0}
 </style></head><body>
 <header><div class="brand">CIVIL AI · PREMIUM WORKSPACE</div><nav><a href="dashboard.html">Dashboard</a>　<a href="index.html">Home</a></nav></header>
 <main><div class="muted">Verified Premium workspace</div><h1>Project tools</h1><p class="muted">Create report drafts, calculate estimates from your entered rates and manage your project records.</p><div id="error" role="alert"></div>
-<div class="tabs" role="tablist"><button data-tab="report" aria-selected="true">Project Report</button><button data-tab="boq" aria-selected="false">BOQ Generator</button><button data-tab="mix" aria-selected="false">IS 10262 Mix Design</button><button data-tab="takeoff" aria-selected="false">Drawing Takeoff</button><button data-tab="cost" aria-selected="false">Cost Estimate</button><button data-tab="projects" aria-selected="false">My Projects</button><button data-tab="team" aria-selected="false">Team</button></div>
+<div class="tabs" role="tablist"><button data-tab="report" aria-selected="true">Project Report</button><button data-tab="structural" aria-selected="false">Beam Analysis</button><button data-tab="boq" aria-selected="false">BOQ Generator</button><button data-tab="mix" aria-selected="false">IS 10262 Mix Design</button><button data-tab="takeoff" aria-selected="false">Drawing Takeoff</button><button data-tab="cost" aria-selected="false">Cost Estimate</button><button data-tab="projects" aria-selected="false">My Projects</button><button data-tab="team" aria-selected="false">Team</button></div>
 <section class="panel active" id="report"><h2>Project Report Generator</h2><form id="reportForm">
 <div class="grid"><div class="field"><label>Project name</label><input name="project_name" required maxlength="120"></div><div class="field"><label>Client name</label><input name="client_name" required maxlength="120"></div><div class="field"><label>Location</label><input name="location" required maxlength="160"></div><div class="field"><label>Project type</label><input name="project_type" placeholder="Building / Road / Bridge" required maxlength="100"></div></div>
 <div class="field"><label>Project objective</label><textarea name="objective" required maxlength="2000"></textarea></div><div class="field"><label>Scope of work (one item per line)</label><textarea name="scope" placeholder="Earthwork&#10;RCC works&#10;Finishing" required></textarea></div><div class="field"><label>Additional project facts (one key: value per line)</label><textarea name="facts" placeholder="Length: 1.2 km&#10;Contract period: 12 months"></textarea></div>
@@ -28,6 +28,20 @@ main{width:min(1100px,92%);margin:32px auto 70px}h1{font-size:34px;margin:8px 0}
 </form>
 <div id="boqResult" class="result" hidden aria-live="polite"></div>
 <p class="notice">One successful generation uses one BOQ quota unit. Check every description, quantity, unit, rate and tax before submitting. The generated amount is a calculation from your inputs, not a certified estimate.</p>
+</section>
+<section class="panel" id="structural"><h2>Simply Supported Beam — Linear Static Analysis</h2>
+<p class="muted">Analyze a prismatic, simply supported beam under a full-span downward UDL and up to 20 downward point loads. Units: kN and m.</p>
+<form id="structuralForm">
+<div class="grid">
+<div class="field"><label>Beam span (m)</label><input name="span_m" type="number" min="0.01" max="100" step="any" required></div>
+<div class="field"><label>Full-span UDL (kN/m)</label><input name="udl_kn_per_m" type="number" min="0" max="10000" step="any" value="0" required></div>
+</div>
+<h3>Point loads (optional)</h3><div id="structuralLoads"></div>
+<button type="button" id="addStructuralLoad" class="small">+ Add point load</button>
+<button type="submit" id="runStructural">Run beam analysis</button>
+</form>
+<div id="structuralResult" class="result" hidden aria-live="polite"></div>
+<p class="notice">This is linear statics only. It does not check deflection, section capacity, reinforcement, buckling, stability, load combinations, seismic/wind effects or any design code. Confirm supports, loads, units and model assumptions with a qualified structural engineer. Do not use this output alone for construction or member design.</p>
 </section>
 <section class="panel" id="mix"><h2>IS 10262:2019 Concrete Mix Design</h2>
 <p class="muted">Ordinary/standard concrete M10–M60 workflow. Enter project-specific material data and the applicable IS 456 durability limits from your controlled standard copy. The water/binder ratio must be selected by the responsible engineer using material data or trial results.</p>
@@ -96,6 +110,27 @@ const showError=e=>{const x=document.getElementById("error");x.textContent=e.mes
 const key=()=>crypto.randomUUID().replaceAll("-","");
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-selected",String(x===b)));document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id===b.dataset.tab));if(b.dataset.tab==="projects")loadProjects();if(b.dataset.tab==="team")loadTeam()}));
 function formObject(form){return Object.fromEntries(new FormData(form).entries())}
+function addStructuralLoad(){
+ const box=document.createElement("div");box.className="item";
+ const grid=document.createElement("div");grid.className="grid";
+ for(const [name,label,max] of [["position_m","Position from left support (m)","100"],["load_kn","Downward point load (kN)","1000000"]]){
+  const wrap=document.createElement("div");wrap.className="field";const l=document.createElement("label");l.textContent=label;
+  const input=document.createElement("input");input.type="number";input.name=name;input.min="0";input.max=max;input.step="any";input.required=true;wrap.append(l,input);grid.append(wrap)
+ }
+ const remove=document.createElement("button");remove.type="button";remove.className="small";remove.textContent="Remove load";remove.onclick=()=>box.remove();box.append(grid,remove);document.getElementById("structuralLoads").append(box)
+}
+document.getElementById("addStructuralLoad").addEventListener("click",()=>{if(document.querySelectorAll("#structuralLoads .item").length>=20){showError(new Error("Maximum 20 point loads."));return}addStructuralLoad()});
+document.getElementById("structuralForm").addEventListener("submit",async e=>{
+ e.preventDefault();const form=e.currentTarget,submit=document.getElementById("runStructural"),out=document.getElementById("structuralResult"),f=formObject(form);
+ const span=Number(f.span_m),loads=[...document.querySelectorAll("#structuralLoads .item")].map(box=>({position_m:Number(box.querySelector('[name="position_m"]').value),load_kn:Number(box.querySelector('[name="load_kn"]').value)}));
+ if(loads.some(x=>x.position_m>span)){showError(new Error("Every point load position must be within the beam span."));return}
+ submit.disabled=true;out.hidden=true;
+ try{
+  const result=await api("/api/premium/structural/beam-analysis","POST",{span_m:span,udl_kn_per_m:Number(f.udl_kn_per_m),point_loads:loads,request_key:key()});
+  out.textContent=["Beam model: "+result.model,"Span: "+result.span_m+" m","Left reaction: "+result.reactions_kn.left+" kN","Right reaction: "+result.reactions_kn.right+" kN","Maximum absolute shear: "+result.maximum_absolute_shear_kn+" kN","Estimated maximum positive bending moment: "+result.estimated_maximum_positive_bending_moment_kn_m+" kN·m","Estimated moment location: "+result.estimated_maximum_moment_location_m+" m","", "Limitations: "+result.limitations,"","Quota: "+JSON.stringify(result.quota)].join("\n");out.hidden=false
+ }catch(err){out.textContent="Beam analysis failed: "+(err.message||String(err));out.hidden=false}
+ finally{submit.disabled=false}
+});
 function addBoqRow(){
  const box=document.createElement("div");box.className="item";
  const grid=document.createElement("div");grid.className="grid";
