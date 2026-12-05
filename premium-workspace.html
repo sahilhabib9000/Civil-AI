@@ -8,11 +8,27 @@ main{width:min(1100px,92%);margin:32px auto 70px}h1{font-size:34px;margin:8px 0}
 </style></head><body>
 <header><div class="brand">CIVIL AI · PREMIUM WORKSPACE</div><nav><a href="dashboard.html">Dashboard</a>　<a href="index.html">Home</a></nav></header>
 <main><div class="muted">Verified Premium workspace</div><h1>Project tools</h1><p class="muted">Create report drafts, calculate estimates from your entered rates and manage your project records.</p><div id="error" role="alert"></div>
-<div class="tabs" role="tablist"><button data-tab="report" aria-selected="true">Project Report</button><button data-tab="mix" aria-selected="false">IS 10262 Mix Design</button><button data-tab="takeoff" aria-selected="false">Drawing Takeoff</button><button data-tab="cost" aria-selected="false">Cost Estimate</button><button data-tab="projects" aria-selected="false">My Projects</button><button data-tab="team" aria-selected="false">Team</button></div>
+<div class="tabs" role="tablist"><button data-tab="report" aria-selected="true">Project Report</button><button data-tab="boq" aria-selected="false">BOQ Generator</button><button data-tab="mix" aria-selected="false">IS 10262 Mix Design</button><button data-tab="takeoff" aria-selected="false">Drawing Takeoff</button><button data-tab="cost" aria-selected="false">Cost Estimate</button><button data-tab="projects" aria-selected="false">My Projects</button><button data-tab="team" aria-selected="false">Team</button></div>
 <section class="panel active" id="report"><h2>Project Report Generator</h2><form id="reportForm">
 <div class="grid"><div class="field"><label>Project name</label><input name="project_name" required maxlength="120"></div><div class="field"><label>Client name</label><input name="client_name" required maxlength="120"></div><div class="field"><label>Location</label><input name="location" required maxlength="160"></div><div class="field"><label>Project type</label><input name="project_type" placeholder="Building / Road / Bridge" required maxlength="100"></div></div>
 <div class="field"><label>Project objective</label><textarea name="objective" required maxlength="2000"></textarea></div><div class="field"><label>Scope of work (one item per line)</label><textarea name="scope" placeholder="Earthwork&#10;RCC works&#10;Finishing" required></textarea></div><div class="field"><label>Additional project facts (one key: value per line)</label><textarea name="facts" placeholder="Length: 1.2 km&#10;Contract period: 12 months"></textarea></div>
 <button type="submit">Generate report draft</button></form><div id="reportResult" class="result" hidden></div><p class="notice">Draft only. No missing engineering facts, costs or schedules are invented. Complete and review before formal issue.</p></section>
+<section class="panel" id="boq"><h2>Bill of Quantities (BOQ) Generator</h2>
+<p class="muted">Prepare a priced BOQ from quantities and rates entered by you. This tool does not infer quantities from drawings or fetch market rates / Schedule of Rates.</p>
+<form id="boqForm">
+<div class="grid">
+<div class="field"><label>Project name</label><input name="project_name" required maxlength="120"></div>
+<div class="field"><label>Client name</label><input name="client_name" required maxlength="120"></div>
+<div class="field"><label>Project location</label><input name="location" required maxlength="160"></div>
+<div class="field"><label>GST / tax (%)</label><input name="gst" type="number" min="0" max="100" step="any" value="18" required></div>
+</div>
+<h3>BOQ items</h3><div id="boqRows"></div>
+<button type="button" id="addBoqRow" class="small">+ Add BOQ item</button>
+<button type="submit" id="generateBoq">Generate BOQ</button>
+</form>
+<div id="boqResult" class="result" hidden aria-live="polite"></div>
+<p class="notice">One successful generation uses one BOQ quota unit. Check every description, quantity, unit, rate and tax before submitting. The generated amount is a calculation from your inputs, not a certified estimate.</p>
+</section>
 <section class="panel" id="mix"><h2>IS 10262:2019 Concrete Mix Design</h2>
 <p class="muted">Ordinary/standard concrete M10–M60 workflow. Enter project-specific material data and the applicable IS 456 durability limits from your controlled standard copy. The water/binder ratio must be selected by the responsible engineer using material data or trial results.</p>
 <form id="mixForm">
@@ -80,6 +96,38 @@ const showError=e=>{const x=document.getElementById("error");x.textContent=e.mes
 const key=()=>crypto.randomUUID().replaceAll("-","");
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-selected",String(x===b)));document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id===b.dataset.tab));if(b.dataset.tab==="projects")loadProjects();if(b.dataset.tab==="team")loadTeam()}));
 function formObject(form){return Object.fromEntries(new FormData(form).entries())}
+function addBoqRow(){
+ const box=document.createElement("div");box.className="item";
+ const grid=document.createElement("div");grid.className="grid";
+ const fields=[["description","Description","text"],["quantity","Quantity","number"],["unit","Unit","select"],["rate","Rate","number"]];
+ for(const [name,label,type] of fields){
+  const wrap=document.createElement("div");wrap.className="field";
+  const caption=document.createElement("label");caption.textContent=label;wrap.append(caption);
+  let input;
+  if(type==="select"){input=document.createElement("select");for(const unit of ["m³","m²","m","kg","tonne","Nos","LS"]){const option=document.createElement("option");option.value=unit;option.textContent=unit;input.append(option)}}
+  else{input=document.createElement("input");input.type=type;if(type==="number"){input.min=name==="quantity"?"0.000001":"0";input.step="any"}if(name==="description")input.maxLength=180}
+  input.dataset.k=name;input.required=true;wrap.append(input);grid.append(wrap)
+ }
+ const remove=document.createElement("button");remove.type="button";remove.className="small";remove.textContent="Remove item";remove.addEventListener("click",()=>box.remove());
+ box.append(grid,remove);document.getElementById("boqRows").append(box)
+}
+document.getElementById("addBoqRow").addEventListener("click",()=>{if(document.querySelectorAll("#boqRows .item").length>=100){showError(new Error("Maximum 100 BOQ items per generation."));return}addBoqRow()});
+addBoqRow();
+document.getElementById("boqForm").addEventListener("submit",async e=>{
+ e.preventDefault();const form=e.currentTarget,submit=document.getElementById("generateBoq"),out=document.getElementById("boqResult");
+ const rows=[...document.querySelectorAll("#boqRows .item")];
+ if(!rows.length||rows.length>100){showError(new Error("Add between 1 and 100 BOQ items."));return}
+ const items=rows.map(box=>Object.fromEntries([...box.querySelectorAll("[data-k]")].map(input=>[input.dataset.k,input.dataset.k==="description"||input.dataset.k==="unit"?input.value:Number(input.value)])));
+ const f=formObject(form);submit.disabled=true;out.hidden=true;
+ try{
+  const result=await api("/api/premium/boq/generate","POST",{project_name:f.project_name,client_name:f.client_name,location:f.location,gst:Number(f.gst),items,request_key:key()});
+  const lines=["BOQ generated successfully", "Project: "+result.project_name,"Client: "+result.client_name,"Location: "+result.location,"","Description | Quantity | Unit | Rate | Amount"];
+  for(const item of result.items)lines.push(item.description+" | "+item.quantity+" | "+item.unit+" | "+item.rate+" | "+item.amount);
+  lines.push("","Subtotal: "+result.subtotal,"GST ("+result.gst_percent+"%): "+result.tax_amount,"Grand total: "+result.grand_total,"","Quota: "+JSON.stringify(result.quota));
+  out.textContent=lines.join("\n");out.hidden=false;
+ }catch(err){out.textContent="BOQ generation failed: "+(err.message||String(err));out.hidden=false}
+ finally{submit.disabled=false}
+});
 document.getElementById("reportForm").addEventListener("submit",async e=>{e.preventDefault();try{const f=formObject(e.currentTarget);const facts={};for(const line of (f.facts||"").split("\n")){const i=line.indexOf(":");if(i>0)facts[line.slice(0,i).trim()]=line.slice(i+1).trim()}const d=await api("/api/premium/reports/generate","POST",{...f,scope:f.scope.split("\n").map(x=>x.trim()).filter(Boolean),project_facts:facts,request_key:key()});const out=document.getElementById("reportResult");out.hidden=false;out.textContent=JSON.stringify(d,null,2)}catch(err){showError(err)}});
 document.getElementById("mixForm").addEventListener("submit",async e=>{
  e.preventDefault();
