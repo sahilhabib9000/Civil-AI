@@ -888,13 +888,242 @@ document.getElementById("aiChatForm").addEventListener("submit", async function(
 }
 </style>
 
-<section id="boq-generator" class="boq-tool" style="text-align:center;padding:36px 20px">
-  <h2>Premium BOQ Generator</h2>
-  <p class="boq-subtitle">The secure BOQ Generator is available in your Premium Workspace.</p>
-  <a class="btn" href="premium-workspace.html#boq">Open Premium BOQ Workspace →</a>
+<section id="boq-generator" class="boq-tool" >
+  <h2>CIVIL AI Professional BOQ</h2>
+  <p class="boq-subtitle">Professional Bill of Quantities Generator</p>
+
+  <p><strong>Legacy calculator preview</strong> — secure BOQ generation is available in the <a href="premium-workspace.html#boq">Premium Workspace</a>.</p>
+
+  <label for="boqProject">Project Name</label>
+  <input id="boqProject" type="text" placeholder="Enter project name">
+
+  <label for="boqClient">Client Name</label>
+  <input id="boqClient" type="text" placeholder="Enter client name">
+
+  <label for="boqLocation">Project Location</label>
+  <input id="boqLocation" type="text" placeholder="Enter project location">
+
+  <div class="boq-table-wrap">
+    <table class="boq-table">
+      <thead>
+        <tr>
+          <th>Work Description</th>
+          <th>Quantity</th>
+          <th>Unit</th>
+          <th>Rate</th>
+          <th>Amount</th>
+          <th class="boq-no-print">Action</th>
+        </tr>
+      </thead>
+      <tbody id="boqRows">
+        <tr>
+          <td><input class="boq-desc" aria-label="Work description" value="Earthwork Excavation"></td>
+          <td><input class="boq-qty" aria-label="Quantity" type="number" min="0" step="any" value="10"></td>
+          <td>
+            <select class="boq-unit" aria-label="Measurement unit">
+              <option>m³</option>
+              <option>m²</option>
+              <option>m</option>
+              <option>kg</option>
+              <option>tonne</option>
+              <option>Nos</option>
+              <option>LS</option>
+            </select>
+          </td>
+          <td><input class="boq-rate" aria-label="Rate" type="number" min="0" step="any" value="500"></td>
+          <td class="boq-amount">5000.00</td>
+          <td class="boq-no-print">
+            <button type="button" class="remove-boq" onclick="boqRemoveRow(this)">Remove</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="boq-no-print">
+    <button type="button" onclick="boqAddRow()">+ Add Item</button>
+  </div>
+
+  <label for="boqGst">GST / Tax (%)</label>
+  <input id="boqGst" type="number" min="0" max="100" step="any" value="0">
+
+  <div class="boq-total">
+    <div>Subtotal: <strong id="boqSubtotal">₹5,000.00</strong></div>
+    <div>Tax: <strong id="boqTax">₹0.00</strong></div>
+    <div>Grand Total: <strong id="boqGrandTotal">₹5,000.00</strong></div>
+  </div>
+
+  <div class="boq-no-print">
+    <button type="button" onclick="boqCalculate()">Calculate BOQ</button>
+    <button type="button" onclick="boqPrint()">Print / Save PDF</button>
+  </div>
+
+  <p class="boq-note">
+    Amounts are estimates based on the quantities and rates entered.
+    Verify project measurements, rates and applicable taxes before use.
+  </p>
 </section>
 
+<script>
+function boqAddRow() {
+  const tbody = document.getElementById("boqRows");
+  const row = document.createElement("tr");
 
+  const addCell = (className, child) => {
+    const cell = document.createElement("td");
+    if (className) cell.className = className;
+    if (child) cell.appendChild(child);
+    return cell;
+  };
+  const addInput = (className, type, label, value, placeholder) => {
+    const input = document.createElement("input");
+    input.className = className;
+    input.type = type;
+    input.setAttribute("aria-label", label);
+    if (type === "number") {
+      input.min = "0";
+      input.step = "any";
+    }
+    if (value !== undefined) input.value = value;
+    if (placeholder) input.placeholder = placeholder;
+    return input;
+  };
+
+  const description = addInput("boq-desc", "text", "Work description", "", "Work description");
+  const quantity = addInput("boq-qty", "number", "Quantity", "1");
+  const rate = addInput("boq-rate", "number", "Rate", "0");
+  const unit = document.createElement("select");
+  unit.className = "boq-unit";
+  unit.setAttribute("aria-label", "Measurement unit");
+  ["m³", "m²", "m", "kg", "tonne", "Nos", "LS"].forEach((label) => {
+    const option = document.createElement("option");
+    option.textContent = label;
+    option.value = label;
+    unit.appendChild(option);
+  });
+
+  const amount = document.createElement("td");
+  amount.className = "boq-amount";
+  amount.textContent = "0.00";
+  const removeCell = document.createElement("td");
+  removeCell.className = "boq-no-print";
+  const removeButton = document.createElement("button");
+  removeButton.type = "button";
+  removeButton.className = "remove-boq";
+  removeButton.textContent = "Remove";
+  removeButton.addEventListener("click", () => boqRemoveRow(removeButton));
+  removeCell.appendChild(removeButton);
+
+  row.appendChild(addCell("", description));
+  row.appendChild(addCell("", quantity));
+  row.appendChild(addCell("", unit));
+  row.appendChild(addCell("", rate));
+  row.appendChild(amount);
+  row.appendChild(removeCell);
+
+  tbody.appendChild(row);
+  boqCalculate();
+}
+
+function boqRemoveRow(button) {
+  const tbody = document.getElementById("boqRows");
+  if (tbody.rows.length <= 1) {
+    alert("At least one BOQ item is required.");
+    return;
+  }
+  button.closest("tr").remove();
+  boqCalculate();
+}
+
+function boqCalculate() {
+  const rows = document.querySelectorAll("#boqRows tr");
+  const gst = Number(document.getElementById("boqGst").value);
+
+  if (!Number.isFinite(gst) || gst < 0 || gst > 100) {
+    alert("Enter a valid tax percentage between 0 and 100.");
+    return false;
+  }
+
+  let subtotal = 0;
+
+  for (const row of rows) {
+    const qty = Number(row.querySelector(".boq-qty").value);
+    const rate = Number(row.querySelector(".boq-rate").value);
+
+    if (!Number.isFinite(qty) || qty < 0 ||
+        !Number.isFinite(rate) || rate < 0) {
+      alert("Quantity and rate must be valid non-negative numbers.");
+      return false;
+    }
+
+    const amount = qty * rate;
+    subtotal += amount;
+    row.querySelector(".boq-amount").textContent =
+      amount.toFixed(2);
+  }
+
+  const taxAmount = subtotal * gst / 100;
+  const grandTotal = subtotal + taxAmount;
+
+  document.getElementById("boqSubtotal").textContent =
+    "₹" + subtotal.toFixed(2);
+  document.getElementById("boqTax").textContent =
+    "₹" + taxAmount.toFixed(2);
+  document.getElementById("boqGrandTotal").textContent =
+    "₹" + grandTotal.toFixed(2);
+  return true;
+}
+
+async function boqPrint() {
+  if (!boqCalculate()) return false;
+  const button = document.querySelector('#boq-generator button[onclick="boqPrint()"]');
+  if (button?.disabled) return false;
+  const original = button?.textContent || "Print / Save PDF";
+  if (button) { button.disabled = true; button.textContent = "Checking Premium plan..."; }
+  try {
+    const payload = {
+      request_key: crypto.randomUUID(),
+      project_name: document.getElementById("boqProject").value,
+      client_name: document.getElementById("boqClient").value,
+      location: document.getElementById("boqLocation").value,
+      gst: Number(document.getElementById("boqGst").value),
+      items: [...document.querySelectorAll("#boqRows tr")].map(row => ({
+        description: row.querySelector(".boq-desc").value,
+        quantity: Number(row.querySelector(".boq-qty").value),
+        unit: row.querySelector(".boq-unit").value,
+        rate: Number(row.querySelector(".boq-rate").value)
+      }))
+    };
+    const response = await fetch("https://civil-ai-backend.sahilhabib9000.workers.dev/api/premium/boq/generate", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "BOQ could not be generated.");
+    document.getElementById("boqSubtotal").textContent = "₹" + Number(data.subtotal).toFixed(2);
+    document.getElementById("boqTax").textContent = "₹" + Number(data.tax_amount).toFixed(2);
+    document.getElementById("boqGrandTotal").textContent = "₹" + Number(data.grand_total).toFixed(2);
+    window.alert("BOQ successfully generated and recorded against your " + data.plan + " plan. Remaining this month: " + data.quota.remaining + ".");
+    window.print();
+    return true;
+  } catch (error) {
+    window.alert(error.message || "Please sign in with an active Premium plan.");
+    return false;
+  } finally {
+    if (button) { button.disabled = false; button.textContent = original; }
+  }
+}
+
+document.addEventListener("input", function(event) {
+  if (event.target.closest("#boq-generator")) {
+    if (event.target.matches(".boq-qty, .boq-rate, #boqGst")) {
+      boqCalculate();
+    }
+  }
+});
+</script>
 
 </body>
 </html>
