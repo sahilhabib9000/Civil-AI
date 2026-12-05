@@ -17,6 +17,11 @@ def read(name):
 
 files = {
     "index": read("index.html"),
+    "dashboard": read("dashboard.html"),
+    "premium_workspace": read("premium-workspace.html"),
+    "premium_business": read("worker/premium-business.js"),
+    "is10262": read("worker/is10262.js"),
+    "team_migration": read("migrations/0010_secure_team_invitations.sql"),
     "guardian": read("guardian.html"),
     "wrangler": read("wrangler.toml"),
     "worker": read("worker/index.js"),
@@ -24,6 +29,8 @@ files = {
     "premium_worker": read("worker/premium.js"),
     "premium_tools": read("worker/premium-tools.js"),
     "premium_tools_tests": read("tests/premium_tools.test.mjs"),
+    "premium_business_tests": read("tests/premium_business.test.mjs"),
+    "team_tests": read("tests/premium_team.test.mjs"),
     "auth": read("worker/auth.js"),
     "migration": read("migrations/0001_auth_entitlements.sql"),
     "email_migration": read("migrations/0002_email_verification.sql"),
@@ -95,13 +102,14 @@ if not coverage["authentication"]["worker_routes_to_auth_handler"] or not covera
             "Restore and test the account registration, verification, session and logout routes.")
 coverage["premium_engineering_tools"] = {
     "takeoff_calculation": "export function calculateTakeoff" in files["premium_tools"],
-    "mix_estimate": "export function calculatePreliminaryMix" in files["premium_tools"],
+    "mix_estimate": "export function calculateIS10262Mix" in files["is10262"],
+    "mix_design_ui": 'id="mix"' in files["premium_workspace"] and "/api/premium/mix-design/calculate" in files["premium_workspace"],
     "beam_analysis": "export function analyzeSimplySupportedBeam" in files["premium_tools"],
     "quota_metered_routes": all(x in files["premium_tools"] for x in [
         "/api/premium/takeoff/calculate", "/api/premium/mix-design/calculate",
         "/api/premium/structural/beam-analysis"
     ]),
-    "tests": bool(files["premium_tools_tests"]),
+    "tests": bool(files["premium_tools_tests"]) and "calculateIS10262Mix" in files["premium_tools_tests"],
     "worker_handler_connected": "handlePremiumToolRequest" in worker,
 }
 if not all(coverage["premium_engineering_tools"].values()):
@@ -168,13 +176,17 @@ if coverage["guardian"]["dashboard_present"] and not coverage["guardian"]["live_
             "Add authenticated read-only health/status endpoints with timestamps; require owner approval for any write action.")
 
 coverage["project_reports"] = {
-    "landing_card_present": "Project Reports" in idx,
-    "generator_section_present": has(idx, r'<section[^>]+id=["\']project-report'),
+    "dashboard_card_present": "Project Report Generator" in files["dashboard"],
+    "workspace_section_present": 'id="report"' in files["premium_workspace"],
+    "backend_route_present": "/api/premium/reports/generate" in worker,
+    "generator_implementation_present": "buildProjectReport" in files["premium_business"],
+    "tests_present": "buildProjectReport" in files["premium_business_tests"],
+    "print_pdf_export_present": 'id="printReport"' in files["premium_workspace"] and "window.print()" in files["premium_workspace"],
 }
-if coverage["project_reports"]["landing_card_present"] and not coverage["project_reports"]["generator_section_present"]:
-    finding("REPORT-001", "medium", "Project Reports", "Project Report Generator is not implemented",
-            "The landing page advertises Project Reports but no dedicated generator section was detected.",
-            "Keep the card marked In Development until a real report workflow and tests are ready.")
+if not all(coverage["project_reports"].values()):
+    finding("REPORT-001", "medium", "Project Reports", "Project Report workflow coverage is incomplete",
+            "The current report workflow must have a dashboard entry, workspace UI, backend route, generator, tests and PDF print export.",
+            "Complete the missing report workflow components and keep the feature scope accurately described.")
 
 coverage["boq"] = {
     "generator_ui": 'id="boq-generator"' in idx,
@@ -224,6 +236,45 @@ if not coverage["security_and_ci"]["full_audit_workflow"] or not coverage["secur
 finding("LIVE-001", "info", "Audit limitations", "Production and account-level checks are outside this repository audit",
         "This audit does not probe production endpoints, inspect Cloudflare dashboard settings/secrets/WAF/MFA, or perform penetration testing.",
         "Perform a separate authorized live smoke test and account security review.")
+
+# Detect duplicate migration sequence numbers before any remote D1 migration.
+migration_files = sorted((ROOT / "migrations").glob("*.sql"))
+migration_versions = {}
+for migration_file in migration_files:
+    match = re.match(r"^(\\d+)_", migration_file.name)
+    if match:
+        migration_versions.setdefault(match.group(1), []).append(migration_file.name)
+duplicate_migrations = {version: names for version, names in migration_versions.items() if len(names) > 1}
+coverage["database_migrations"] = {
+    "migration_files": len(migration_files),
+    "duplicate_sequence_versions": duplicate_migrations,
+    "team_invitation_migration_present": bool(files["team_migration"]),
+}
+if duplicate_migrations:
+    finding("DB-001", "high", "Database migrations", "Duplicate D1 migration sequence numbers detected",
+            "Multiple SQL files share the same numeric migration prefix: " +
+            json.dumps(duplicate_migrations, sort_keys=True) +
+            ". Confirm the remote D1 migration history and reconcile the files before applying any further migration.",
+            "Inspect the read-only remote D1 migration list, preserve the already-applied schema, then consolidate or rename only with a safe forward-only migration plan.")
+
+coverage["billing"] = {
+    "checkout_mode": "one_time_order",
+    "entitlement_duration_days": 30 if "now + 30 * 24 * 60 * 60" in payments_worker else None,
+    "recurring_subscription_api_detected": has(payments_worker, r"/subscriptions"),
+    "webhook_signature_and_idempotency": coverage["payments"]["signature_verification"] and coverage["payments"]["event_idempotency"],
+}
+if not coverage["billing"]["recurring_subscription_api_detected"]:
+    finding("PAY-003", "medium", "Billing", "Automatic recurring monthly renewal is not implemented",
+            "Premium checkout currently creates a one-time Razorpay order and grants a 30-day entitlement. It does not create or manage an automatic recurring subscription.",
+            "Before advertising auto-renewal, implement provider subscription creation, authorization, renewal webhooks, cancellation, failed-renewal handling and tests. Until then, describe plans as 30-day access.")
+
+coverage["premium_tool_scope"] = {
+    "takeoff_manual_measurements_only": "does not open, OCR, interpret or scale drawing/PDF files" in files["premium_tools"],
+    "beam_analysis_limited_linear_statics": "No frame, slab, column" in files["premium_tools"],
+    "mix_design_scope_disclosed": "ordinary/standard concrete M10–M60 only" in files["is10262"],
+    "cost_estimate_user_rates_only": "does not fetch live market rates" in files["premium_business"],
+    "team_invitation_tests_present": bool(files["team_tests"]),
+}
 
 counts = {level: sum(1 for item in findings if item["severity"] == level)
           for level in ("critical", "high", "medium", "low", "info")}
