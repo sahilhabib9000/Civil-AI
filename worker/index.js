@@ -5,6 +5,7 @@
 import { handleAuthRequest, getSessionUser, requirePremium } from "./auth.js";
 import { PLAN_CATALOG, readPremiumUsage, consumePremiumQuota } from "./premium.js";
 import { handlePaymentRequest } from "./payments.js";
+import { handleSubscriptionRequest } from "./razorpay-subscriptions.js";
 import { handlePremiumToolRequest } from "./premium-tools.js";
 import { handlePremiumBusinessRequest } from "./premium-business.js";
 import { handlePremiumTaskRequest } from "./premium-tasks.js";
@@ -84,6 +85,16 @@ export default {
       } catch (error) {
         console.error("CIVIL AI team invitation acceptance failed:", { name: error instanceof Error ? error.name : "UnknownError" });
         return jsonResponse({ error: "Invitation acceptance is temporarily unavailable." }, 503, origin);
+      }
+    }
+
+    if (url.pathname.startsWith("/api/payments/subscription/")) {
+      try {
+        const subscriptionResponse = await handleSubscriptionRequest(request, env, origin);
+        if (subscriptionResponse) return subscriptionResponse;
+      } catch (error) {
+        console.error("CIVIL AI subscription handler failed:", { name: error instanceof Error ? error.name : "UnknownError" });
+        return jsonResponse({ error: "Subscription service is temporarily unavailable." }, 503, origin);
       }
     }
 

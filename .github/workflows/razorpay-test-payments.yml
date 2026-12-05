@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - "worker/payments.js"
+      - "worker/razorpay-subscriptions.js"
+      - "tests/razorpay_subscriptions.test.mjs"
+      - "migrations/0011_razorpay_monthly_subscriptions.sql"
       - "tests/payments.test.mjs"
       - "worker/index.js"
       - "worker/premium.js"
@@ -40,10 +43,12 @@ jobs:
       - name: Verify payment implementation files
         run: |
           test -f worker/payments.js
+          test -f worker/razorpay-subscriptions.js
+          test -f migrations/0011_razorpay_monthly_subscriptions.sql
           grep -q 'handlePaymentRequest' worker/index.js
           grep -q 'payment_orders' migrations/0005_razorpay_test_payments.sql
           grep -q 'RAZORPAY_KEY_SECRET' worker/payments.js
           grep -q '/api/payments/diagnostics/credentials' worker/payments.js
           grep -q 'X-Razorpay-Signature' worker/payments.js
       - name: Run Razorpay, Premium quota and BOQ authorization tests
-        run: node --test tests/payments.test.mjs tests/premium_plans.test.mjs tests/premium_boq_api.test.mjs
+        run: node --test tests/payments.test.mjs tests/razorpay_subscriptions.test.mjs tests/premium_plans.test.mjs tests/premium_boq_api.test.mjs

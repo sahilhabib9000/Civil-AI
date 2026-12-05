@@ -1,5 +1,6 @@
 import { getSessionUser } from "./auth.js";
 import { PLAN_CATALOG } from "./premium.js";
+import { handleSubscriptionWebhookEvent } from "./razorpay-subscriptions.js";
 
 const MAX_BODY_BYTES = 8192;
 const PLAN_IDS = new Set(Object.keys(PLAN_CATALOG));
@@ -120,6 +121,15 @@ export async function handlePaymentRequest(request, env, origin) {
     if (!safeEqual(supplied, expected)) return json({ error: "Invalid webhook signature." }, 400, origin);
     let event;
     try { event = JSON.parse(raw); } catch { return json({ error: "Invalid webhook payload." }, 400, origin); }
+    if (typeof event?.event === "string" && event.event.startsWith("subscription.")) {
+      try {
+        const result = await handleSubscriptionWebhookEvent(env.DB, event);
+        return json({ received: true, ...result }, 200, origin);
+      } catch (error) {
+        console.error("Razorpay subscription webhook failed", { name: error instanceof Error ? error.name : "UnknownError" });
+        return json({ error: "Subscription webhook could not be processed." }, 500, origin);
+      }
+    }
     if (event?.event !== "payment.captured") {
       return json({ received: true, ignored: true }, 200, origin);
     }
