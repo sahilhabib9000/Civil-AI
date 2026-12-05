@@ -30,7 +30,7 @@ jobs:
             --header "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
             https://api.cloudflare.com/client/v4/user/tokens/verify)"
           if ! printf '%s' "$response" | jq -e '.success == true and .result.status == "active"' >/dev/null; then
-            echo "::error::Cloudflare rejected the API token or reports it as inactive. Create a new active token and update the GitHub Actions secret CLOUDFLARE_API_TOKEN. Do not paste the token into chat."
+            echo "::error::Cloudflare rejected the API token or reports it as inactive."
             exit 1
           fi
           echo "Cloudflare API token is valid and active."
@@ -43,10 +43,18 @@ jobs:
           wranglerVersion: "4.164.0"
           command: d1 migrations list civil-ai_db --remote
 
-      - name: Inspect exact applied migration history and team schema (read-only)
+      - name: Print exact applied migration history (read-only)
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4.164.0"
-          command: d1 execute civil-ai_db --remote --file=.github/scripts/d1-preflight-inspect.sql --json
+          command: d1 execute civil-ai_db --remote --command="SELECT name, CAST(applied_at AS TEXT) AS applied_at FROM d1_migrations ORDER BY name;" --json
+
+      - name: Print exact Team schema (read-only)
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.164.0"
+          command: d1 execute civil-ai_db --remote --command="SELECT type, name, tbl_name, sql FROM sqlite_master WHERE type IN ('table','index') AND (tbl_name = 'team_members' OR tbl_name = 'team_invitations') ORDER BY type, name;" --json
