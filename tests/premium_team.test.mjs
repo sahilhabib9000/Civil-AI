@@ -160,3 +160,40 @@ test("Invitation acceptance rejects missing or unverified users", async () => {
   assert.equal((await accept(env, "x".repeat(40), null)).status, 401);
   assert.equal((await accept(env, "x".repeat(40), { id: MEMBER, email: "engineer@example.com", email_verified: 0 })).status, 401);
 });
+
+test("Expired invitations are marked expired and cannot be accepted", async () => {
+  const env = mockEnv();
+  const originalFetch = globalThis.fetch;
+  let emailPayload;
+  globalThis.fetch = async (_url, options) => { emailPayload = JSON.parse(options.body); return new Response("{}", { status: 200 }); };
+  try {
+    const created = await callTeam(env, "POST", "/api/premium/team/invitations", owner, { email: "engineer@example.com" });
+    assert.equal(created.status, 201);
+    const url = emailPayload.html.match(/href="([^"]+)"/)[1];
+    const token = new URL(url).searchParams.get("token");
+    const invitation = [...env.invitations.values()][0];
+    invitation.expires_at = now - 1;
+    assert.equal((await accept(env, token)).status, 400);
+    const listed = await callTeam(env, "GET", "/api/premium/team");
+    assert.equal(listed.status, 200);
+    assert.equal(env.invitations.get(invitation.id).status, "expired");
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("Team seat limit includes owner and blocks invitations after four member seats", async () => {
+  const env = mockEnv();
+  for (let i = 0; i < 4; i++) {
+    const id = "member-seat-" + i;
+    env.members.set(id, { id, owner_user_id: OWNER, member_user_id: "user-" + i, status: "active" });
+  }
+  let sent = false;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { sent = true; return new Response("{}", { status: 200 }); };
+  try {
+    const result = await callTeam(env, "POST", "/api/premium/team/invitations", owner, { email: "another@example.com" });
+    assert.equal(result.status, 409);
+    assert.equal(sent, false);
+    const payload = await result.json();
+    assert.match(payload.error, /All 5 Team seats/);
+  } finally { globalThis.fetch = originalFetch; }
+});
