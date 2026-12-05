@@ -8,11 +8,59 @@ main{width:min(1100px,92%);margin:32px auto 70px}h1{font-size:34px;margin:8px 0}
 </style></head><body>
 <header><div class="brand">CIVIL AI · PREMIUM WORKSPACE</div><nav><a href="dashboard.html">Dashboard</a>　<a href="index.html">Home</a></nav></header>
 <main><div class="muted">Verified Premium workspace</div><h1>Project tools</h1><p class="muted">Create report drafts, calculate estimates from your entered rates and manage your project records.</p><div id="error" role="alert"></div>
-<div class="tabs" role="tablist"><button data-tab="report" aria-selected="true">Project Report</button><button data-tab="cost" aria-selected="false">Cost Estimate</button><button data-tab="projects" aria-selected="false">My Projects</button><button data-tab="team" aria-selected="false">Team</button></div>
+<div class="tabs" role="tablist"><button data-tab="report" aria-selected="true">Project Report</button><button data-tab="mix" aria-selected="false">IS 10262 Mix Design</button><button data-tab="cost" aria-selected="false">Cost Estimate</button><button data-tab="projects" aria-selected="false">My Projects</button><button data-tab="team" aria-selected="false">Team</button></div>
 <section class="panel active" id="report"><h2>Project Report Generator</h2><form id="reportForm">
 <div class="grid"><div class="field"><label>Project name</label><input name="project_name" required maxlength="120"></div><div class="field"><label>Client name</label><input name="client_name" required maxlength="120"></div><div class="field"><label>Location</label><input name="location" required maxlength="160"></div><div class="field"><label>Project type</label><input name="project_type" placeholder="Building / Road / Bridge" required maxlength="100"></div></div>
 <div class="field"><label>Project objective</label><textarea name="objective" required maxlength="2000"></textarea></div><div class="field"><label>Scope of work (one item per line)</label><textarea name="scope" placeholder="Earthwork&#10;RCC works&#10;Finishing" required></textarea></div><div class="field"><label>Additional project facts (one key: value per line)</label><textarea name="facts" placeholder="Length: 1.2 km&#10;Contract period: 12 months"></textarea></div>
 <button type="submit">Generate report draft</button></form><div id="reportResult" class="result" hidden></div><p class="notice">Draft only. No missing engineering facts, costs or schedules are invented. Complete and review before formal issue.</p></section>
+<section class="panel" id="mix"><h2>IS 10262:2019 Concrete Mix Design</h2>
+<p class="muted">Ordinary/standard concrete M10–M60 workflow. Enter project-specific material data and the applicable IS 456 durability limits from your controlled standard copy. The water/binder ratio must be selected by the responsible engineer using material data or trial results.</p>
+<form id="mixForm">
+<div class="grid">
+<div class="field"><label>Concrete grade</label><select name="grade" required><option>M10</option><option>M15</option><option>M20</option><option selected>M25</option><option>M30</option><option>M35</option><option>M40</option><option>M45</option><option>M50</option><option>M55</option><option>M60</option></select></div>
+<div class="field"><label>Batch volume (m³)</label><input name="batch_volume_m3" type="number" min="0.01" max="1000" step="any" required></div>
+<div class="field"><label>Target slump (mm)</label><input name="slump_mm" type="number" min="25" max="200" step="any" value="100" required></div>
+<div class="field"><label>Nominal maximum aggregate size</label><select name="nominal_max_aggregate_mm"><option>10</option><option selected>20</option><option>40</option></select></div>
+<div class="field"><label>Fine aggregate grading zone</label><select name="fine_aggregate_zone"><option>I</option><option selected>II</option><option>III</option><option>IV</option></select></div>
+<div class="field"><label>Engineer-selected water/binder ratio</label><input name="water_binder_ratio" type="number" min="0.30" max="0.70" step="0.01" required></div>
+</div>
+<h3>IS 456 durability limits (project-specific)</h3>
+<div class="grid">
+<div class="field"><label>Maximum water/binder ratio</label><input name="max_water_binder_ratio" type="number" min="0.30" max="0.80" step="0.01" required></div>
+<div class="field"><label>Minimum cementitious content (kg/m³)</label><input name="min_binder_kg_m3" type="number" min="200" max="600" step="any" required></div>
+<div class="field"><label>Maximum cementitious content (kg/m³)</label><input name="max_binder_kg_m3" type="number" min="200" max="700" step="any" required></div>
+<div class="field"><label>Actual standard deviation (MPa), optional</label><input name="standard_deviation_mpa" type="number" min="0.1" max="20" step="any" placeholder="Leave blank to use workflow assumption"></div>
+<div class="field"><label>Valid strength test count</label><input name="strength_test_count" type="number" min="0" max="10000" step="1" value="0"></div>
+</div>
+<h3>Materials and proportions</h3>
+<div class="grid">
+<div class="field"><label>Cement specific gravity</label><input name="cement_specific_gravity" type="number" min="2.8" max="3.3" step="any" value="3.15" required></div>
+<div class="field"><label>Fly ash replacement (%)</label><input name="fly_ash_replacement_percent" type="number" min="0" max="70" step="any" value="0"></div>
+<div class="field"><label>GGBS replacement (%)</label><input name="ggbS_replacement_percent" type="number" min="0" max="70" step="any" value="0"></div>
+<div class="field"><label>Silica fume replacement (%)</label><input name="silica_fume_replacement_percent" type="number" min="0" max="70" step="any" value="0"></div>
+<div class="field"><label>Fly ash specific gravity</label><input name="fly_ash_specific_gravity" type="number" min="1.8" max="3.5" step="any" value="2.2"></div>
+<div class="field"><label>GGBS specific gravity</label><input name="ggbS_specific_gravity" type="number" min="1.8" max="3.5" step="any" value="2.9"></div>
+<div class="field"><label>Silica fume specific gravity</label><input name="silica_fume_specific_gravity" type="number" min="1.8" max="3.5" step="any" value="2.2"></div>
+<div class="field"><label>Water reduction by admixture (%)</label><input name="water_reduction_percent" type="number" min="0" max="30" step="any" value="0"></div>
+<div class="field"><label>Air content (%) (optional)</label><input name="air_content_percent" type="number" min="0" max="5" step="any" placeholder="Use workflow default"></div>
+<div class="field"><label>Coarse aggregate shape</label><select name="aggregate_shape"><option value="angular" selected>Angular</option><option value="subangular">Sub-angular</option><option value="gravel_crushed">Gravel / crushed</option><option value="rounded">Rounded</option></select></div>
+<div class="field"><label>Chemical admixture dosage (% of binder)</label><input name="admixture_dosage_percent_of_binder" type="number" min="0" max="5" step="any" value="0"></div>
+<div class="field"><label>Chemical admixture specific gravity</label><input name="admixture_specific_gravity" type="number" min="0.8" max="2" step="any" value="1.1"></div>
+</div>
+<h3>Aggregate properties (SSD specific gravity and measured moisture)</h3>
+<div class="grid">
+<div class="field"><label>Fine aggregate SSD specific gravity</label><input name="fine_aggregate_specific_gravity" type="number" min="2.3" max="3.2" step="any" value="2.65" required></div>
+<div class="field"><label>Coarse aggregate SSD specific gravity</label><input name="coarse_aggregate_specific_gravity" type="number" min="2.3" max="3.2" step="any" value="2.70" required></div>
+<div class="field"><label>Fine aggregate absorption (%)</label><input name="fine_absorption_percent" type="number" min="0" max="15" step="any" required></div>
+<div class="field"><label>Coarse aggregate absorption (%)</label><input name="coarse_absorption_percent" type="number" min="0" max="15" step="any" required></div>
+<div class="field"><label>Fine aggregate current moisture (%)</label><input name="fine_moisture_percent" type="number" min="0" max="15" step="any" required></div>
+<div class="field"><label>Coarse aggregate current moisture (%)</label><input name="coarse_moisture_percent" type="number" min="0" max="15" step="any" required></div>
+</div>
+<button type="submit">Calculate preliminary mix design</button>
+</form>
+<div id="mixResult" class="result" hidden></div>
+<p class="notice">Software calculation only. Water content, aggregate fraction and SCM/admixture effects are starting estimates requiring material-specific trials. Trial mixes and laboratory strength/workability testing are required; entered laboratory references are not authenticated. Engineer approval is required before construction use.</p>
+</section>
 <section class="panel" id="cost"><h2>Advanced Cost Estimation</h2><form id="costForm"><div class="grid"><div class="field"><label>Currency</label><select name="currency"><option>INR</option><option>USD</option><option>GBP</option><option>EUR</option><option>AED</option></select></div><div class="field"><label>Tax (%)</label><input name="tax_percent" type="number" min="0" max="100" value="18" required></div></div><div id="costRows"></div><button type="button" id="addRow" class="small">+ Add item</button> <button type="submit">Calculate estimate</button></form><div id="costResult" class="result" hidden></div><p class="notice">Uses quantities and rates you enter. No live market rate or Schedule of Rates is fetched.</p></section>
 <section class="panel" id="projects"><h2>Project Management</h2><form id="projectForm"><div class="field"><label>New project name</label><input name="name" required maxlength="140"></div><div class="field"><label>Project details / notes</label><textarea name="details" placeholder="Client, site, scope, target dates…"></textarea></div><button type="submit">Save project</button></form><div id="projectList" class="result">Loading projects…</div><p class="notice">Manage project records, task start/due dates, progress and a visual Gantt timeline. Team invitations are managed in the Team tab. File storage is not included yet.</p></section>
 <section class="panel" id="team"><h2>Engineering Team</h2><p class="muted">Invite and manage up to four additional seats on an active Engineering Team plan. Invitations expire after 7 days.</p><div id="teamPlanLock" class="result" role="status" hidden>Team management is available only with an active Engineering Team plan. Your current plan does not include team seats. No invitations or membership changes can be made from this account.</div><form id="teamInviteForm"><div class="field"><label>Team member email</label><input name="email" type="email" required maxlength="254" placeholder="engineer@example.com"></div><button type="submit">Send invitation</button></form><div id="teamSeats" class="result">Loading team seats…</div><div id="teamInvites" class="result">Loading invitations…</div><div id="teamMembers" class="result">Loading members…</div><p class="notice">Team invitations reserve seats. A member must sign in with the invited email and accept the one-time link. Membership currently records team access only; shared projects and pooled Premium tool quotas are not enabled.</p></section>
@@ -24,6 +72,28 @@ const key=()=>crypto.randomUUID().replaceAll("-","");
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-selected",String(x===b)));document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id===b.dataset.tab));if(b.dataset.tab==="projects")loadProjects();if(b.dataset.tab==="team")loadTeam()}));
 function formObject(form){return Object.fromEntries(new FormData(form).entries())}
 document.getElementById("reportForm").addEventListener("submit",async e=>{e.preventDefault();try{const f=formObject(e.currentTarget);const facts={};for(const line of (f.facts||"").split("\n")){const i=line.indexOf(":");if(i>0)facts[line.slice(0,i).trim()]=line.slice(i+1).trim()}const d=await api("/api/premium/reports/generate","POST",{...f,scope:f.scope.split("\n").map(x=>x.trim()).filter(Boolean),project_facts:facts,request_key:key()});const out=document.getElementById("reportResult");out.hidden=false;out.textContent=JSON.stringify(d,null,2)}catch(err){showError(err)}});
+document.getElementById("mixForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const form=e.currentTarget,submit=form.querySelector('button[type="submit"]'),out=document.getElementById("mixResult");
+ submit.disabled=true;out.hidden=true;
+ try{
+  const raw=formObject(form),data={};
+  for(const [name,value] of Object.entries(raw)){
+   if(name==="grade"||name==="aggregate_shape"||name==="fine_aggregate_zone")data[name]=value;
+   else if(value.trim()!=="")data[name]=Number(value);
+  }
+  data.durability={
+   max_water_binder_ratio:data.max_water_binder_ratio,
+   min_binder_kg_m3:data.min_binder_kg_m3,
+   max_binder_kg_m3:data.max_binder_kg_m3
+  };
+  delete data.max_water_binder_ratio;delete data.min_binder_kg_m3;delete data.max_binder_kg_m3;
+  const result=await api("/api/premium/mix-design/calculate","POST",{...data,request_key:key()});
+  out.hidden=false;out.textContent=JSON.stringify(result,null,2);
+ }catch(err){out.hidden=false;out.textContent="Mix design could not be calculated: "+(err.message||String(err));}
+ finally{submit.disabled=false}
+});
+
 let rowIndex=0;function addCostRow(){const id=rowIndex++;const box=document.createElement("div");box.className="item";box.innerHTML='<div class="grid"><div class="field"><label>Description</label><input data-k="description" required maxlength="180"></div><div class="field"><label>Quantity</label><input data-k="quantity" type="number" min="0.000001" step="any" required></div><div class="field"><label>Unit</label><select data-k="unit"><option>m³</option><option>m²</option><option>m</option><option>kg</option><option>tonne</option><option>Nos</option><option>LS</option><option>day</option><option>hr</option></select></div><div class="field"><label>Rate</label><input data-k="rate" type="number" min="0" step="any" required></div></div><button type="button" class="small remove">Remove</button>';box.querySelector(".remove").onclick=()=>box.remove();document.getElementById("costRows").append(box)}
 document.getElementById("addRow").onclick=addCostRow;addCostRow();
 document.getElementById("costForm").addEventListener("submit",async e=>{e.preventDefault();try{const items=[...document.querySelectorAll("#costRows .item")].map(box=>Object.fromEntries([...box.querySelectorAll("[data-k]")].map(x=>[x.dataset.k,x.dataset.k==="description"||x.dataset.k==="unit"?x.value:Number(x.value)])));const f=formObject(e.currentTarget);const d=await api("/api/premium/cost-estimates/calculate","POST",{items,currency:f.currency,tax_percent:Number(f.tax_percent),request_key:key()});const out=document.getElementById("costResult");out.hidden=false;out.textContent=JSON.stringify(d,null,2)}catch(err){showError(err)}});
