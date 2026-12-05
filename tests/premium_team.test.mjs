@@ -174,8 +174,8 @@ test("Expired invitations are marked expired and cannot be accepted", async () =
     const invitation = [...env.invitations.values()][0];
     invitation.expires_at = now - 1;
     assert.equal((await accept(env, token)).status, 400);
-    const listed = await callTeam(env, "GET", "/api/premium/team");
-    assert.equal(listed.status, 200);
+    const next = await callTeam(env, "POST", "/api/premium/team/invitations", owner, { email: "second@example.com" });
+    assert.equal(next.status, 201);
     assert.equal(env.invitations.get(invitation.id).status, "expired");
   } finally { globalThis.fetch = originalFetch; }
 });
