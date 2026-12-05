@@ -121,6 +121,13 @@ async function createSubscription(request, env, origin, user, body) {
   if (!plan) return json({ error: "Choose a valid Premium plan." }, 400, origin);
 
   const placeholders = ACTIVE_STATES.map(() => "?").join(",");
+  const now = Math.floor(Date.now() / 1000);
+  const currentEntitlement = await env.DB.prepare(
+    "SELECT id FROM premium_entitlements WHERE user_id = ? AND status = 'active' AND starts_at <= ? AND (expires_at IS NULL OR expires_at > ?) LIMIT 1"
+  ).bind(user.id, now, now).first();
+  if (currentEntitlement) {
+    return json({ error: "This account already has active Premium access. Wait until it expires or contact support before starting recurring billing." }, 409, origin);
+  }
   const existing = await env.DB.prepare(
     "SELECT provider_subscription_id, plan_id, status FROM razorpay_subscriptions WHERE user_id = ? AND status IN (" + placeholders + ") ORDER BY created_at DESC LIMIT 1"
   ).bind(user.id, ...ACTIVE_STATES).first();
@@ -131,7 +138,6 @@ async function createSubscription(request, env, origin, user, body) {
     }, 409, origin);
   }
 
-  const now = Math.floor(Date.now() / 1000);
   const pair = credentials(env);
   if (!pair) return json({ error: "Razorpay Test Mode credentials are not configured." }, 503, origin);
   let providerSubscription = null;
