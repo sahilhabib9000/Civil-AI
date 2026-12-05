@@ -178,7 +178,7 @@ if coverage["guardian"]["dashboard_present"] and not coverage["guardian"]["live_
 coverage["project_reports"] = {
     "dashboard_card_present": "Project Report Generator" in files["dashboard"],
     "workspace_section_present": 'id="report"' in files["premium_workspace"],
-    "backend_route_present": "/api/premium/reports/generate" in worker,
+    "backend_route_present": '/api/premium/reports/generate' in files["premium_business"],
     "generator_implementation_present": "buildProjectReport" in files["premium_business"],
     "tests_present": "buildProjectReport" in files["premium_business_tests"],
     "print_pdf_export_present": 'id="printReport"' in files["premium_workspace"] and "window.print()" in files["premium_workspace"],
