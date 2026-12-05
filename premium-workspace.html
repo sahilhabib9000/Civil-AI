@@ -5,14 +5,25 @@
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top right,#123456 0,transparent 42%),var(--bg);color:var(--text);font-family:Arial,sans-serif}
 header{padding:18px 5%;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.brand{font-weight:800;color:var(--blue);font-size:22px}a{color:var(--blue);text-decoration:none}
 main{width:min(1100px,92%);margin:32px auto 70px}h1{font-size:34px;margin:8px 0}h2{font-size:20px;margin:0 0 14px}.muted,.hint{color:var(--muted);line-height:1.6}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:24px 0}.tabs button,button{border:0;border-radius:8px;padding:11px 15px;background:#087eae;color:white;font-weight:700;cursor:pointer}.tabs button[aria-selected=true]{background:#0b936c}.panel{display:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:18px}.panel.active{display:block}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.field{display:flex;flex-direction:column;gap:6px;margin-bottom:13px}.field label{font-size:13px;color:var(--muted)}input,textarea,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:#081a2d;color:var(--text);font:inherit}textarea{min-height:85px;resize:vertical}.item{border:1px solid var(--line);padding:13px;border-radius:10px;margin:10px 0}.result{white-space:pre-wrap;overflow-wrap:anywhere;background:#081a2d;border:1px solid var(--line);padding:14px;border-radius:9px;margin-top:15px;line-height:1.6}.notice{font-size:12px;color:var(--muted);margin-top:16px}.danger{color:#fca5a5}.project{padding:13px;border:1px solid var(--line);border-radius:9px;margin:9px 0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.small{padding:7px 10px;font-size:12px}.gantt{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:9px;background:#0b1c2e}.gantt-row{display:grid;grid-template-columns:minmax(110px,180px) 1fr;gap:10px;align-items:center;margin:8px 0;font-size:12px}.gantt-track{height:13px;background:#21364c;border-radius:99px;overflow:hidden}.gantt-bar{height:100%;border-radius:99px;background:var(--green);min-width:3px}.gantt-bar.in_progress{background:var(--blue)}.gantt-bar.completed{background:#8b9bb0}.schedule-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}#error{display:none;color:#fecaca;background:#4a2029;padding:12px;border-radius:9px;margin:15px 0}
-</style></head><body>
+@media print{
+ body{background:#fff!important;color:#111!important}
+ header,.tabs,#error,#reportForm,#printReport,#report>.notice{display:none!important}
+ main{width:100%;margin:0;padding:0}
+ .panel{display:none!important;border:0!important;background:#fff!important;padding:0!important;margin:0!important}
+ #report.panel.active{display:block!important}
+ #report h2{color:#111!important}
+ #reportResult{display:block!important;background:#fff!important;color:#111!important;border:0!important;padding:0!important;white-space:normal!important;overflow:visible!important}
+ .report-section{break-inside:avoid;margin:0 0 18px}
+ .report-section h3{color:#111!important;border-bottom:1px solid #bbb;padding-bottom:5px}
+ .report-section p,.report-section li,.report-fact{color:#111!important}
+}</style></head><body>
 <header><div class="brand">CIVIL AI · PREMIUM WORKSPACE</div><nav><a href="dashboard.html">Dashboard</a>　<a href="index.html">Home</a></nav></header>
 <main><div class="muted">Verified Premium workspace</div><h1>Project tools</h1><p class="muted">Create report drafts, calculate estimates from your entered rates and manage your project records.</p><div id="error" role="alert"></div>
 <div class="tabs" role="tablist"><button data-tab="report" aria-selected="true">Project Report</button><button data-tab="structural" aria-selected="false">Beam Analysis</button><button data-tab="boq" aria-selected="false">BOQ Generator</button><button data-tab="mix" aria-selected="false">IS 10262 Mix Design</button><button data-tab="takeoff" aria-selected="false">Drawing Takeoff</button><button data-tab="cost" aria-selected="false">Cost Estimate</button><button data-tab="projects" aria-selected="false">My Projects</button><button data-tab="team" aria-selected="false">Team</button></div>
 <section class="panel active" id="report"><h2>Project Report Generator</h2><form id="reportForm">
 <div class="grid"><div class="field"><label>Project name</label><input name="project_name" required maxlength="120"></div><div class="field"><label>Client name</label><input name="client_name" required maxlength="120"></div><div class="field"><label>Location</label><input name="location" required maxlength="160"></div><div class="field"><label>Project type</label><input name="project_type" placeholder="Building / Road / Bridge" required maxlength="100"></div></div>
 <div class="field"><label>Project objective</label><textarea name="objective" required maxlength="2000"></textarea></div><div class="field"><label>Scope of work (one item per line)</label><textarea name="scope" placeholder="Earthwork&#10;RCC works&#10;Finishing" required></textarea></div><div class="field"><label>Additional project facts (one key: value per line)</label><textarea name="facts" placeholder="Length: 1.2 km&#10;Contract period: 12 months"></textarea></div>
-<button type="submit">Generate report draft</button></form><div id="reportResult" class="result" hidden></div><p class="notice">Draft only. No missing engineering facts, costs or schedules are invented. Complete and review before formal issue.</p></section>
+<button type="submit">Generate report draft</button></form><div id="reportResult" class="result report-document" hidden></div><button type="button" id="printReport" class="small" hidden>Print / Save report as PDF</button><p class="notice">Draft only. No missing engineering facts, costs or schedules are invented. Complete and review before formal issue.</p></section>
 <section class="panel" id="boq"><h2>Bill of Quantities (BOQ) Generator</h2>
 <p class="muted">Prepare a priced BOQ from quantities and rates entered by you. This tool does not infer quantities from drawings or fetch market rates / Schedule of Rates.</p>
 <form id="boqForm">
@@ -176,7 +187,28 @@ document.getElementById("boqForm").addEventListener("submit",async e=>{
  }catch(err){out.textContent="BOQ generation failed: "+(err.message||String(err));out.hidden=false}
  finally{submit.disabled=false}
 });
-document.getElementById("reportForm").addEventListener("submit",async e=>{e.preventDefault();try{const f=formObject(e.currentTarget);const facts={};for(const line of (f.facts||"").split("\n")){const i=line.indexOf(":");if(i>0)facts[line.slice(0,i).trim()]=line.slice(i+1).trim()}const d=await api("/api/premium/reports/generate","POST",{...f,scope:f.scope.split("\n").map(x=>x.trim()).filter(Boolean),project_facts:facts,request_key:key()});const out=document.getElementById("reportResult");out.hidden=false;out.textContent=JSON.stringify(d,null,2)}catch(err){showError(err)}});
+function appendReportContent(parent,value){
+ if(Array.isArray(value)){const list=document.createElement("ul");for(const item of value){const li=document.createElement("li");li.textContent=String(item);list.append(li)}parent.append(list);return}
+ if(value&&typeof value==="object"){for(const [key,val] of Object.entries(value)){const row=document.createElement("p");row.className="report-fact";const label=document.createElement("strong");label.textContent=key.replaceAll("_"," ")+": ";row.append(label,document.createTextNode(typeof val==="object"?JSON.stringify(val):String(val)));parent.append(row)}return}
+ const p=document.createElement("p");p.textContent=String(value??"");parent.append(p)
+}
+document.getElementById("reportForm").addEventListener("submit",async e=>{
+ e.preventDefault();const form=e.currentTarget,submit=form.querySelector('button[type="submit"]'),out=document.getElementById("reportResult"),print=document.getElementById("printReport");
+ submit.disabled=true;print.hidden=true;out.hidden=true;
+ try{
+  const f=formObject(form),facts={};
+  for(const line of (f.facts||"").split("\\n")){const i=line.indexOf(":");if(i>0)facts[line.slice(0,i).trim()]=line.slice(i+1).trim()}
+  const d=await api("/api/premium/reports/generate","POST",{...f,scope:f.scope.split("\\n").map(x=>x.trim()).filter(Boolean),project_facts:facts,request_key:key()});
+  out.textContent="";
+  const title=document.createElement("h2");title.textContent=d.title||"Project Report";out.append(title);
+  const date=document.createElement("p");date.className="muted";date.textContent="Generated: "+(d.generated_at||"");out.append(date);
+  for(const section of d.sections||[]){const block=document.createElement("section");block.className="report-section";const heading=document.createElement("h3");heading.textContent=section.heading||"Report section";block.append(heading);appendReportContent(block,section.content);out.append(block)}
+  const limitation=document.createElement("p");limitation.className="notice";limitation.textContent=d.limitations||"Draft only; review all project information before formal issue.";out.append(limitation);
+  out.hidden=false;print.hidden=false;
+ }catch(err){showError(err)}
+ finally{submit.disabled=false}
+});
+document.getElementById("printReport").addEventListener("click",()=>window.print());
 document.getElementById("mixForm").addEventListener("submit",async e=>{
  e.preventDefault();
  const form=e.currentTarget,submit=form.querySelector('button[type="submit"]'),out=document.getElementById("mixResult");
