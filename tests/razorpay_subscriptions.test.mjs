@@ -134,7 +134,8 @@ test("subscription.charged rejects a payment linked to another subscription", as
   assert.equal(db.entitlements.size, 0);
   assert.equal(db.events.size, 0);
 });
-\ntest("unknown subscription events are ignored", async () => {
+
+test("unknown subscription events are ignored", async () => {
   const db = new SubscriptionDb();
   const result = await handleSubscriptionWebhookEvent(db, event("subscription.unknown"));
   assert.deepEqual(result, { handled: false });
