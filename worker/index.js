@@ -10,6 +10,7 @@ import { handlePremiumToolRequest } from "./premium-tools.js";
 import { handlePremiumBusinessRequest } from "./premium-business.js";
 import { handlePremiumTaskRequest } from "./premium-tasks.js";
 import { handlePremiumTeamRequest, handleTeamInvitationAccept } from "./premium-team.js";
+import { handleTeamProjectSharing } from "./premium-project-sharing.js";
 
 const ALLOWED_ORIGIN = "https://civil-ai.pages.dev";
 const PREVIEW_HOST_SUFFIX = ".civil-ai.pages.dev";
@@ -137,6 +138,9 @@ export default {
             "Premium authorization is not configured."
         }, status, origin);
       }
+      const sharingResponse = await handleTeamProjectSharing(request, env, premium.user, { jsonResponse, origin });
+      if (sharingResponse) return sharingResponse;
+
       if (url.pathname === "/api/premium/access" && request.method === "GET") {
         return jsonResponse({
           premium_access: true,
