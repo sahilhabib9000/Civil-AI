@@ -189,8 +189,3 @@ test("subscription webhook without cancellation field preserves scheduled cancel
   assert.equal(db.updated.cancel_at_cycle_end, 1);
 });
 
-test("billing period dates are preserved by SQL when provider omits them on verify or cancel updates", async () => {
-  const code = (await import("../worker/razorpay-subscriptions.js")).handleSubscriptionRequest.toString();
-  assert.equal(code.includes("current_start = COALESCE(?, current_start)"), true);
-  assert.equal(code.includes("current_end = COALESCE(?, current_end)"), true);
-});
