@@ -28,15 +28,18 @@ function validRequestKey(value) {
   return typeof value === "string" && /^[A-Za-z0-9_-]{16,80}$/.test(value);
 }
 
-async function claimOutput(db, userId, planId, feature, requestKey, now, jsonResponse, origin) {
+export async function claimOutput(db, userId, planId, feature, requestKey, now, jsonResponse, origin) {
   const outputId = crypto.randomUUID();
   const claim = await db.prepare(
     "INSERT OR IGNORE INTO premium_outputs (id, user_id, request_key, feature_key, plan_id, status, payload_json, created_at) VALUES (?, ?, ?, ?, ?, 'processing', '{}', ?)"
   ).bind(outputId, userId, requestKey, feature, planId, now).run();
   if (Number(claim?.meta?.changes || 0)) return { outputId };
   const existing = await db.prepare(
-    "SELECT status, payload_json FROM premium_outputs WHERE user_id = ? AND request_key = ? LIMIT 1"
+    "SELECT status, payload_json, feature_key, plan_id FROM premium_outputs WHERE user_id = ? AND request_key = ? LIMIT 1"
   ).bind(userId, requestKey).first();
+  if (existing && (existing.feature_key !== feature || existing.plan_id !== planId)) {
+    return { response: response(jsonResponse, { error: "This request key was already used for a different Premium operation or plan. Generate a new request key." }, 409, origin) };
+  }
   if (existing?.status === "completed") {
     try { return { response: response(jsonResponse, JSON.parse(existing.payload_json), 200, origin) }; } catch {}
   }
