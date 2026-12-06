@@ -220,10 +220,12 @@ async function verifySubscription(request, env, origin, user, body) {
       razorpay(env, "/payments/" + encodeURIComponent(paymentId)),
       razorpay(env, "/subscriptions/" + encodeURIComponent(subscriptionId))
     ]);
-    if (subscription.id !== subscriptionId || subscription.plan_id !== local.provider_plan_id ||
+    const plan = PLAN_CATALOG[local.plan_id];
+    if (!plan || subscription.id !== subscriptionId || subscription.plan_id !== local.provider_plan_id ||
         !["authenticated", "active", "pending"].includes(subscription.status) ||
         !["captured", "authorized"].includes(payment.status) ||
-        (payment.subscription_id && payment.subscription_id !== subscriptionId)) {
+        payment.subscription_id !== subscriptionId ||
+        payment.currency !== "INR" || Number(payment.amount) !== plan.price.INR * 100) {
       return json({ error: "Razorpay did not confirm this subscription authorization." }, 409, origin);
     }
     const now = Math.floor(Date.now() / 1000);
@@ -381,8 +383,8 @@ export async function handleSubscriptionWebhookEvent(db, event) {
 
   if (eventType === "subscription.charged") {
     const plan = PLAN_CATALOG[local.plan_id];
-    if (!payment?.id || payment.status !== "captured" ||
-        (payment.subscription_id && payment.subscription_id !== subscriptionId) ||
+    if (!plan || !payment?.id || payment.status !== "captured" ||
+        payment.subscription_id !== subscriptionId ||
         payment.currency !== "INR" || Number(payment.amount) !== plan.price.INR * 100) {
       throw new Error("subscription_charge_does_not_match_plan");
     }
@@ -391,13 +393,6 @@ export async function handleSubscriptionWebhookEvent(db, event) {
     await db.prepare(
       "INSERT OR IGNORE INTO premium_entitlements (id, user_id, status, starts_at, expires_at, provider, provider_reference, created_at, plan_id) VALUES (?, ?, 'active', ?, ?, 'razorpay_subscription', ?, ?, ?)"
     ).bind(crypto.randomUUID(), local.user_id, startsAt, expiresAt, payment.id, now, local.plan_id).run();
-  } else if (eventType === "subscription.activated") {
-    const startsAt = currentStart || now;
-    const expiresAt = currentEnd && currentEnd > startsAt ? currentEnd : startsAt + 30 * 86400;
-    const activationReference = "activation:" + subscriptionId + ":" + startsAt;
-    await db.prepare(
-      "INSERT OR IGNORE INTO premium_entitlements (id, user_id, status, starts_at, expires_at, provider, provider_reference, created_at, plan_id) VALUES (?, ?, 'active', ?, ?, 'razorpay_subscription', ?, ?, ?)"
-    ).bind(crypto.randomUUID(), local.user_id, startsAt, expiresAt, activationReference, now, local.plan_id).run();
   }
 
   await db.prepare(

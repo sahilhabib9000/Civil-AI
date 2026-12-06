@@ -20,6 +20,9 @@ on:
     branches: [main]
     paths:
       - "worker/payments.js"
+      - "worker/razorpay-subscriptions.js"
+      - "tests/razorpay_subscriptions.test.mjs"
+      - "migrations/0011_razorpay_monthly_subscriptions.sql"
       - "tests/payments.test.mjs"
       - "worker/index.js"
       - "worker/premium.js"

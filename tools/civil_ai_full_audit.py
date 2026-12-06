@@ -26,6 +26,8 @@ files = {
     "wrangler": read("wrangler.toml"),
     "worker": read("worker/index.js"),
     "payments_worker": read("worker/payments.js"),
+    "subscription_worker": read("worker/razorpay-subscriptions.js"),
+    "subscription_tests": read("tests/razorpay_subscriptions.test.mjs"),
     "premium_worker": read("worker/premium.js"),
     "premium_tools": read("worker/premium-tools.js"),
     "premium_tools_tests": read("tests/premium_tools.test.mjs"),
@@ -258,15 +260,17 @@ if duplicate_migrations:
             "Inspect the read-only remote D1 migration list, preserve the already-applied schema, then consolidate or rename only with a safe forward-only migration plan.")
 
 coverage["billing"] = {
-    "checkout_mode": "one_time_order",
-    "entitlement_duration_days": 30 if "now + 30 * 24 * 60 * 60" in payments_worker else None,
-    "recurring_subscription_api_detected": has(payments_worker, r"/subscriptions"),
+    "checkout_mode": "monthly_subscription_with_legacy_one_time_order",
+    "legacy_one_time_entitlement_duration_days": 30 if "now + 30 * 24 * 60 * 60" in payments_worker else None,
+    "recurring_subscription_api_detected": has(files["subscription_worker"], r'"/subscriptions"|/api/payments/subscription/'),
+    "subscription_webhook_handler": "handleSubscriptionWebhookEvent" in files["subscription_worker"],
+    "subscription_security_tests": bool(files["subscription_tests"]),
     "webhook_signature_and_idempotency": coverage["payments"]["signature_verification"] and coverage["payments"]["event_idempotency"],
 }
-if not coverage["billing"]["recurring_subscription_api_detected"]:
-    finding("PAY-003", "medium", "Billing", "Automatic recurring monthly renewal is not implemented",
-            "Premium checkout currently creates a one-time Razorpay order and grants a 30-day entitlement. It does not create or manage an automatic recurring subscription.",
-            "Before advertising auto-renewal, implement provider subscription creation, authorization, renewal webhooks, cancellation, failed-renewal handling and tests. Until then, describe plans as 30-day access.")
+if not coverage["billing"]["recurring_subscription_api_detected"] or not coverage["billing"]["subscription_webhook_handler"] or not coverage["billing"]["subscription_security_tests"]:
+    finding("PAY-003", "medium", "Billing", "Automatic recurring monthly renewal is not fully implemented or tested",
+            "The audit did not detect all required subscription API, webhook handler and regression tests.",
+            "Complete provider subscription creation, authorization, renewal webhooks, cancellation, failed-renewal handling and tests before advertising auto-renewal.")
 
 coverage["premium_tool_scope"] = {
     "takeoff_manual_measurements_only": "does not open, OCR, interpret or scale drawing/PDF files" in files["premium_tools"],
