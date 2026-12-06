@@ -12,7 +12,7 @@ async function hasActiveTeam(db, ownerId) {
 export async function handleTeamProjectSharing(request, env, user, {jsonResponse, origin}) {
   const url = new URL(request.url);
   const path = url.pathname;
-  const ownerRoute = path.match(/^\/api\/premium\/projects\/([0-9a-f-]{36})\/shares$/i);
+  const ownerRoute = path.match(/^\/api\/premium\/projects\/([0-9a-f-]{36})\/shares(?:\/([0-9a-f-]{36}))?$/i);
   if (ownerRoute) {
     const projectId = ownerRoute[1];
     const shareId = ownerRoute[2];
@@ -40,11 +40,6 @@ export async function handleTeamProjectSharing(request, env, user, {jsonResponse
       const inserted=await env.DB.prepare("INSERT OR IGNORE INTO premium_project_shares (id,project_id,owner_user_id,member_user_id,permission,created_at) VALUES (?,?,?,?,'viewer',?)").bind(id,projectId,user.id,memberId,created).run();
       if (!Number(inserted?.meta?.changes||0)) return reply(jsonResponse,{error:"This project is already shared with that member."},409,origin);
       return reply(jsonResponse,{shared:true,share:{id,project_id:projectId,member_user_id:memberId,permission:"viewer",created_at:created}},201,origin);
-    }
-    const shareMatch=path.match(/^\/api\/premium\/projects\/([0-9a-f-]{36})\/shares\/([0-9a-f-]{36})$/i);
-    if (shareMatch && request.method==="DELETE") {
-      const removed=await env.DB.prepare("DELETE FROM premium_project_shares WHERE id=? AND project_id=? AND owner_user_id=? RETURNING id").bind(shareMatch[2],projectId,user.id).first();
-      return removed ? reply(jsonResponse,{revoked:true},200,origin) : reply(jsonResponse,{error:"Project share not found."},404,origin);
     }
     return reply(jsonResponse,{error:"Method not allowed."},405,origin);
   }
