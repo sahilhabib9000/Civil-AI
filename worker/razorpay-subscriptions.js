@@ -220,10 +220,12 @@ async function verifySubscription(request, env, origin, user, body) {
       razorpay(env, "/payments/" + encodeURIComponent(paymentId)),
       razorpay(env, "/subscriptions/" + encodeURIComponent(subscriptionId))
     ]);
-    if (subscription.id !== subscriptionId || subscription.plan_id !== local.provider_plan_id ||
+    const plan = PLAN_CATALOG[local.plan_id];
+    if (!plan || subscription.id !== subscriptionId || subscription.plan_id !== local.provider_plan_id ||
         !["authenticated", "active", "pending"].includes(subscription.status) ||
         !["captured", "authorized"].includes(payment.status) ||
-        payment.subscription_id !== subscriptionId) {
+        payment.subscription_id !== subscriptionId ||
+        payment.currency !== "INR" || Number(payment.amount) !== plan.price.INR * 100) {
       return json({ error: "Razorpay did not confirm this subscription authorization." }, 409, origin);
     }
     const now = Math.floor(Date.now() / 1000);
