@@ -198,7 +198,8 @@ async function projectRoutes(request, env, user, jsonResponse, origin, url) {
     let updateSql = `UPDATE premium_projects SET ${fields.join(",")} WHERE id=? AND user_id=?`;
     const updateValues = [...values];
     if (reactivating) {
-      const planId = await currentPlan(env.DB, user.id);
+      const quotaOwnerId = user.quota_owner_id || user.id;
+  const planId = await currentPlan(env.DB, quotaOwnerId);
       const limit = PLAN_CATALOG[planId]?.quotas.active_projects || 0;
       updateSql += " AND (SELECT COUNT(*) FROM premium_projects WHERE user_id=? AND status='active') < ?";
       updateValues.push(user.id, limit);
@@ -228,6 +229,7 @@ function safeJson(value) { try { return JSON.parse(value || "{}"); } catch { ret
 export async function handlePremiumBusinessRequest(request, env, user, helpers) {
   const { jsonResponse, origin } = helpers;
   const url = new URL(request.url);
+  if (user.team_role === "member" && url.pathname.startsWith("/api/premium/projects")) return json(jsonResponse, { error: "Team project sharing is not enabled yet. Project data remains private to its owner." }, 403, origin);
   const projectResponse = await projectRoutes(request, env, user, jsonResponse, origin, url);
   if (projectResponse) return projectResponse;
   const reportRoute = url.pathname === "/api/premium/reports/generate";
