@@ -28,7 +28,7 @@ async function currentPlan(db, userId) {
   ).bind(userId, now, now).first();
   return row?.plan_id && PLAN_CATALOG[row.plan_id] ? row.plan_id : null;
 }
-async function claim(db, userId, planId, feature, key, now, jsonResponse, origin) {
+export async function claimBusinessOutput(db, userId, planId, feature, key, now, jsonResponse, origin) {
   const id = crypto.randomUUID();
   const inserted = await db.prepare(
     "INSERT OR IGNORE INTO premium_outputs (id,user_id,request_key,feature_key,plan_id,status,payload_json,created_at) VALUES (?,?,?,?,?,'processing','{}',?)"
@@ -243,7 +243,7 @@ export async function handlePremiumBusinessRequest(request, env, user, helpers) 
   if (!planId) return json(jsonResponse, { error: "Your active Premium plan could not be identified." }, 409, origin);
   const feature = reportRoute ? "report_generations" : "cost_estimates";
   const now = Math.floor(Date.now() / 1000);
-  const output = await claim(env.DB, user.id, planId, feature, input.request_key, now, jsonResponse, origin);
+  const output = await claimBusinessOutput(env.DB, user.id, planId, feature, input.request_key, now, jsonResponse, origin);
   if (output.response) return output.response;
   const reservation = await metered(env.DB, user.id, planId, feature, output.id, now, jsonResponse, origin);
   if (reservation.response) return reservation.response;

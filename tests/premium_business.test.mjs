@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildProjectReport, calculateCostEstimate } from "../worker/premium-business.js";
+import { buildProjectReport, calculateCostEstimate, claimBusinessOutput } from "../worker/premium-business.js";
 
 test("project report requires project-specific inputs and does not invent cost or schedule", () => {
   assert.ok(buildProjectReport({}).error);
@@ -50,4 +50,24 @@ test("cost estimator rejects malformed item values", () => {
   assert.ok(calculateCostEstimate({
     items: [{ description: "Concrete", quantity: 1, unit: "m³", rate: Infinity }]
   }).error);
+});
+
+
+test("Business output idempotency rejects cross-feature and cross-plan request-key reuse", async () => {
+  const existingRows = [
+    { status: "completed", feature_key: "report_generations", plan_id: "professional", payload_json: JSON.stringify({ feature: "report_generations", confidential: "report data" }) },
+    { status: "completed", feature_key: "cost_estimates", plan_id: "individual", payload_json: JSON.stringify({ feature: "cost_estimates", confidential: "estimate data" }) }
+  ];
+  for (const existing of existingRows) {
+    const db = { prepare() {
+      const q = { bind() { return this; }, run: async () => ({ meta: { changes: 0 } }), first: async () => existing };
+      return q;
+    }};
+    const feature = existing.feature_key === "report_generations" ? "cost_estimates" : "cost_estimates";
+    const plan = existing.plan_id === "individual" ? "professional" : "professional";
+    const result = await claimBusinessOutput(db, "user-a", plan, feature, "business-request-key-0001", 1,
+      (payload, status) => new Response(JSON.stringify(payload), { status }), "");
+    assert.equal(result.response.status, 409);
+    assert.match((await result.response.json()).error, /different Premium operation/);
+  }
 });
