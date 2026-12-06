@@ -242,13 +242,14 @@ export async function handlePremiumToolRequest(request, env, user, helpers) {
   const calculated = route.label === "takeoff" ? calculateTakeoff(body) :
     route.label === "mix-design" ? calculateIS10262Mix(body) : analyzeSimplySupportedBeam(body);
   if (calculated.error) return jsonResponse({ error: calculated.error }, 400, origin);
-  const planId = await activePlan(env.DB, user.id);
+  const quotaOwnerId = user.quota_owner_id || user.id;
+  const planId = await activePlan(env.DB, quotaOwnerId);
   if (!planId) return jsonResponse({ error: "Your active Premium plan could not be identified." }, 409, origin);
   const now = Math.floor(Date.now() / 1000);
   const claim = await claimOutput(env.DB, user.id, planId, route.feature, body.request_key, now, jsonResponse, origin);
   if (claim.response) return claim.response;
   const amount = route.feature === "takeoff_pages" ? calculated.page_count : 1;
-  const reservation = await reserveQuota(env.DB, user.id, planId, route.feature, amount, now, claim.outputId, jsonResponse, origin, consumePremiumQuota);
+  const reservation = await reserveQuota(env.DB, quotaOwnerId, planId, route.feature, amount, now, claim.outputId, jsonResponse, origin, consumePremiumQuota);
   if (reservation.response) return reservation.response;
   const result = {
     output_id: claim.outputId,
