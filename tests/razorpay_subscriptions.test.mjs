@@ -65,12 +65,12 @@ function event(type, overrides = {}) {
   };
 }
 
-test("subscription.activated creates one plan-scoped entitlement and records event", async () => {
+test("subscription.activated updates subscription state but does not grant unpaid Premium access", async () => {
   const db = new SubscriptionDb();
   const result = await handleSubscriptionWebhookEvent(db, event("subscription.activated"));
   assert.equal(result.handled, true);
   assert.equal(result.status, "active");
-  assert.equal(db.entitlements.size, 1);
+  assert.equal(db.entitlements.size, 0);
   assert.equal(db.events.size, 1);
   assert.equal(db.updated.status, "active");
 });
@@ -81,7 +81,7 @@ test("duplicate subscription webhook does not create duplicate entitlement", asy
   await handleSubscriptionWebhookEvent(db, message);
   const duplicate = await handleSubscriptionWebhookEvent(db, message);
   assert.equal(duplicate.duplicate, true);
-  assert.equal(db.entitlements.size, 1);
+  assert.equal(db.entitlements.size, 0);
 });
 
 test("subscription.charged requires a captured matching INR plan payment", async () => {
@@ -111,7 +111,30 @@ test("subscription.charged rejects amount or currency mismatch", async () => {
   assert.equal(db.events.size, 0);
 });
 
-test("unknown subscription events are ignored", async () => {
+
+test("subscription.charged rejects a missing subscription linkage", async () => {
+  const db = new SubscriptionDb();
+  const message = event("subscription.charged", {
+    payment: { id: "pay_unlinked", status: "captured", amount: 59900, currency: "INR" }
+  });
+  await assert.rejects(() => handleSubscriptionWebhookEvent(db, message), /subscription_charge_does_not_match_plan/);
+  assert.equal(db.entitlements.size, 0);
+  assert.equal(db.events.size, 0);
+});
+
+test("subscription.charged rejects a payment linked to another subscription", async () => {
+  const db = new SubscriptionDb();
+  const message = event("subscription.charged", {
+    payment: {
+      id: "pay_wrong_sub", status: "captured", subscription_id: "sub_other",
+      amount: 59900, currency: "INR"
+    }
+  });
+  await assert.rejects(() => handleSubscriptionWebhookEvent(db, message), /subscription_charge_does_not_match_plan/);
+  assert.equal(db.entitlements.size, 0);
+  assert.equal(db.events.size, 0);
+});
+\ntest("unknown subscription events are ignored", async () => {
   const db = new SubscriptionDb();
   const result = await handleSubscriptionWebhookEvent(db, event("subscription.unknown"));
   assert.deepEqual(result, { handled: false });
