@@ -140,6 +140,8 @@ export default {
       if (url.pathname === "/api/premium/access" && request.method === "GET") {
         return jsonResponse({
           premium_access: true,
+          team_role: premium.user.team_role || "owner",
+          team_owner_id: premium.user.team_owner_id || null,
           user: { id: premium.user.id, email: premium.user.email }
         }, 200, origin);
       }
