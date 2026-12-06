@@ -67,3 +67,16 @@ test("Team member resolution is restricted to active Team memberships and entitl
   assert.match(source, /pe.plan_id = 'team'/);
   assert.match(source, /quota_owner_id: team.owner_user_id/);
 });
+
+test("Team member resolver is fail-closed unless membership and owner Team plan are active", async () => {
+  let result = { owner_user_id: "owner-1", plan_id: "team" };
+  const db = { prepare(sql) {
+    assert.match(sql, /tm.status = 'active'/);
+    assert.match(sql, /pe.status = 'active'/);
+    assert.match(sql, /pe.plan_id = 'team'/);
+    return { bind() { return this; }, first: async () => result };
+  }};
+  assert.deepEqual(await resolveTeamPremiumContext(db, "member-1", 1800000000), { owner_user_id: "owner-1", plan_id: "team" });
+  result = null;
+  assert.equal(await resolveTeamPremiumContext(db, "member-1", 1800000000), null);
+});
