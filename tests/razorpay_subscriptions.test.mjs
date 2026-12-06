@@ -20,7 +20,7 @@ class SubscriptionDb {
     return {
       bind(...args) { values = args; return this; },
       async first() {
-        if (sql.includes("FROM razorpay_subscriptions WHERE provider_subscription_id")) return db.subscription;
+        if (sql.includes("FROM razorpay_subscriptions WHERE provider_subscription_id")) return { ...db.subscription, last_event_created_at: db.lastEventCreatedAt };
         if (sql.includes("FROM webhook_events")) {
           return db.events.has(values[0]) ? { event_id: values[0] } : null;
         }
@@ -189,3 +189,53 @@ test("subscription webhook without cancellation field preserves scheduled cancel
   assert.equal(db.updated.cancel_at_cycle_end, 1);
 });
 
+test("failed renewal halted event never grants a new Premium entitlement", async () => {
+  const db = new SubscriptionDb();
+  const result = await handleSubscriptionWebhookEvent(db, event("subscription.halted", {
+    id: "evt_failed_renewal", created_at: 1800000200,
+    subscription: { status: "halted" }
+  }));
+  assert.equal(result.status, "halted");
+  assert.equal(db.entitlements.size, 0);
+  assert.equal(db.updated.status, "halted");
+});
+
+test("stale captured-charge webhook after a newer failed renewal is ignored before entitlement grant", async () => {
+  const db = new SubscriptionDb();
+  await handleSubscriptionWebhookEvent(db, event("subscription.halted", {
+    id: "evt_newer_halted", created_at: 1800000300,
+    subscription: { status: "halted" }
+  }));
+  const staleCharge = event("subscription.charged", {
+    id: "evt_older_charge", created_at: 1800000200,
+    payment: {
+      id: "pay_stale_cycle", status: "captured", subscription_id: "sub_test_1",
+      amount: 59900, currency: "INR"
+    }
+  });
+  const result = await handleSubscriptionWebhookEvent(db, staleCharge);
+  assert.equal(result.ignored, true);
+  assert.equal(result.reason, "stale_event");
+  assert.equal(db.entitlements.size, 0);
+  assert.equal(db.updated.status, "halted");
+  assert.equal(db.events.has("evt_older_charge"), true);
+});
+
+test("newer successful renewal after a failed renewal can grant its paid period", async () => {
+  const db = new SubscriptionDb();
+  await handleSubscriptionWebhookEvent(db, event("subscription.halted", {
+    id: "evt_failed_first", created_at: 1800000200,
+    subscription: { status: "halted" }
+  }));
+  const recoveredCharge = event("subscription.charged", {
+    id: "evt_recovered_charge", created_at: 1800000300,
+    payment: {
+      id: "pay_recovered", status: "captured", subscription_id: "sub_test_1",
+      amount: 59900, currency: "INR"
+    }
+  });
+  const result = await handleSubscriptionWebhookEvent(db, recoveredCharge);
+  assert.equal(result.status, "active");
+  assert.equal(db.entitlements.size, 1);
+  assert.equal(db.entitlements.has("pay_recovered"), true);
+});
