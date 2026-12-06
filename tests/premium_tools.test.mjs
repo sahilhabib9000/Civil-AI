@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculateTakeoff, calculatePreliminaryMix, analyzeSimplySupportedBeam } from "../worker/premium-tools.js";
+import { calculateTakeoff, calculatePreliminaryMix, analyzeSimplySupportedBeam, claimOutput } from "../worker/premium-tools.js";
 
 test("takeoff aggregates supplied measurements and discloses that it does not parse PDFs", () => {
   const result = calculateTakeoff({
@@ -86,4 +86,22 @@ test("IS 10262 workflow fails closed when durability limits are missing or excee
 test("IS 10262 workflow rejects unsupported special concrete and invalid aggregate moisture", () => {
   assert.ok(calculateIS10262Mix({ ...validISMix, grade: "M80" }).error);
   assert.ok(calculateIS10262Mix({ ...validISMix, fine_moisture_percent: 30 }).error);
+});
+
+
+test("Premium idempotency rejects a request key previously claimed by another feature or plan", async () => {
+  let insertAttempted = false;
+  const db = { prepare(sql) {
+    const q = { args: [], bind(...args) { this.args = args; return this; } };
+    q.run = async () => { insertAttempted = true; return { meta: { changes: 0 } }; };
+    q.first = async () => ({ status: "completed", feature_key: "report_generations", plan_id: "professional", payload_json: JSON.stringify({ feature: "report_generations", private_report: true }) });
+    return q;
+  }};
+  const result = await claimOutput(db, "user-a", "individual", "mix_designs", "shared-request-key-0001", 1,
+    (payload, status) => new Response(JSON.stringify(payload), { status }), "");
+  assert.equal(insertAttempted, true);
+  assert.equal(result.response.status, 409);
+  const body = await result.response.json();
+  assert.match(body.error, /different Premium operation or plan/);
+  assert.equal("private_report" in body, false);
 });
