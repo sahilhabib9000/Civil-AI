@@ -29,7 +29,7 @@ function validDate(value) {
 function cleanTask(row) {
   return { id: row.id, project_id: row.project_id, title: row.title,
     description: row.description, start_date: row.start_date, due_date: row.due_date, status: row.status,
-    duration_days: Number(row.duration_days || 1), dependencies: JSON.parse(row.dependencies_json || "[]"),
+    duration_days: Number(row.duration_days || 1), dependencies: (() => { try { return JSON.parse(row.dependencies_json || "[]"); } catch { return []; } })(),
     created_at: row.created_at, updated_at: row.updated_at };
 }
 export async function handlePremiumTaskRequest(request, env, user, helpers) {
@@ -42,7 +42,7 @@ export async function handlePremiumTaskRequest(request, env, user, helpers) {
     const project = await env.DB.prepare("SELECT id FROM premium_projects WHERE id=? AND user_id=?").bind(projectId,user.id).first();
     if (!project) return reply(jsonResponse, { error: "Project not found." }, 404, origin);
     const rows = await env.DB.prepare("SELECT id,title,duration_days,dependencies_json FROM premium_project_tasks WHERE project_id=? AND user_id=? ORDER BY created_at LIMIT 200").bind(projectId,user.id).all();
-    const tasks = (rows.results || []).map(row => ({ id: row.id, title: row.title, duration_days: Number(row.duration_days || 1), dependencies: JSON.parse(row.dependencies_json || "[]") }));
+    const tasks = (rows.results || []).map(row => ({ id: row.id, title: row.title, duration_days: Number(row.duration_days || 1), dependencies: (() => { try { return JSON.parse(row.dependencies_json || "[]"); } catch { return []; } })() }));
     const result = calculateCriticalPath({ tasks, project_start_date: url.searchParams.get("start_date") || undefined });
     return result.error ? reply(jsonResponse, { error: result.error }, 400, origin) : reply(jsonResponse, result, 200, origin);
   }
