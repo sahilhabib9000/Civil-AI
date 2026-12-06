@@ -352,7 +352,7 @@ export async function handleSubscriptionWebhookEvent(db, event) {
   if (!subscriptionId) throw new Error("subscription_webhook_missing_id");
 
   const local = await db.prepare(
-    "SELECT id, user_id, plan_id, provider_plan_id FROM razorpay_subscriptions WHERE provider_subscription_id = ? LIMIT 1"
+    "SELECT id, user_id, plan_id, provider_plan_id, last_event_created_at FROM razorpay_subscriptions WHERE provider_subscription_id = ? LIMIT 1"
   ).bind(subscriptionId).first();
   if (!local) return { handled: true, ignored: true, reason: "unknown_subscription" };
 
@@ -367,6 +367,17 @@ export async function handleSubscriptionWebhookEvent(db, event) {
   const now = Math.floor(Date.now() / 1000);
   const eventCreatedAt = Number.isSafeInteger(Number(event.created_at)) && Number(event.created_at) > 0
     ? Number(event.created_at) : now;
+
+  // Reject stale provider events before applying side effects such as granting
+  // Premium access. A delayed captured-charge webhook must not resurrect an
+  // older billing cycle after a newer halted/cancelled state was recorded.
+  if (Number.isSafeInteger(Number(local.last_event_created_at)) &&
+      Number(local.last_event_created_at) > eventCreatedAt) {
+    await db.prepare(
+      "INSERT OR IGNORE INTO webhook_events (provider, event_id, processed_at) VALUES ('razorpay', ?, ?)"
+    ).bind(eventId, now).run();
+    return { handled: true, duplicate: false, ignored: true, reason: "stale_event" };
+  }
   const statusByEvent = {
     "subscription.activated": "active",
     "subscription.charged": "active",
