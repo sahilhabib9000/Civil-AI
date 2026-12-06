@@ -12,6 +12,7 @@ class SubscriptionDb {
     this.entitlements = new Map();
     this.updated = null;
     this.lastEventCreatedAt = null;
+    this.cancelAtCycleEnd = 0;
   }
   prepare(sql) {
     const db = this;
@@ -36,9 +37,10 @@ class SubscriptionDb {
         if (sql.includes("UPDATE razorpay_subscriptions SET status")) {
           const incoming = values[6];
           if (db.lastEventCreatedAt === null || incoming >= db.lastEventCreatedAt) {
+            db.cancelAtCycleEnd = values[4] === null ? db.cancelAtCycleEnd : values[4];
             db.updated = {
               status: values[0], current_start: values[2], current_end: values[3],
-              cancel_at_cycle_end: values[4], last_payment_id: values[5]
+              cancel_at_cycle_end: db.cancelAtCycleEnd, last_payment_id: values[5]
             };
             db.lastEventCreatedAt = incoming;
             return { meta: { changes: 1 } };
@@ -168,3 +170,22 @@ test("older delayed webhook cannot regress a newer subscription state", async ()
   assert.equal(db.entitlements.size, 1);
   assert.equal(db.lastEventCreatedAt, 1800000100);
 });
+
+
+test("subscription webhook without cancellation field preserves scheduled cancellation", async () => {
+  const db = new SubscriptionDb();
+  await handleSubscriptionWebhookEvent(db, event("subscription.updated", {
+    id: "evt_cancel_scheduled", created_at: 1800000001,
+    subscription: { cancel_at_cycle_end: true }
+  }));
+  await handleSubscriptionWebhookEvent(db, event("subscription.charged", {
+    id: "evt_charge_after_cancel", created_at: 1800000002,
+    subscription: { cancel_at_cycle_end: undefined },
+    payment: {
+      id: "pay_after_cancel", status: "captured", subscription_id: "sub_test_1",
+      amount: 59900, currency: "INR"
+    }
+  }));
+  assert.equal(db.updated.cancel_at_cycle_end, 1);
+});
+

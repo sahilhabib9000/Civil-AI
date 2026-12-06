@@ -230,7 +230,7 @@ async function verifySubscription(request, env, origin, user, body) {
     }
     const now = Math.floor(Date.now() / 1000);
     await env.DB.prepare(
-      "UPDATE razorpay_subscriptions SET status = ?, updated_at = ?, current_start = ?, current_end = ?, last_payment_id = ? WHERE provider_subscription_id = ? AND user_id = ?"
+      "UPDATE razorpay_subscriptions SET status = ?, updated_at = ?, current_start = COALESCE(?, current_start), current_end = COALESCE(?, current_end), last_payment_id = ? WHERE provider_subscription_id = ? AND user_id = ?"
     ).bind(
       subscription.status, now,
       Number(subscription.current_start) || null,
@@ -293,7 +293,7 @@ async function cancelSubscription(request, env, origin, user, body) {
     });
     const now = Math.floor(Date.now() / 1000);
     await env.DB.prepare(
-      "UPDATE razorpay_subscriptions SET status = ?, cancel_at_cycle_end = 1, updated_at = ?, current_start = ?, current_end = ? WHERE provider_subscription_id = ? AND user_id = ?"
+      "UPDATE razorpay_subscriptions SET status = ?, cancel_at_cycle_end = 1, updated_at = ?, current_start = COALESCE(?, current_start), current_end = COALESCE(?, current_end) WHERE provider_subscription_id = ? AND user_id = ?"
     ).bind(
       result.status || local.status, now,
       Number(result.current_start) || null,
@@ -398,10 +398,10 @@ export async function handleSubscriptionWebhookEvent(db, event) {
   }
 
   await db.prepare(
-    "UPDATE razorpay_subscriptions SET status = ?, updated_at = ?, current_start = COALESCE(?, current_start), current_end = COALESCE(?, current_end), cancel_at_cycle_end = ?, last_payment_id = COALESCE(?, last_payment_id), last_event_created_at = ? WHERE provider_subscription_id = ? AND (last_event_created_at IS NULL OR last_event_created_at <= ?)"
+    "UPDATE razorpay_subscriptions SET status = ?, updated_at = ?, current_start = COALESCE(?, current_start), current_end = COALESCE(?, current_end), cancel_at_cycle_end = COALESCE(?, cancel_at_cycle_end), last_payment_id = COALESCE(?, last_payment_id), last_event_created_at = ? WHERE provider_subscription_id = ? AND (last_event_created_at IS NULL OR last_event_created_at <= ?)"
   ).bind(
     status, now, currentStart, currentEnd,
-    subscription.cancel_at_cycle_end ? 1 : 0,
+    typeof subscription.cancel_at_cycle_end === "boolean" ? (subscription.cancel_at_cycle_end ? 1 : 0) : null,
     typeof payment?.id === "string" ? payment.id : null,
     eventCreatedAt, subscriptionId, eventCreatedAt
   ).run();
