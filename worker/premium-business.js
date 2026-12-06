@@ -147,7 +147,8 @@ async function projectRoutes(request, env, user, jsonResponse, origin, url) {
     const detailsJson = JSON.stringify(details);
     if (new TextEncoder().encode(detailsJson).byteLength > 20000) return json(jsonResponse, { error: "Project details must be 20 KB or smaller." }, 413, origin);
     if (!name) return json(jsonResponse, { error: "Project name is required." }, 400, origin);
-    const planId = await currentPlan(env.DB, user.id);
+    const quotaOwnerId = user.quota_owner_id || user.id;
+  const planId = await currentPlan(env.DB, quotaOwnerId);
     if (!planId) return json(jsonResponse, { error: "An active Premium plan is required." }, 403, origin);
     const now = Math.floor(Date.now() / 1000);
     const id = crypto.randomUUID();
@@ -245,7 +246,7 @@ export async function handlePremiumBusinessRequest(request, env, user, helpers) 
   const now = Math.floor(Date.now() / 1000);
   const output = await claimBusinessOutput(env.DB, user.id, planId, feature, input.request_key, now, jsonResponse, origin);
   if (output.response) return output.response;
-  const reservation = await metered(env.DB, user.id, planId, feature, output.id, now, jsonResponse, origin);
+  const reservation = await metered(env.DB, quotaOwnerId, planId, feature, output.id, now, jsonResponse, origin);
   if (reservation.response) return reservation.response;
   const result = { output_id: output.id, feature, plan: planId, ...calculated, quota: reservation.quota };
   await saveOutput(env.DB, output.id, result);
