@@ -31,9 +31,11 @@ class MemoryD1 {
           const [hash, now] = args;
           return db.verificationTokens.find(x => x.token_hash === hash && x.used_at === null && x.expires_at > now) || null;
         }
+        if (sql.includes("team_members tm JOIN premium_entitlements")) return null;
         if (sql.includes("FROM premium_entitlements")) {
           const [userId, now1, now2] = args;
-          return db.entitlements.find(x => x.user_id === userId && x.status === "active" && x.starts_at <= now1 && (x.expires_at === null || x.expires_at > now2)) || null;
+          const entitlement = db.entitlements.find(x => x.user_id === userId && x.status === "active" && x.starts_at <= now1 && (x.expires_at === null || x.expires_at > now2));
+          return entitlement ? { ...entitlement, plan_id: entitlement.plan_id || "individual" } : null;
         }
         return null;
       },

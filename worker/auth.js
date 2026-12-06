@@ -175,14 +175,22 @@ async function hasActivePremiumEntitlement(db, userId) {
   return Boolean(entitlement);
 }
 
+export async function resolveTeamPremiumContext(db, memberUserId, nowSeconds = Math.floor(Date.now() / 1000)) {
+  const row = await db.prepare(
+    "SELECT tm.owner_user_id, pe.plan_id FROM team_members tm JOIN premium_entitlements pe ON pe.user_id = tm.owner_user_id WHERE tm.member_user_id = ? AND tm.status = 'active' AND pe.status = 'active' AND pe.plan_id = 'team' AND pe.starts_at <= ? AND (pe.expires_at IS NULL OR pe.expires_at > ?) ORDER BY pe.starts_at DESC LIMIT 1"
+  ).bind(memberUserId, nowSeconds, nowSeconds).first();
+  return row?.owner_user_id ? { owner_user_id: row.owner_user_id, plan_id: row.plan_id } : null;
+}
+
 export async function requirePremium(request, env) {
   if (!hasDatabase(env)) return { allowed: false, status: 503, user: null };
   const user = await getSessionUser(request, env);
   if (!user || Number(user.email_verified) !== 1) return { allowed: false, status: 401, user: null };
-  const allowed = await hasActivePremiumEntitlement(env.DB, user.id);
-  return allowed
-    ? { allowed: true, status: 200, user }
-    : { allowed: false, status: 403, user };
+  const now = Math.floor(Date.now() / 1000);
+  const direct = await env.DB.prepare("SELECT plan_id FROM premium_entitlements WHERE user_id = ? AND status = 'active' AND starts_at <= ? AND (expires_at IS NULL OR expires_at > ?) ORDER BY starts_at DESC LIMIT 1").bind(user.id, now, now).first();
+  if (direct?.plan_id) return { allowed: true, status: 200, user: { ...user, quota_owner_id: user.id, team_role: 'owner' } };
+  const team = await resolveTeamPremiumContext(env.DB, user.id, now);
+  return team ? { allowed: true, status: 200, user: { ...user, quota_owner_id: team.owner_user_id, team_owner_id: team.owner_user_id, team_role: 'member', plan_id: team.plan_id } } : { allowed: false, status: 403, user };
 }
 
 async function readJson(request) {

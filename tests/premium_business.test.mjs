@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildProjectReport, calculateCostEstimate, claimBusinessOutput } from "../worker/premium-business.js";
+import { buildProjectReport, calculateCostEstimate, claimBusinessOutput, handlePremiumBusinessRequest } from "../worker/premium-business.js";
 
 test("project report requires project-specific inputs and does not invent cost or schedule", () => {
   assert.ok(buildProjectReport({}).error);
@@ -70,4 +70,13 @@ test("Business output idempotency rejects cross-feature and cross-plan request-k
     assert.equal(result.response.status, 409);
     assert.match((await result.response.json()).error, /different Premium operation/);
   }
+});
+
+test("Team members cannot access owner project data until an explicit share exists", async () => {
+  const request = new Request("https://worker.test/api/premium/projects", { method: "GET" });
+  const response = await handlePremiumBusinessRequest(request, {}, {
+    id: "member-1", team_role: "member", quota_owner_id: "owner-1"
+  }, { jsonResponse: (payload, status) => new Response(JSON.stringify(payload), { status }), origin: "" });
+  assert.equal(response.status, 403);
+  assert.match((await response.json()).error, /sharing is not enabled/);
 });

@@ -1,7 +1,7 @@
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { handleAuthRequest, getSessionUser, requirePremium } from "../worker/auth.js";
+import { handleAuthRequest, getSessionUser, requirePremium, resolveTeamPremiumContext } from "../worker/auth.js";
 
 const origin = "https://civil-ai.pages.dev";
 const limiter = { limit: async () => ({ success: true }) };
@@ -49,4 +49,34 @@ test("migration includes unique users, hashed sessions and entitlement records",
   assert.match(sql, /token_hash TEXT PRIMARY KEY/);
   assert.match(sql, /premium_entitlements/);
   assert.match(sql, /webhook_events/);
+});
+
+
+test("Team membership resolves the active Team owner as pooled quota account", async () => {
+  const row = { owner_user_id: "owner-1", plan_id: "team" };
+  const db = { prepare(sql) {
+    assert.match(sql, /team_members tm JOIN premium_entitlements pe/);
+    return { bind(...args) { this.args = args; return this; }, first: async () => row };
+  }};
+  assert.deepEqual(await resolveTeamPremiumContext(db, "member-1", 1800000000), { owner_user_id: "owner-1", plan_id: "team" });
+});
+
+test("Team member resolution is restricted to active Team memberships and entitlements", () => {
+  const source = readFileSync("worker/auth.js", "utf8");
+  assert.match(source, /tm.status = 'active'/);
+  assert.match(source, /pe.plan_id = 'team'/);
+  assert.match(source, /quota_owner_id: team.owner_user_id/);
+});
+
+test("Team member resolver is fail-closed unless membership and owner Team plan are active", async () => {
+  let result = { owner_user_id: "owner-1", plan_id: "team" };
+  const db = { prepare(sql) {
+    assert.match(sql, /tm.status = 'active'/);
+    assert.match(sql, /pe.status = 'active'/);
+    assert.match(sql, /pe.plan_id = 'team'/);
+    return { bind() { return this; }, first: async () => result };
+  }};
+  assert.deepEqual(await resolveTeamPremiumContext(db, "member-1", 1800000000), { owner_user_id: "owner-1", plan_id: "team" });
+  result = null;
+  assert.equal(await resolveTeamPremiumContext(db, "member-1", 1800000000), null);
 });

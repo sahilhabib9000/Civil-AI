@@ -35,6 +35,7 @@ function cleanTask(row) {
 export async function handlePremiumTaskRequest(request, env, user, helpers) {
   const { jsonResponse, origin } = helpers;
   const url = new URL(request.url);
+  if (user.team_role === "member" && (url.pathname.startsWith("/api/premium/projects/") || url.pathname.startsWith("/api/premium/tasks/"))) return reply(jsonResponse, { error: "Team project sharing is not enabled yet. Project data remains private to its owner." }, 403, origin);
   const scheduleMatch = url.pathname.match(/^\/api\/premium\/projects\/([0-9a-f-]{36})\/schedule$/i);
   if (scheduleMatch) {
     if (request.method !== "GET") return reply(jsonResponse, { error: "Method not allowed." }, 405, origin);

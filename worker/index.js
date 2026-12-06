@@ -140,13 +140,15 @@ export default {
       if (url.pathname === "/api/premium/access" && request.method === "GET") {
         return jsonResponse({
           premium_access: true,
+          team_role: premium.user.team_role || "owner",
+          team_owner_id: premium.user.team_owner_id || null,
           user: { id: premium.user.id, email: premium.user.email }
         }, 200, origin);
       }
 
       if (url.pathname === "/api/premium/usage" && request.method === "GET") {
         try {
-          const usage = await readPremiumUsage(env.DB, premium.user.id);
+          const usage = await readPremiumUsage(env.DB, premium.user.quota_owner_id || premium.user.id);
           if (usage.error === "plan_not_configured") {
             return jsonResponse({
               error: "This Premium entitlement has no subscription plan assigned yet."
@@ -210,7 +212,7 @@ export default {
         const grandTotal = Math.round((subtotal + taxAmount) * 100) / 100;
         const active = await env.DB.prepare(
           "SELECT plan_id FROM premium_entitlements WHERE user_id = ? AND status = 'active' AND starts_at <= ? AND (expires_at IS NULL OR expires_at > ?) ORDER BY starts_at DESC LIMIT 1"
-        ).bind(premium.user.id, Math.floor(Date.now() / 1000), Math.floor(Date.now() / 1000)).first();
+        ).bind(premium.user.quota_owner_id || premium.user.id, Math.floor(Date.now() / 1000), Math.floor(Date.now() / 1000)).first();
         const planId = active?.plan_id;
         if (!planId || !PLAN_CATALOG[planId]) {
           return jsonResponse({ error: "Your Premium subscription has no valid plan. Contact support." }, 409, origin);
@@ -237,7 +239,7 @@ export default {
           }
           return jsonResponse({ error: "This BOQ request is already being processed. Please wait and retry." }, 409, origin);
         }
-        const quota = await consumePremiumQuota(env.DB, premium.user.id, planId, "boq_generations", 1, now);
+        const quota = await consumePremiumQuota(env.DB, premium.user.quota_owner_id || premium.user.id, planId, "boq_generations", 1, now);
         if (!quota.allowed) {
           const status = quota.reason === "quota_exceeded" ? 429 : 403;
           const denial = { error: quota.reason === "quota_exceeded" ? "Your monthly BOQ quota is used up. Upgrade your plan or wait for the next billing month." : "An active matching Premium plan is required." };
