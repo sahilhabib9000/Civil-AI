@@ -74,7 +74,7 @@ export async function handlePremiumTaskRequest(request, env, user, helpers) {
       const now = Math.floor(Date.now() / 1000);
       const id = crypto.randomUUID();
       const row = await env.DB.prepare(
-        "INSERT INTO premium_project_tasks (id,project_id,user_id,title,description,start_date,due_date,status,duration_days,dependencies_json,created_at,updated_at) SELECT ?,?,?,?,?,?,?,'pending',?,?,?,? WHERE (SELECT COUNT(*) FROM premium_project_tasks WHERE project_id=? AND user_id=?) < 200 RETURNING id,project_id,title,description,start_date,due_date,status,created_at,updated_at"
+        "INSERT INTO premium_project_tasks (id,project_id,user_id,title,description,start_date,due_date,status,duration_days,dependencies_json,created_at,updated_at) SELECT ?,?,?,?,?,?,?,'pending',?,?,?,? WHERE (SELECT COUNT(*) FROM premium_project_tasks WHERE project_id=? AND user_id=?) < 200 RETURNING id,project_id,title,description,start_date,due_date,status,duration_days,dependencies_json,created_at,updated_at"
       ).bind(id, projectId, user.id, title, description, startDate || null, dueDate || null, duration, JSON.stringify(dependencies), now, now, projectId, user.id).first();
       if (!row) return reply(jsonResponse, { error: "This project has reached its 200-task limit." }, 429, origin);
       return reply(jsonResponse, { task: cleanTask(row) }, 201, origin);
