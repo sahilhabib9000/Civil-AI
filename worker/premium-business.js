@@ -242,7 +242,8 @@ export async function handlePremiumBusinessRequest(request, env, user, helpers) 
   if (!KEY_RE.test(input?.request_key || "")) return json(jsonResponse, { error: "A valid request_key (16–80 letters, numbers, _ or -) is required." }, 400, origin);
   const calculated = reportRoute ? buildProjectReport(input) : calculateCostEstimate(input);
   if (calculated.error) return json(jsonResponse, { error: calculated.error }, 400, origin);
-  const planId = await currentPlan(env.DB, user.id);
+  const quotaOwnerId = user.quota_owner_id || user.id;
+  const planId = await currentPlan(env.DB, quotaOwnerId);
   if (!planId) return json(jsonResponse, { error: "Your active Premium plan could not be identified." }, 409, origin);
   const feature = reportRoute ? "report_generations" : "cost_estimates";
   const now = Math.floor(Date.now() / 1000);
