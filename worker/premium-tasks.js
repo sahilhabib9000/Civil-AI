@@ -2,6 +2,7 @@
  * Premium project task scheduling API.
  * Tasks are owned by the authenticated user and scoped to their project.
  */
+import { calculateCriticalPath } from "./premium-scheduling.js";
 const STATUSES = new Set(["pending", "in_progress", "completed"]);
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -28,11 +29,23 @@ function validDate(value) {
 function cleanTask(row) {
   return { id: row.id, project_id: row.project_id, title: row.title,
     description: row.description, start_date: row.start_date, due_date: row.due_date, status: row.status,
+    duration_days: Number(row.duration_days || 1), dependencies: (() => { try { return JSON.parse(row.dependencies_json || "[]"); } catch { return []; } })(),
     created_at: row.created_at, updated_at: row.updated_at };
 }
 export async function handlePremiumTaskRequest(request, env, user, helpers) {
   const { jsonResponse, origin } = helpers;
   const url = new URL(request.url);
+  const scheduleMatch = url.pathname.match(/^\/api\/premium\/projects\/([0-9a-f-]{36})\/schedule$/i);
+  if (scheduleMatch) {
+    if (request.method !== "GET") return reply(jsonResponse, { error: "Method not allowed." }, 405, origin);
+    const projectId = scheduleMatch[1];
+    const project = await env.DB.prepare("SELECT id FROM premium_projects WHERE id=? AND user_id=?").bind(projectId,user.id).first();
+    if (!project) return reply(jsonResponse, { error: "Project not found." }, 404, origin);
+    const rows = await env.DB.prepare("SELECT id,title,duration_days,dependencies_json FROM premium_project_tasks WHERE project_id=? AND user_id=? ORDER BY created_at LIMIT 200").bind(projectId,user.id).all();
+    const tasks = (rows.results || []).map(row => ({ id: row.id, title: row.title, duration_days: Number(row.duration_days || 1), dependencies: (() => { try { return JSON.parse(row.dependencies_json || "[]"); } catch { return []; } })() }));
+    const result = calculateCriticalPath({ tasks, project_start_date: url.searchParams.get("start_date") || undefined });
+    return result.error ? reply(jsonResponse, { error: result.error }, 400, origin) : reply(jsonResponse, result, 200, origin);
+  }
   const projectMatch = url.pathname.match(/^\/api\/premium\/projects\/([0-9a-f-]{36})\/tasks$/i);
   if (projectMatch) {
     const projectId = projectMatch[1];
@@ -41,7 +54,7 @@ export async function handlePremiumTaskRequest(request, env, user, helpers) {
     if (!project) return reply(jsonResponse, { error: "Project not found." }, 404, origin);
     if (request.method === "GET") {
       const rows = await env.DB.prepare(
-        "SELECT id,project_id,title,description,start_date,due_date,status,created_at,updated_at FROM premium_project_tasks WHERE project_id=? AND user_id=? ORDER BY CASE WHEN start_date IS NULL AND due_date IS NULL THEN 1 ELSE 0 END,COALESCE(start_date,due_date),created_at LIMIT 200"
+        "SELECT id,project_id,title,description,start_date,due_date,status,duration_days,dependencies_json,created_at,updated_at FROM premium_project_tasks WHERE project_id=? AND user_id=? ORDER BY CASE WHEN start_date IS NULL AND due_date IS NULL THEN 1 ELSE 0 END,COALESCE(start_date,due_date),created_at LIMIT 200"
       ).bind(projectId, user.id).all();
       return reply(jsonResponse, { tasks: (rows.results || []).map(cleanTask), limit: 200 }, 200, origin);
     }
@@ -55,11 +68,14 @@ export async function handlePremiumTaskRequest(request, env, user, helpers) {
       if (!title || title.length > 160 || description.length > 2000 || !validDate(startDate) || !validDate(dueDate) || (startDate && dueDate && startDate > dueDate)) {
         return reply(jsonResponse, { error: "Enter a task title (1–160 characters), description up to 2,000 characters and a valid due date." }, 400, origin);
       }
+      const duration = parsed.body?.duration_days === undefined ? 1 : Number(parsed.body.duration_days);
+      const dependencies = parsed.body?.dependencies === undefined ? [] : parsed.body.dependencies;
+      if (!Number.isInteger(duration) || duration < 1 || duration > 3650 || !Array.isArray(dependencies) || dependencies.length > 200 || dependencies.some(x => typeof x !== "string" || !UUID_RE.test(x)) || new Set(dependencies).size !== dependencies.length) return reply(jsonResponse, { error: "Invalid duration or dependency list." }, 400, origin);
       const now = Math.floor(Date.now() / 1000);
       const id = crypto.randomUUID();
       const row = await env.DB.prepare(
-        "INSERT INTO premium_project_tasks (id,project_id,user_id,title,description,start_date,due_date,status,created_at,updated_at) SELECT ?,?,?,?,?,?,?,'pending',?,? WHERE (SELECT COUNT(*) FROM premium_project_tasks WHERE project_id=? AND user_id=?) < 200 RETURNING id,project_id,title,description,start_date,due_date,status,created_at,updated_at"
-      ).bind(id, projectId, user.id, title, description, startDate || null, dueDate || null, now, now, projectId, user.id).first();
+        "INSERT INTO premium_project_tasks (id,project_id,user_id,title,description,start_date,due_date,status,duration_days,dependencies_json,created_at,updated_at) SELECT ?,?,?,?,?,?,?,'pending',?,?,?,? WHERE (SELECT COUNT(*) FROM premium_project_tasks WHERE project_id=? AND user_id=?) < 200 RETURNING id,project_id,title,description,start_date,due_date,status,duration_days,dependencies_json,created_at,updated_at"
+      ).bind(id, projectId, user.id, title, description, startDate || null, dueDate || null, duration, JSON.stringify(dependencies), now, now, projectId, user.id).first();
       if (!row) return reply(jsonResponse, { error: "This project has reached its 200-task limit." }, 429, origin);
       return reply(jsonResponse, { task: cleanTask(row) }, 201, origin);
     }
@@ -98,6 +114,15 @@ export async function handlePremiumTaskRequest(request, env, user, helpers) {
   if (Object.hasOwn(body, "due_date")) {
     if (!validDate(body.due_date)) return reply(jsonResponse, { error: "Due date must be a valid YYYY-MM-DD date or blank." }, 400, origin);
     fields.push("due_date=?"); values.push(body.due_date || null);
+  }
+  if (Object.hasOwn(body, "duration_days")) {
+    const duration = Number(body.duration_days);
+    if (!Number.isInteger(duration) || duration < 1 || duration > 3650) return reply(jsonResponse, { error: "Duration must be 1–3,650 days." }, 400, origin);
+    fields.push("duration_days=?"); values.push(duration);
+  }
+  if (Object.hasOwn(body, "dependencies")) {
+    if (!Array.isArray(body.dependencies) || body.dependencies.length > 200 || body.dependencies.some(x => typeof x !== "string" || !UUID_RE.test(x)) || new Set(body.dependencies).size !== body.dependencies.length) return reply(jsonResponse, { error: "Invalid dependency list." }, 400, origin);
+    fields.push("dependencies_json=?"); values.push(JSON.stringify(body.dependencies));
   }
   if (Object.hasOwn(body, "status")) {
     if (!STATUSES.has(body.status)) return reply(jsonResponse, { error: "Task status must be pending, in_progress or completed." }, 400, origin);
