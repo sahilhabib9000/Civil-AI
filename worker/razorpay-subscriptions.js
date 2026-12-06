@@ -365,6 +365,8 @@ export async function handleSubscriptionWebhookEvent(db, event) {
   if (duplicate) return { handled: true, duplicate: true };
 
   const now = Math.floor(Date.now() / 1000);
+  const eventCreatedAt = Number.isSafeInteger(Number(event.created_at)) && Number(event.created_at) > 0
+    ? Number(event.created_at) : now;
   const statusByEvent = {
     "subscription.activated": "active",
     "subscription.charged": "active",
@@ -396,12 +398,12 @@ export async function handleSubscriptionWebhookEvent(db, event) {
   }
 
   await db.prepare(
-    "UPDATE razorpay_subscriptions SET status = ?, updated_at = ?, current_start = ?, current_end = ?, cancel_at_cycle_end = ?, last_payment_id = COALESCE(?, last_payment_id) WHERE provider_subscription_id = ?"
+    "UPDATE razorpay_subscriptions SET status = ?, updated_at = ?, current_start = COALESCE(?, current_start), current_end = COALESCE(?, current_end), cancel_at_cycle_end = ?, last_payment_id = COALESCE(?, last_payment_id), last_event_created_at = ? WHERE provider_subscription_id = ? AND (last_event_created_at IS NULL OR last_event_created_at <= ?)"
   ).bind(
     status, now, currentStart, currentEnd,
     subscription.cancel_at_cycle_end ? 1 : 0,
     typeof payment?.id === "string" ? payment.id : null,
-    subscriptionId
+    eventCreatedAt, subscriptionId, eventCreatedAt
   ).run();
   await db.prepare(
     "INSERT OR IGNORE INTO webhook_events (provider, event_id, processed_at) VALUES ('razorpay', ?, ?)"
