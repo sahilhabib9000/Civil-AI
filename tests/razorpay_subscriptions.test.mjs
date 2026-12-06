@@ -11,6 +11,7 @@ class SubscriptionDb {
     this.events = new Set();
     this.entitlements = new Map();
     this.updated = null;
+    this.lastEventCreatedAt = null;
   }
   prepare(sql) {
     const db = this;
@@ -33,11 +34,16 @@ class SubscriptionDb {
           return { meta: { changes: 1 } };
         }
         if (sql.includes("UPDATE razorpay_subscriptions SET status")) {
-          db.updated = {
-            status: values[0], current_start: values[2], current_end: values[3],
-            cancel_at_cycle_end: values[4], last_payment_id: values[5]
-          };
-          return { meta: { changes: 1 } };
+          const incoming = values[6];
+          if (db.lastEventCreatedAt === null || incoming >= db.lastEventCreatedAt) {
+            db.updated = {
+              status: values[0], current_start: values[2], current_end: values[3],
+              cancel_at_cycle_end: values[4], last_payment_id: values[5]
+            };
+            db.lastEventCreatedAt = incoming;
+            return { meta: { changes: 1 } };
+          }
+          return { meta: { changes: 0 } };
         }
         if (sql.includes("INSERT OR IGNORE INTO webhook_events")) {
           const id = values[0];
@@ -53,7 +59,8 @@ class SubscriptionDb {
 
 function event(type, overrides = {}) {
   return {
-    id: "evt_" + type,
+    id: overrides.id || "evt_" + type,
+    created_at: overrides.created_at ?? 1800000000,
     event: type,
     payload: {
       subscription: { entity: {
@@ -139,4 +146,25 @@ test("unknown subscription events are ignored", async () => {
   const db = new SubscriptionDb();
   const result = await handleSubscriptionWebhookEvent(db, event("subscription.unknown"));
   assert.deepEqual(result, { handled: false });
+});
+
+
+test("older delayed webhook cannot regress a newer subscription state", async () => {
+  const db = new SubscriptionDb();
+  const charged = event("subscription.charged", {
+    created_at: 1800000100,
+    payment: {
+      id: "pay_ordered", status: "captured", subscription_id: "sub_test_1",
+      amount: 59900, currency: "INR"
+    }
+  });
+  await handleSubscriptionWebhookEvent(db, charged);
+  const delayedHalted = event("subscription.halted", {
+    id: "evt_old_halted", created_at: 1800000000,
+    subscription: { status: "halted" }
+  });
+  await handleSubscriptionWebhookEvent(db, delayedHalted);
+  assert.equal(db.updated.status, "active");
+  assert.equal(db.entitlements.size, 1);
+  assert.equal(db.lastEventCreatedAt, 1800000100);
 });
