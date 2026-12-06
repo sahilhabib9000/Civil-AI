@@ -222,8 +222,11 @@ export default {
         ).bind(outputId, premium.user.id, requestKey, planId, now).run();
         if (!Number(claim?.meta?.changes || 0)) {
           const existing = await env.DB.prepare(
-            "SELECT status, payload_json FROM premium_outputs WHERE user_id = ? AND request_key = ? LIMIT 1"
+            "SELECT status, payload_json, feature_key, plan_id FROM premium_outputs WHERE user_id = ? AND request_key = ? LIMIT 1"
           ).bind(premium.user.id, requestKey).first();
+          if (existing && (existing.feature_key !== "boq_generations" || existing.plan_id !== planId)) {
+            return jsonResponse({ error: "This request key was already used for a different Premium operation or plan. Generate a new request key." }, 409, origin);
+          }
           if (existing?.status === "completed") {
             try { return jsonResponse(JSON.parse(existing.payload_json), 200, origin); } catch {}
           }
