@@ -15,8 +15,14 @@ export async function handleTeamProjectSharing(request, env, user, {jsonResponse
   const ownerRoute = path.match(/^\/api\/premium\/projects\/([0-9a-f-]{36})\/shares$/i);
   if (ownerRoute) {
     const projectId = ownerRoute[1];
+    const shareId = ownerRoute[2];
     if (user.team_role === "member") return reply(jsonResponse,{error:"Only the Team owner can manage project sharing."},403,origin);
     if (!await hasActiveTeam(env.DB,user.id)) return reply(jsonResponse,{error:"An active Engineering Team plan is required."},403,origin);
+    if (shareId && request.method === "DELETE") {
+      const removed=await env.DB.prepare("DELETE FROM premium_project_shares WHERE id=? AND project_id=? AND owner_user_id=? RETURNING id").bind(shareId,projectId,user.id).first();
+      return removed ? reply(jsonResponse,{revoked:true},200,origin) : reply(jsonResponse,{error:"Project share not found."},404,origin);
+    }
+    if (shareId) return reply(jsonResponse,{error:"Method not allowed."},405,origin);
     const project = await env.DB.prepare("SELECT id FROM premium_projects WHERE id=? AND user_id=?").bind(projectId,user.id).first();
     if (!project) return reply(jsonResponse,{error:"Project not found."},404,origin);
     if (request.method === "GET") {
