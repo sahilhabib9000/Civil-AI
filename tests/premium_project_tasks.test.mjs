@@ -12,10 +12,10 @@ function mockEnv() {
       async first(){
         if(sql.startsWith("SELECT id FROM premium_projects")) return projects.has(args[0]) && args[1]==="user-a" ? {id:args[0]} : null;
         if(sql.startsWith("INSERT INTO premium_project_tasks")){
-          const [id,project_id,user_id,title,description,start_date,due_date,created_at,updated_at]=args;
+          const [id,project_id,user_id,title,description,start_date,due_date,duration_days,dependencies_json,created_at,updated_at]=args;
           const count=[...tasks.values()].filter(t=>t.project_id===project_id&&t.user_id===user_id).length;
           if(count>=200)return null;
-          const row={id,project_id,user_id,title,description,start_date,due_date,status:"pending",created_at,updated_at};tasks.set(id,row);return {...row};
+          const row={id,project_id,user_id,title,description,start_date,due_date,status:"pending",duration_days,dependencies_json,created_at,updated_at};tasks.set(id,row);return {...row};
         }
         if(sql.startsWith("SELECT id FROM premium_project_tasks")){
           const t=tasks.get(args[0]);return t?.user_id===args[1]?{id:t.id}:null;
@@ -31,6 +31,7 @@ function mockEnv() {
         return null;
       },
       async all(){
+        if(sql.startsWith("SELECT id,title,duration_days")) return {results:[...tasks.values()].filter(t=>t.project_id===args[0]&&t.user_id===args[1]).map(t=>({...t}))};
         if(sql.startsWith("SELECT id,project_id,title"))return {results:[...tasks.values()].filter(t=>t.project_id===args[0]&&t.user_id===args[1]).map(t=>({...t}))};
         return {results:[]};
       },
@@ -54,6 +55,25 @@ test("Premium project tasks create, list, update and delete",async()=>{
  const deleted=await call(env,"DELETE","/api/premium/tasks/"+task.id);assert.equal(deleted.status,200);
  const final=await call(env,"GET",path);assert.equal((await final.json()).tasks.length,0);
 });
+test("Premium project tasks persist dependencies and expose critical path schedule",async()=>{
+ const env=mockEnv(), project="00000000-0000-4000-8000-000000000001";
+ const path="/api/premium/projects/"+project+"/tasks";
+ const a=await call(env,"POST",path,"user-a",{title:"Excavation",duration_days:3});
+ assert.equal(a.status,201); const aid=(await a.json()).task.id;
+ const b=await call(env,"POST",path,"user-a",{title:"Foundation",duration_days:4,dependencies:[aid]});
+ assert.equal(b.status,201); const bid=(await b.json()).task.id;
+ const schedule=await call(env,"GET","/api/premium/projects/"+project+"/schedule?start_date=2026-12-07");
+ const result=await schedule.json();
+ assert.equal(schedule.status,200); assert.equal(result.project_duration_days,7);
+ assert.deepEqual(result.critical_path_task_ids,[aid,bid]);
+ assert.equal(result.projected_finish_date,"2026-12-14");
+ const cycle=await call(env,"PATCH","/api/premium/tasks/"+aid,"user-a",{dependencies:[bid]});
+ assert.equal(cycle.status,200);
+ const rejected=await call(env,"GET","/api/premium/projects/"+project+"/schedule");
+ assert.equal(rejected.status,400); assert.match((await rejected.json()).error,/cycle/);
+ assert.equal((await call(env,"GET","/api/premium/projects/"+project+"/schedule","user-b")).status,404);
+});
+
 test("Premium project tasks enforce ownership, project existence and validation",async()=>{
  const env=mockEnv(), path="/api/premium/projects/00000000-0000-4000-8000-000000000001/tasks";
  assert.equal((await call(env,"GET",path,"user-b")).status,404);
