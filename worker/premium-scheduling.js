@@ -71,8 +71,9 @@ export function calculateCriticalPath(input) {
   });
   const startDate = input?.project_start_date;
   if (startDate != null && startDate !== "") {
-    if (typeof startDate !== "string" || !DATE_RE.test(startDate) ||
-        new Date(startDate + "T00:00:00.000Z").toISOString?.().slice(0,10) !== startDate) {
+    const parsedStart = typeof startDate === "string" && DATE_RE.test(startDate)
+      ? new Date(startDate + "T00:00:00.000Z") : null;
+    if (!parsedStart || Number.isNaN(parsedStart.getTime()) || parsedStart.toISOString().slice(0, 10) !== startDate) {
       return { error: "Project start date must be a valid YYYY-MM-DD date." };
     }
   }
