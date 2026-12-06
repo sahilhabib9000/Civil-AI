@@ -10,6 +10,7 @@ const now = Math.floor(Date.now() / 1000);
 function mockEnv(plan = "team") {
   const invitations = new Map();
   const members = new Map();
+  const state = { plan };
   const users = new Map([
     [OWNER, { id: OWNER, email: "owner@example.com", email_verified: 1 }],
     [MEMBER, { id: MEMBER, email: "engineer@example.com", email_verified: 1 }]
@@ -19,7 +20,7 @@ function mockEnv(plan = "team") {
       const q = { sql, args: [], bind(...args) { this.args = args; return this; } };
       q.first = async () => {
         const a = q.args;
-        if (sql.includes("SELECT plan_id FROM premium_entitlements")) return plan ? { plan_id: plan } : null;
+        if (sql.includes("SELECT plan_id FROM premium_entitlements")) return state.plan ? { plan_id: state.plan } : null;
         if (sql.includes("SELECT (SELECT COUNT(*) FROM team_members")) {
           return {
             members: [...members.values()].filter(x => x.owner_user_id === a[0] && x.status === "active").length,
@@ -76,7 +77,7 @@ function mockEnv(plan = "team") {
       return [{ meta: { changes: 1 } }, { meta: { changes: 1 } }];
     }
   };
-  return { DB, RESEND_API_KEY: "test-key", EMAIL_FROM: "CIVIL AI <test@example.com>", invitations, members, users };
+  return { DB, RESEND_API_KEY: "test-key", EMAIL_FROM: "CIVIL AI <test@example.com>", invitations, members, users, setPlan(value) { state.plan = value; } };
 }
 const response = (payload, status) => new Response(JSON.stringify(payload), { status });
 const ctx = { jsonResponse: response, origin: "https://civil-ai.pages.dev" };
@@ -195,5 +196,24 @@ test("Team seat limit includes owner and blocks invitations after four member se
     assert.equal(sent, false);
     const payload = await result.json();
     assert.match(payload.error, /All 5 Team seats/);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+
+test("Team invitation cannot be accepted after the owner's Team entitlement is no longer active", async () => {
+  const env = mockEnv();
+  const originalFetch = globalThis.fetch;
+  let emailPayload;
+  globalThis.fetch = async (_url, options) => { emailPayload = JSON.parse(options.body); return new Response("{}", { status: 200 }); };
+  try {
+    const created = await callTeam(env, "POST", "/api/premium/team/invitations", owner, { email: "engineer@example.com" });
+    assert.equal(created.status, 201);
+    const inviteUrl = emailPayload.html.match(/href="([^"]+)"/)[1];
+    const token = new URL(inviteUrl).searchParams.get("token");
+    env.setPlan(null);
+    const denied = await accept(env, token);
+    assert.equal(denied.status, 403);
+    assert.equal(env.members.size, 0);
+    assert.equal([...env.invitations.values()][0].status, "pending");
   } finally { globalThis.fetch = originalFetch; }
 });
