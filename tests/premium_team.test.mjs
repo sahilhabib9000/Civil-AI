@@ -10,6 +10,7 @@ const now = Math.floor(Date.now() / 1000);
 function mockEnv(plan = "team") {
   const invitations = new Map();
   const members = new Map();
+  const shares = new Map();
   const state = { plan };
   const users = new Map([
     [OWNER, { id: OWNER, email: "owner@example.com", email_verified: 1 }],
@@ -67,6 +68,16 @@ function mockEnv(plan = "team") {
       return q;
     },
     async batch(stmts) {
+      if (stmts[0].sql.startsWith("UPDATE team_members SET status='removed'")) {
+        const [memberId, ownerId] = stmts[0].args;
+        const member = members.get(memberId);
+        if (!member || member.owner_user_id !== ownerId || member.status !== "active") return [{ meta: { changes: 0 } }, { meta: { changes: 0 } }];
+        member.status = "removed";
+        const [, shareMemberId, shareOwnerId] = stmts[1].args;
+        let deleted = 0;
+        for (const [id, share] of shares) if (share.owner_user_id === shareOwnerId && share.member_user_id === shareMemberId) { shares.delete(id); deleted++; }
+        return [{ meta: { changes: 1 } }, { meta: { changes: deleted } }];
+      }
       const a = stmts[0].args;
       const [id, owner_user_id, member_user_id, invitation_id, created_at] = a;
       const invite = invitations.get(invitation_id);
@@ -77,7 +88,7 @@ function mockEnv(plan = "team") {
       return [{ meta: { changes: 1 } }, { meta: { changes: 1 } }];
     }
   };
-  return { DB, RESEND_API_KEY: "test-key", EMAIL_FROM: "CIVIL AI <test@example.com>", invitations, members, users, setPlan(value) { state.plan = value; } };
+  return { DB, RESEND_API_KEY: "test-key", EMAIL_FROM: "CIVIL AI <test@example.com>", invitations, members, shares, users, setPlan(value) { state.plan = value; } };
 }
 const response = (payload, status) => new Response(JSON.stringify(payload), { status });
 const ctx = { jsonResponse: response, origin: "https://civil-ai.pages.dev" };
@@ -139,8 +150,12 @@ test("Duplicate pending invitations are rejected and owner can revoke or remove 
     const invite = [...env.invitations.values()][0];
     assert.equal((await callTeam(env, "DELETE", "/api/premium/team/invitations/" + invite.id)).status, 200);
     env.members.set(UUID, { id: UUID, owner_user_id: OWNER, member_user_id: MEMBER, status: "active" });
-    assert.equal((await callTeam(env, "DELETE", "/api/premium/team/members/" + UUID)).status, 200);
+    env.shares.set("share-1", { id: "share-1", owner_user_id: OWNER, member_user_id: MEMBER });
+    const removed = await callTeam(env, "DELETE", "/api/premium/team/members/" + UUID);
+    assert.equal(removed.status, 200);
     assert.equal(env.members.get(UUID).status, "removed");
+    assert.equal((await removed.json()).project_shares_revoked, true);
+    assert.equal(env.shares.size, 0);
   } finally { globalThis.fetch = originalFetch; }
 });
 
