@@ -129,15 +129,28 @@ export function calculateIS10262Mix(body) {
     coarse_aggregate_wet_kg: coarseWet
   };
   if (batch.water_to_add_l < 0) return invalid("Aggregate free moisture exceeds design water. Recheck moisture/absorption inputs.");
-  const trialRecords = Array.isArray(body.trial_records) ? body.trial_records.slice(0,4) : [];
-  const validTrials = trialRecords.filter(t =>
-    positive(t.trial_number,1,4) && positive(t.slump_mm,0,300) &&
-    typeof t.bleeding_observed === "boolean" && typeof t.segregation_observed === "boolean");
-  const strengthRecords = Array.isArray(body.strength_tests) ? body.strength_tests : [];
-  const validStrengths = strengthRecords.filter(t =>
-    [3,7,28,56,90].includes(Number(t.age_days)) && positive(t.mean_strength_mpa,1,150) &&
-    typeof t.lab_report_reference === "string" && t.lab_report_reference.trim().length >= 3);
-  const labStatus = validTrials.length >= 3 && validStrengths.some(t => Number(t.age_days) >= 28 && Number(t.mean_strength_mpa) >= target)
+  const trialRecords = body.trial_records ?? [];
+  if (!Array.isArray(trialRecords) || trialRecords.length > 4 ||
+      trialRecords.some(t => !positive(t?.trial_number,1,4) || !Number.isInteger(Number(t.trial_number)) ||
+        !positive(t?.slump_mm,0,300) || typeof t.bleeding_observed !== "boolean" ||
+        typeof t.segregation_observed !== "boolean") ||
+      new Set(trialRecords.map(t => Number(t.trial_number))).size !== trialRecords.length) {
+    return invalid("Provide up to four complete, uniquely numbered trial records. Each record needs a trial number, measured slump (0–300 mm), and explicit bleeding and segregation observations.");
+  }
+  const strengthRecords = body.strength_tests ?? [];
+  if (!Array.isArray(strengthRecords) || strengthRecords.length > 5 ||
+      strengthRecords.some(t => ![3,7,28,56,90].includes(Number(t?.age_days)) ||
+        !positive(t?.mean_strength_mpa,1,150) || typeof t.lab_report_reference !== "string" ||
+        t.lab_report_reference.trim().length < 3) ||
+      new Set(strengthRecords.map(t => Number(t.age_days))).size !== strengthRecords.length) {
+    return invalid("Provide up to five complete strength records with unique test ages (3, 7, 28, 56 or 90 days), mean strength (1–150 MPa) and a lab report reference of at least three characters.");
+  }
+  const validTrials = trialRecords;
+  const validStrengths = strengthRecords;
+  const acceptableTrials = validTrials.length >= 3 &&
+    validTrials.every(t => !t.bleeding_observed && !t.segregation_observed);
+  const day28 = validStrengths.find(t => Number(t.age_days) === 28);
+  const labStatus = acceptableTrials && day28 && Number(day28.mean_strength_mpa) >= target
     ? "lab_results_recorded_pending_independent_engineer_review"
     : "trial_mix_and_laboratory_testing_required";
   const perM3 = Object.fromEntries(Object.entries(batch).map(([k,v]) => [k,round(v)]));
