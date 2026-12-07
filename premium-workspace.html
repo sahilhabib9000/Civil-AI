@@ -103,7 +103,10 @@ main{width:min(1100px,92%);margin:32px auto 70px}h1{font-size:34px;margin:8px 0}
 <p class="notice">Software calculation only. Water content, aggregate fraction and SCM/admixture effects are starting estimates requiring material-specific trials. Trial mixes and laboratory strength/workability testing are required; entered laboratory references are not authenticated. Engineer approval is required before construction use.</p>
 </section>
 <section class="panel" id="takeoff"><h2>Drawing / PDF Quantity Takeoff</h2>
-<p class="muted">Enter measurements taken from your drawing/PDF. CIVIL AI groups quantities by page, description and unit. This version does not upload, OCR, interpret or scale PDF/drawing files.</p>
+<p class="muted">Upload a PDF to render its pages and extract visible text with browser-based OCR. Files stay in this browser and are not uploaded to CIVIL AI servers. OCR text is a draft only; it does not calculate dimensions, scale drawings or certify quantities.</p>
+<div class="item" style="margin-bottom:14px"><div class="grid"><div class="field"><label for="takeoffPdf">Drawing PDF (maximum 20 MB)</label><input id="takeoffPdf" type="file" accept="application/pdf,.pdf"></div><div class="field"><label for="takeoffOcrPages">Pages to process (maximum 30)</label><input id="takeoffOcrPages" type="number" min="1" max="30" value="5"></div></div><button type="button" id="runTakeoffOcr">Render PDF and extract text (OCR)</button><div id="takeoffOcrStatus" class="result" role="status" aria-live="polite">No PDF selected. The file will be processed locally in your browser.</div><div id="takeoffOcrPagesResult"></div></div>
+<p class="notice">OCR language: English. Drawing text recognition may miss symbols, dimensions, decimals, rotated labels or low-resolution notes. Check every page against the original drawing. Scale calibration, automatic geometry measurement and automatic BOQ quantity generation are not included in this first PDF/OCR release.</p>
+<p class="muted">After reviewing the PDF/OCR text, enter verified measurements below. CIVIL AI groups quantities by page, description and unit.</p>
 <div class="grid"><div class="field"><label>Page number</label><input id="takeoffPage" type="number" min="1" max="10000" value="1"></div><div class="field"><label>Item description</label><input id="takeoffDescription" maxlength="160" placeholder="e.g. RCC footing concrete"></div><div class="field"><label>Measured quantity</label><input id="takeoffQuantity" type="number" min="0.000001" step="any" placeholder="e.g. 12.5"></div><div class="field"><label>Unit</label><select id="takeoffUnit"><option>m³</option><option>m²</option><option>m</option><option>kg</option><option>tonne</option><option>Nos</option><option>LS</option></select></div></div>
 <button type="button" id="addTakeoffItem">Add measured item</button>
 <div id="takeoffItems" class="result" aria-live="polite">No measurements added yet.</div>
@@ -231,6 +234,51 @@ document.getElementById("mixForm").addEventListener("submit",async e=>{
  finally{submit.disabled=false}
 });
 
+let takeoffPdfDocument=null,takeoffPdfWorker=null,takeoffOcrRunning=false;
+function loadTakeoffLibrary(src,globalName){
+ if(window[globalName])return Promise.resolve(window[globalName]);
+ return new Promise((resolve,reject)=>{const script=document.createElement("script");script.src=src;script.async=true;script.onload=()=>window[globalName]?resolve(window[globalName]):reject(new Error(globalName+" library did not initialize."));script.onerror=()=>reject(new Error("Could not load "+globalName+" from its CDN. Check your internet connection and retry."));document.head.append(script)});
+}
+document.getElementById("runTakeoffOcr").addEventListener("click",async()=>{
+ const fileInput=document.getElementById("takeoffPdf"),status=document.getElementById("takeoffOcrStatus"),results=document.getElementById("takeoffOcrPagesResult"),button=document.getElementById("runTakeoffOcr");
+ const file=fileInput.files&&fileInput.files[0],maxPages=Number(document.getElementById("takeoffOcrPages").value);
+ if(!file){showError(new Error("Select a PDF drawing first."));return}
+ if(file.type!=="application/pdf"&&!file.name.toLowerCase().endsWith(".pdf")){showError(new Error("Only PDF files are supported."));return}
+ if(file.size>20*1024*1024){showError(new Error("PDF is larger than 20 MB. Please use a smaller or split PDF."));return}
+ if(!Number.isInteger(maxPages)||maxPages<1||maxPages>30){showError(new Error("Choose between 1 and 30 pages to process."));return}
+ if(takeoffOcrRunning)return;
+ takeoffOcrRunning=true;button.disabled=true;results.textContent="";status.textContent="Loading PDF and OCR libraries…";
+ try{
+  const pdfjs=await loadTakeoffLibrary("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js","pdfjsLib");
+  const tesseract=await loadTakeoffLibrary("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js","Tesseract");
+  pdfjs.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const bytes=new Uint8Array(await file.arrayBuffer());
+  takeoffPdfDocument=await pdfjs.getDocument({data:bytes}).promise;
+  if(takeoffPdfDocument.numPages<1)throw new Error("The PDF contains no pages.");
+  if(takeoffPdfDocument.numPages>30)throw new Error("This first release supports PDFs up to 30 pages. Split the drawing into smaller PDFs.");
+  const pagesToRun=Math.min(maxPages,takeoffPdfDocument.numPages);
+  status.textContent="PDF opened locally: "+takeoffPdfDocument.numPages+" page(s). Preparing English OCR…";
+  takeoffPdfWorker=await tesseract.createWorker("eng",1,{logger:m=>{if(m.status==="recognizing text")status.textContent="OCR in progress: "+Math.round((m.progress||0)*100)+"% on current page…";}});
+  for(let pageNo=1;pageNo<=pagesToRun;pageNo++){
+   status.textContent="Rendering page "+pageNo+" of "+pagesToRun+"…";
+   const page=await takeoffPdfDocument.getPage(pageNo),viewport=page.getViewport({scale:1.5});
+   const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
+   canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+   await page.render({canvasContext:ctx,viewport}).promise;
+   const recognized=await takeoffPdfWorker.recognize(canvas);
+   const card=document.createElement("section");card.className="item";card.style.marginTop="12px";
+   const heading=document.createElement("strong");heading.textContent="PDF page "+pageNo+" · OCR draft";card.append(heading);
+   const preview=document.createElement("canvas");preview.width=Math.min(420,canvas.width);preview.height=Math.round(canvas.height*preview.width/canvas.width);preview.style.maxWidth="100%";preview.style.height="auto";preview.style.border="1px solid #29445f";
+   preview.getContext("2d").drawImage(canvas,0,0,preview.width,preview.height);card.append(preview);
+   const label=document.createElement("label");label.textContent="Recognized text — edit and verify against the drawing";label.style.display="block";
+   const textArea=document.createElement("textarea");textArea.rows=7;textArea.maxLength=20000;textArea.style.width="100%";textArea.value=(recognized.data.text||"").trim();textArea.setAttribute("aria-label","OCR draft for PDF page "+pageNo);card.append(label,textArea);
+   const confidence=document.createElement("p");confidence.className="muted";confidence.textContent="OCR confidence: "+Math.round(recognized.data.confidence||0)+"% · Not a verified measurement";card.append(confidence);
+   results.append(card);canvas.width=0;canvas.height=0;
+  }
+  status.textContent="OCR finished for "+pagesToRun+" page(s). Review and edit each draft. No dimensions or quantities were calculated.";
+ }catch(error){status.textContent="PDF/OCR stopped: "+(error.message||String(error));showError(error)}
+ finally{if(takeoffPdfWorker){try{await takeoffPdfWorker.terminate()}catch{}takeoffPdfWorker=null}takeoffOcrRunning=false;button.disabled=false}
+});
 const takeoffMeasurements=[];
 function renderTakeoffItems(){
  const box=document.getElementById("takeoffItems");box.textContent="";
