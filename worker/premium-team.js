@@ -43,7 +43,7 @@ export async function handlePremiumTeamRequest(request,env,user,{jsonResponse,or
   if(path==="/api/premium/team"&&method==="GET"){
     const [invites,members,seats]=await Promise.all([
       env.DB.prepare("SELECT id,email,status,expires_at,created_at FROM team_invitations WHERE owner_user_id=? ORDER BY created_at DESC LIMIT 50").bind(user.id).all(),
-      env.DB.prepare("SELECT tm.id,u.email,tm.created_at FROM team_members tm JOIN users u ON u.id=tm.member_user_id WHERE tm.owner_user_id=? AND tm.status='active' ORDER BY tm.created_at LIMIT 10").bind(user.id).all(),
+      env.DB.prepare("SELECT tm.id,tm.member_user_id,u.email,tm.created_at FROM team_members tm JOIN users u ON u.id=tm.member_user_id WHERE tm.owner_user_id=? AND tm.status='active' ORDER BY tm.created_at LIMIT 10").bind(user.id).all(),
       seatCounts(env.DB,user.id)
     ]);
     return json(jsonResponse,{invitations:invites.results||[],members:members.results||[],seats},200,origin);
