@@ -74,3 +74,71 @@ test("quota consumption requires a live entitlement matching the requested plan"
   assert.deepEqual(denied, { allowed: false, reason: "active_entitlement_required" });
   assert.equal(quotaWriteCount, 0);
 });
+
+
+test("Team member quota consumption uses the shared owner account and Team monthly cap", async () => {
+  const calls = [];
+  const db = {
+    prepare(sql) {
+      return {
+        bind(...values) {
+          calls.push({ sql, values });
+          return {
+            async first() {
+              if (sql.includes("SELECT plan_id FROM premium_entitlements")) {
+                assert.equal(values[0], "team-owner-1");
+                return { plan_id: "team" };
+              }
+              if (sql.includes("INSERT INTO premium_usage")) {
+                assert.equal(values[0], "team-owner-1");
+                assert.equal(values[1], "mix_designs");
+                assert.equal(values[2], "2026-12");
+                assert.equal(values[5], PLAN_CATALOG.team.quotas.mix_designs);
+                return { used_count: 15 };
+              }
+              throw new Error("Unexpected quota query: " + sql);
+            }
+          };
+        }
+      };
+    }
+  };
+
+  // A Team member's verified entitlement context resolves quota_owner_id to the owner.
+  // The route passes that owner ID into this helper; no separate member allowance is created.
+  const result = await consumePremiumQuota(
+    db, "team-owner-1", "team", "mix_designs", 1, 1796428800
+  );
+  assert.deepEqual(result, {
+    allowed: true, limit: 15, used: 15, remaining: 0, period: "2026-12"
+  });
+  assert.equal(calls.length, 2);
+});
+
+test("Team usage dashboard reads pooled monthly usage from the owner account", async () => {
+  const calls = [];
+  const db = {
+    prepare(sql) {
+      return {
+        bind(...values) {
+          calls.push({ sql, values });
+          return {
+            async first() {
+              assert.equal(values[0], "team-owner-1");
+              return { plan_id: "team" };
+            },
+            async all() {
+              assert.equal(values[0], "team-owner-1");
+              return { results: [{ feature_key: "boq_generations", used_count: 4 }] };
+            }
+          };
+        }
+      };
+    }
+  };
+  const usage = await readPremiumUsage(db, "team-owner-1", 1796428800);
+  assert.equal(usage.plan.id, "team");
+  assert.equal(usage.usage.boq_generations.used, 4);
+  assert.equal(usage.usage.boq_generations.remaining, 6);
+  assert.equal(calls.length, 2);
+});
