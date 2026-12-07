@@ -69,9 +69,12 @@ export async function handlePremiumTeamRequest(request,env,user,{jsonResponse,or
   }
   const memberMatch=path.match(/^\/api\/premium\/team\/members\/([0-9a-f-]{36})$/i);
   if(memberMatch&&method==="DELETE"){
-    const removed=await env.DB.prepare("UPDATE team_members SET status='removed' WHERE id=? AND owner_user_id=? AND status='active' RETURNING id").bind(memberMatch[1],user.id).first();
-    if(!removed)return json(jsonResponse,{error:"Active team member not found."},404,origin);
-    return json(jsonResponse,{removed:true},200,origin);
+    const removal = await env.DB.batch([
+      env.DB.prepare("UPDATE team_members SET status='removed' WHERE id=? AND owner_user_id=? AND status='active' RETURNING member_user_id").bind(memberMatch[1],user.id),
+      env.DB.prepare("DELETE FROM premium_project_shares WHERE owner_user_id=? AND member_user_id=(SELECT member_user_id FROM team_members WHERE id=? AND owner_user_id=? AND status='removed')").bind(user.id,memberMatch[1],user.id)
+    ]);
+    if(!Number(removal?.[0]?.meta?.changes||0))return json(jsonResponse,{error:"Active team member not found."},404,origin);
+    return json(jsonResponse,{removed:true,project_shares_revoked:true},200,origin);
   }
   const match=path.match(/^\/api\/premium\/team\/invitations\/([0-9a-f-]{36})$/i);
   if(match&&method==="DELETE"){
