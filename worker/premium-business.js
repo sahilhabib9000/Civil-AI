@@ -154,8 +154,8 @@ async function projectRoutes(request, env, user, jsonResponse, origin, url) {
     const id = crypto.randomUUID();
     const limit = PLAN_CATALOG[planId].quotas.active_projects;
     const inserted = await env.DB.prepare(
-      "INSERT INTO premium_projects (id,user_id,name,status,details_json,created_at,updated_at) SELECT ?,?,?,'active',?,?,? WHERE (SELECT COUNT(*) FROM premium_projects WHERE user_id=? AND status='active') < ? RETURNING id,name,status,details_json,created_at,updated_at"
-    ).bind(id, user.id, name, detailsJson, now, now, user.id, limit).first();
+      "INSERT INTO premium_projects (id,user_id,name,status,details_json,created_at,updated_at) SELECT ?,?,?,'active',?,?,? WHERE (SELECT COUNT(*) FROM premium_projects WHERE status='active' AND (user_id=? OR user_id IN (SELECT member_user_id FROM team_members WHERE owner_user_id=? AND status='active'))) < ? RETURNING id,name,status,details_json,created_at,updated_at"
+    ).bind(id, user.id, name, detailsJson, now, now, quotaOwnerId, quotaOwnerId, limit).first();
     if (!inserted) return json(jsonResponse, { error: "Your active-project limit has been reached. Archive a project or upgrade your plan.", limit }, 429, origin);
     return json(jsonResponse, { project: { ...inserted, details } }, 201, origin);
   }
@@ -201,8 +201,8 @@ async function projectRoutes(request, env, user, jsonResponse, origin, url) {
       const quotaOwnerId = user.quota_owner_id || user.id;
   const planId = await currentPlan(env.DB, quotaOwnerId);
       const limit = PLAN_CATALOG[planId]?.quotas.active_projects || 0;
-      updateSql += " AND (SELECT COUNT(*) FROM premium_projects WHERE user_id=? AND status='active') < ?";
-      updateValues.push(user.id, limit);
+      updateSql += " AND (SELECT COUNT(*) FROM premium_projects WHERE status='active' AND (user_id=? OR user_id IN (SELECT member_user_id FROM team_members WHERE owner_user_id=? AND status='active'))) < ?";
+      updateValues.push(quotaOwnerId, quotaOwnerId, limit);
     }
     const updated = await env.DB.prepare(
       updateSql + " RETURNING id,name,status,details_json,created_at,updated_at"
