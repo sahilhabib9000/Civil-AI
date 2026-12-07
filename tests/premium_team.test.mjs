@@ -73,7 +73,8 @@ function mockEnv(plan = "team") {
         const member = members.get(memberId);
         if (!member || member.owner_user_id !== ownerId || member.status !== "active") return [{ meta: { changes: 0 } }, { meta: { changes: 0 } }];
         member.status = "removed";
-        const [, shareMemberId, shareOwnerId] = stmts[1].args;
+        const [, memberRowId, shareOwnerId] = stmts[1].args;
+        const shareMemberId = members.get(memberRowId)?.member_user_id;
         let deleted = 0;
         for (const [id, share] of shares) if (share.owner_user_id === shareOwnerId && share.member_user_id === shareMemberId) { shares.delete(id); deleted++; }
         return [{ meta: { changes: 1 } }, { meta: { changes: deleted } }];
