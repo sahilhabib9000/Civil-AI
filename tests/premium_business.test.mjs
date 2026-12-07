@@ -79,4 +79,18 @@ test("Team members cannot access owner project data until an explicit share exis
   }, { jsonResponse: (payload, status) => new Response(JSON.stringify(payload), { status }), origin: "" });
   assert.equal(response.status, 403);
   assert.match((await response.json()).error, /sharing is not enabled/);
+  const createRequest = new Request("https://worker.test/api/premium/projects", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "Forbidden member project" })
+  });
+  const createResponse = await handlePremiumBusinessRequest(createRequest, {}, {
+    id: "member-1", team_role: "member", quota_owner_id: "owner-1"
+  }, { jsonResponse: (payload, status) => new Response(JSON.stringify(payload), { status }), origin: "" });
+  assert.equal(createResponse.status, 403);
+  const editRequest = new Request("https://worker.test/api/premium/projects/00000000-0000-0000-0000-000000000000", {
+    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "Forbidden edit" })
+  });
+  const editResponse = await handlePremiumBusinessRequest(editRequest, {}, {
+    id: "member-1", team_role: "member", quota_owner_id: "owner-1"
+  }, { jsonResponse: (payload, status) => new Response(JSON.stringify(payload), { status }), origin: "" });
+  assert.equal(editResponse.status, 403);
 });
