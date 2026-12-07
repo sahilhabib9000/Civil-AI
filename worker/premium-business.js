@@ -201,7 +201,6 @@ async function projectRoutes(request, env, user, jsonResponse, origin, url) {
       const quotaOwnerId = user.quota_owner_id || user.id;
   const planId = await currentPlan(env.DB, quotaOwnerId);
       const limit = PLAN_CATALOG[planId]?.quotas.active_projects || 0;
-      const quotaOwnerId = user.quota_owner_id || user.id;
       updateSql += " AND (SELECT COUNT(*) FROM premium_projects WHERE status='active' AND (user_id=? OR user_id IN (SELECT member_user_id FROM team_members WHERE owner_user_id=? AND status='active'))) < ?";
       updateValues.push(quotaOwnerId, quotaOwnerId, limit);
     }
