@@ -88,6 +88,45 @@ test("IS 10262 workflow rejects unsupported special concrete and invalid aggrega
   assert.ok(calculateIS10262Mix({ ...validISMix, fine_moisture_percent: 30 }).error);
 });
 
+test("IS 10262 workflow accepts complete trial and 28-day lab records but keeps engineer review pending", () => {
+  const result = calculateIS10262Mix({
+    ...validISMix,
+    trial_records: [1,2,3].map(trial_number => ({
+      trial_number, slump_mm: 100, bleeding_observed: false, segregation_observed: false
+    })),
+    strength_tests: [{ age_days: 28, mean_strength_mpa: 34, lab_report_reference: "LAB-28-001" }]
+  });
+  assert.equal(result.design_status, "lab_results_recorded_pending_independent_engineer_review");
+  assert.equal(result.verification.engineer_approval, "required");
+  assert.equal(result.trial_records.length, 3);
+  assert.equal(result.strength_tests.length, 1);
+});
+
+test("IS 10262 workflow does not advance status for low 28-day strength or observed bleeding", () => {
+  const trials = [1,2,3].map(trial_number => ({
+    trial_number, slump_mm: 100, bleeding_observed: false, segregation_observed: false
+  }));
+  const lowStrength = calculateIS10262Mix({
+    ...validISMix, trial_records: trials,
+    strength_tests: [{ age_days: 28, mean_strength_mpa: 30, lab_report_reference: "LAB-LOW-01" }]
+  });
+  assert.equal(lowStrength.design_status, "trial_mix_and_laboratory_testing_required");
+  const bleeding = calculateIS10262Mix({
+    ...validISMix,
+    trial_records: trials.map((t,i) => ({ ...t, bleeding_observed: i === 0 })),
+    strength_tests: [{ age_days: 28, mean_strength_mpa: 40, lab_report_reference: "LAB-OK-01" }]
+  });
+  assert.equal(bleeding.design_status, "trial_mix_and_laboratory_testing_required");
+});
+
+test("IS 10262 workflow rejects incomplete, duplicate and excessive laboratory records", () => {
+  const baseTrial = { trial_number: 1, slump_mm: 100, bleeding_observed: false, segregation_observed: false };
+  assert.ok(calculateIS10262Mix({ ...validISMix, trial_records: [{ ...baseTrial, segregation_observed: undefined }] }).error);
+  assert.ok(calculateIS10262Mix({ ...validISMix, trial_records: [baseTrial, baseTrial] }).error);
+  assert.ok(calculateIS10262Mix({ ...validISMix, trial_records: [1,2,3,4,5].map(n => ({ ...baseTrial, trial_number:n })) }).error);
+  assert.ok(calculateIS10262Mix({ ...validISMix, strength_tests: [{ age_days:28, mean_strength_mpa:35, lab_report_reference:"x" }] }).error);
+});
+
 
 test("Premium idempotency rejects a request key previously claimed by another feature or plan", async () => {
   let insertAttempted = false;
