@@ -97,6 +97,20 @@ main{width:min(1100px,92%);margin:32px auto 70px}h1{font-size:34px;margin:8px 0}
 <div class="field"><label>Fine aggregate current moisture (%)</label><input name="fine_moisture_percent" type="number" min="0" max="15" step="any" required></div>
 <div class="field"><label>Coarse aggregate current moisture (%)</label><input name="coarse_moisture_percent" type="number" min="0" max="15" step="any" required></div>
 </div>
+<h3>Laboratory trial mix records (optional; enter measured results)</h3>
+<p class="muted">Record up to four trial batches. Enter actual measured slump and observed bleeding/segregation. Leave a row completely blank if it was not performed.</p>
+<div class="grid"><div class="item"><strong>Trial 1</strong><div class="field"><label for="mixTrialSlump1">Measured slump (mm)</label><input id="mixTrialSlump1" type="number" min="0" max="300" step="any"></div><div class="field"><label for="mixTrialBleed1">Bleeding observed?</label><select id="mixTrialBleed1"><option value="">Not recorded</option><option value="false">No</option><option value="true">Yes</option></select></div><div class="field"><label for="mixTrialSeg1">Segregation observed?</label><select id="mixTrialSeg1"><option value="">Not recorded</option><option value="false">No</option><option value="true">Yes</option></select></div></div>
+<div class="item"><strong>Trial 2</strong><div class="field"><label for="mixTrialSlump2">Measured slump (mm)</label><input id="mixTrialSlump2" type="number" min="0" max="300" step="any"></div><div class="field"><label for="mixTrialBleed2">Bleeding observed?</label><select id="mixTrialBleed2"><option value="">Not recorded</option><option value="false">No</option><option value="true">Yes</option></select></div><div class="field"><label for="mixTrialSeg2">Segregation observed?</label><select id="mixTrialSeg2"><option value="">Not recorded</option><option value="false">No</option><option value="true">Yes</option></select></div></div>
+<div class="item"><strong>Trial 3</strong><div class="field"><label for="mixTrialSlump3">Measured slump (mm)</label><input id="mixTrialSlump3" type="number" min="0" max="300" step="any"></div><div class="field"><label for="mixTrialBleed3">Bleeding observed?</label><select id="mixTrialBleed3"><option value="">Not recorded</option><option value="false">No</option><option value="true">Yes</option></select></div><div class="field"><label for="mixTrialSeg3">Segregation observed?</label><select id="mixTrialSeg3"><option value="">Not recorded</option><option value="false">No</option><option value="true">Yes</option></select></div></div>
+<div class="item"><strong>Trial 4</strong><div class="field"><label for="mixTrialSlump4">Measured slump (mm)</label><input id="mixTrialSlump4" type="number" min="0" max="300" step="any"></div><div class="field"><label for="mixTrialBleed4">Bleeding observed?</label><select id="mixTrialBleed4"><option value="">Not recorded</option><option value="false">No</option><option value="true">Yes</option></select></div><div class="field"><label for="mixTrialSeg4">Segregation observed?</label><select id="mixTrialSeg4"><option value="">Not recorded</option><option value="false">No</option><option value="true">Yes</option></select></div></div></div>
+<h3>Laboratory compressive-strength results (optional)</h3>
+<p class="muted">Enter the measured mean strength and lab report reference for each age tested. A report reference is stored as user-entered text; CIVIL AI does not authenticate the laboratory report.</p>
+<div class="grid"><div class="item"><strong>3-day test</strong><div class="field"><label for="mixStrength3">Mean compressive strength (MPa)</label><input id="mixStrength3" type="number" min="1" max="150" step="any"></div><div class="field"><label for="mixReport3">Lab report reference</label><input id="mixReport3" maxlength="120" placeholder="Lab report ID"></div></div>
+<div class="item"><strong>7-day test</strong><div class="field"><label for="mixStrength7">Mean compressive strength (MPa)</label><input id="mixStrength7" type="number" min="1" max="150" step="any"></div><div class="field"><label for="mixReport7">Lab report reference</label><input id="mixReport7" maxlength="120" placeholder="Lab report ID"></div></div>
+<div class="item"><strong>28-day test</strong><div class="field"><label for="mixStrength28">Mean compressive strength (MPa)</label><input id="mixStrength28" type="number" min="1" max="150" step="any"></div><div class="field"><label for="mixReport28">Lab report reference</label><input id="mixReport28" maxlength="120" placeholder="Lab report ID"></div></div>
+<div class="item"><strong>56-day test</strong><div class="field"><label for="mixStrength56">Mean compressive strength (MPa)</label><input id="mixStrength56" type="number" min="1" max="150" step="any"></div><div class="field"><label for="mixReport56">Lab report reference</label><input id="mixReport56" maxlength="120" placeholder="Lab report ID"></div></div>
+<div class="item"><strong>90-day test</strong><div class="field"><label for="mixStrength90">Mean compressive strength (MPa)</label><input id="mixStrength90" type="number" min="1" max="150" step="any"></div><div class="field"><label for="mixReport90">Lab report reference</label><input id="mixReport90" maxlength="120" placeholder="Lab report ID"></div></div></div>
+<p class="notice">At least three complete trial records and a 28-day strength result meeting the calculated target mean strength are needed for the workflow to move to “pending independent engineer review”. This is not approval or certification.</p>
 <button type="submit">Calculate preliminary mix design</button>
 </form>
 <div id="mixResult" class="result" hidden></div>
@@ -228,6 +242,25 @@ document.getElementById("mixForm").addEventListener("submit",async e=>{
    max_binder_kg_m3:data.max_binder_kg_m3
   };
   delete data.max_water_binder_ratio;delete data.min_binder_kg_m3;delete data.max_binder_kg_m3;
+  data.trial_records=[];
+  for(let n=1;n<=4;n++){
+   const slump=document.getElementById("mixTrialSlump"+n).value;
+   const bleeding=document.getElementById("mixTrialBleed"+n).value;
+   const segregation=document.getElementById("mixTrialSeg"+n).value;
+   if(slump!==""||bleeding!==""||segregation!==""){
+    if(slump===""||bleeding===""||segregation==="")throw new Error("Complete all three measured fields for Trial "+n+".");
+    data.trial_records.push({trial_number:n,slump_mm:Number(slump),bleeding_observed:bleeding==="true",segregation_observed:segregation==="true"});
+   }
+  }
+  data.strength_tests=[];
+  for(const age of [3,7,28,56,90]){
+   const strength=document.getElementById("mixStrength"+age).value.trim();
+   const reference=document.getElementById("mixReport"+age).value.trim();
+   if(strength!==""||reference!==""){
+    if(strength===""||reference.length<3)throw new Error("Enter both mean strength and a lab report reference for the "+age+"-day result.");
+    data.strength_tests.push({age_days:age,mean_strength_mpa:Number(strength),lab_report_reference:reference});
+   }
+  }
   const result=await api("/api/premium/mix-design/calculate","POST",{...data,request_key:key()});
   out.hidden=false;out.textContent=JSON.stringify(result,null,2);
  }catch(err){out.hidden=false;out.textContent="Mix design could not be calculated: "+(err.message||String(err));}
