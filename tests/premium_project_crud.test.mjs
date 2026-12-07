@@ -12,8 +12,10 @@ function mockDb({ plan = "individual", limit = 1 } = {}) {
         async first() {
           if (sql.includes("SELECT plan_id FROM premium_entitlements")) return { plan_id: plan };
           if (sql.includes("INSERT INTO premium_projects")) {
-            const [id, userId, name, details, createdAt, updatedAt, countUser, cap] = args;
-            const active = [...projects.values()].filter(p => p.user_id === countUser && p.status === "active").length;
+            const [id, userId, name, details, createdAt, updatedAt, countOwner, teamOwner, cap] = args;
+            const active = [...projects.values()].filter(p =>
+              (p.user_id === countOwner || p.user_id === teamOwner) && p.status === "active"
+            ).length;
             if (active >= cap) return null;
             const row = { id, user_id: userId, name, status: "active", details_json: details, created_at: createdAt, updated_at: updatedAt };
             projects.set(id, row);
