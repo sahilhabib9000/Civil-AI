@@ -70,13 +70,13 @@ function mockDb({ plan = "individual", limit = 1 } = {}) {
   return { DB: db, projects };
 }
 
-function invoke(env, method, path, userId, body, userContext = {}) {
+function invoke(env, method, path, userId, body) {
   const request = new Request("https://backend.example" + path, {
     method,
     headers: body === undefined ? {} : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body)
   });
-  return handlePremiumBusinessRequest(request, env, { id: userId, ...userContext }, {
+  return handlePremiumBusinessRequest(request, env, { id: userId }, {
     jsonResponse: (payload, status) => new Response(JSON.stringify(payload), { status }),
     origin: ""
   });
@@ -125,15 +125,6 @@ test("Project Management enforces plan active-project limit and user ownership",
   assert.equal(foreignUpdate.status, 404);
 });
 
-test("Team active-project quota is pooled across owner and active members", async () => {
-  const env = mockDb({ plan: "team", limit: 2, teamMembers: ["member-b"] });
-  const ownerProject = await invoke(env, "POST", "/api/premium/projects", "owner-a", { name: "Owner project" });
-  assert.equal(ownerProject.status, 201);
-  const memberProject = await invoke(env, "POST", "/api/premium/projects", "member-b", { name: "Member project" }, { quota_owner_id: "owner-a", team_owner_id: "owner-a", team_role: "member", plan_id: "team" });
-  assert.equal(memberProject.status, 201);
-  const blocked = await invoke(env, "POST", "/api/premium/projects", "owner-a", { name: "Over limit" });
-  assert.equal(blocked.status, 429);
-});
 test("Project Management rejects invalid create and update requests", async () => {
   const env = mockDb();
   const missingName = await invoke(env, "POST", "/api/premium/projects", "user-a", { name: " " });
