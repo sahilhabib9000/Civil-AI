@@ -94,3 +94,39 @@ test("Team members cannot access owner project data until an explicit share exis
   }, { jsonResponse: (payload, status) => new Response(JSON.stringify(payload), { status }), origin: "" });
   assert.equal(editResponse.status, 403);
 });
+
+
+test("Team pooled active-project quota counts owner and all active members", async () => {
+  const ownerId = "owner-1";
+  const sqlSeen = [];
+  const db = {
+    prepare(sql) {
+      sqlSeen.push(sql);
+      return {
+        bind(...values) {
+          return {
+            async first() {
+              if (sql.includes("SELECT plan_id FROM premium_entitlements")) return { plan_id: "team" };
+              if (sql.includes("INSERT INTO premium_projects")) {
+                assert.ok(sql.includes("user_id IN (SELECT member_user_id FROM team_members"));
+                assert.deepEqual(values.slice(-3), [ownerId, ownerId, 10]);
+                return null;
+              }
+              throw new Error("Unexpected SQL: " + sql);
+            }
+          };
+        }
+      };
+    }
+  };
+  const request = new Request("https://worker.test/api/premium/projects", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "Pooled quota test" })
+  });
+  const response = await handlePremiumBusinessRequest(request, { DB: db }, {
+    id: ownerId, team_role: "owner", quota_owner_id: ownerId
+  }, { jsonResponse: (payload, status) => new Response(JSON.stringify(payload), { status }), origin: "" });
+  assert.equal(response.status, 429);
+  assert.ok(sqlSeen.some(sql => sql.includes("user_id IN (SELECT member_user_id FROM team_members")));
+});
