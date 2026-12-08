@@ -56,7 +56,7 @@ export async function handleTeamProjectSharing(request, env, user, {jsonResponse
       const id=crypto.randomUUID(), created=now();
       const inserted=await env.DB.batch([
         env.DB.prepare("INSERT OR IGNORE INTO premium_project_shares (id,project_id,owner_user_id,member_user_id,permission,created_at) VALUES (?,?,?,?,'viewer',?)").bind(id,projectId,user.id,memberId,created),
-        env.DB.prepare("INSERT INTO team_project_share_audit_logs (id,owner_user_id,actor_user_id,project_id,member_user_id,action,created_at) SELECT ?,?,?,?,?, 'share', ? WHERE EXISTS (SELECT 1 FROM premium_project_shares WHERE id=?)").bind(crypto.randomUUID(),user.id,user.id,projectId,memberId,created,id)
+        env.DB.prepare("INSERT INTO team_project_share_audit_logs (id,owner_user_id,actor_user_id,project_id,member_user_id,action,created_at) SELECT ?,?,?,?,?, 'share', ? WHERE changes()>0 AND EXISTS (SELECT 1 FROM premium_project_shares WHERE id=?)").bind(crypto.randomUUID(),user.id,user.id,projectId,memberId,created,id)
       ]);
       if (!Number(inserted?.[0]?.meta?.changes||0)) return reply(jsonResponse,{error:"This project is already shared with that member."},409,origin);
       return reply(jsonResponse,{shared:true,share:{id,project_id:projectId,member_user_id:memberId,permission:"viewer",created_at:created}},201,origin);
