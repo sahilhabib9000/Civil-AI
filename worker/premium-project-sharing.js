@@ -12,6 +12,17 @@ async function hasActiveTeam(db, ownerId) {
 export async function handleTeamProjectSharing(request, env, user, {jsonResponse, origin}) {
   const url = new URL(request.url);
   const path = url.pathname;
+  const auditRoute = path.match(/^\/api\/premium\/projects\/([0-9a-f-]{36})\/shares\/audit$/i);
+  if (auditRoute) {
+    const projectId = auditRoute[1];
+    if (user.team_role === "member") return reply(jsonResponse,{error:"Only the Team owner can view project sharing history."},403,origin);
+    if (request.method !== "GET") return reply(jsonResponse,{error:"Method not allowed."},405,origin);
+    if (!await hasActiveTeam(env.DB,user.id)) return reply(jsonResponse,{error:"An active Engineering Team plan is required."},403,origin);
+    const project = await env.DB.prepare("SELECT id FROM premium_projects WHERE id=? AND user_id=?").bind(projectId,user.id).first();
+    if (!project) return reply(jsonResponse,{error:"Project not found."},404,origin);
+    const logs = await env.DB.prepare("SELECT id,action,member_user_id,created_at FROM team_project_share_audit_logs WHERE owner_user_id=? AND project_id=? ORDER BY created_at DESC LIMIT 100").bind(user.id,projectId).all();
+    return reply(jsonResponse,{events:logs.results||[]},200,origin);
+  }
   const ownerRoute = path.match(/^\/api\/premium\/projects\/([0-9a-f-]{36})\/shares(?:\/([0-9a-f-]{36}))?$/i);
   if (ownerRoute) {
     const projectId = ownerRoute[1];
@@ -19,8 +30,14 @@ export async function handleTeamProjectSharing(request, env, user, {jsonResponse
     if (user.team_role === "member") return reply(jsonResponse,{error:"Only the Team owner can manage project sharing."},403,origin);
     if (!await hasActiveTeam(env.DB,user.id)) return reply(jsonResponse,{error:"An active Engineering Team plan is required."},403,origin);
     if (shareId && request.method === "DELETE") {
-      const removed=await env.DB.prepare("DELETE FROM premium_project_shares WHERE id=? AND project_id=? AND owner_user_id=? RETURNING id").bind(shareId,projectId,user.id).first();
-      return removed ? reply(jsonResponse,{revoked:true},200,origin) : reply(jsonResponse,{error:"Project share not found."},404,origin);
+      const existing = await env.DB.prepare("SELECT member_user_id FROM premium_project_shares WHERE id=? AND project_id=? AND owner_user_id=?").bind(shareId,projectId,user.id).first();
+      if (!existing) return reply(jsonResponse,{error:"Project share not found."},404,origin);
+      const removed = await env.DB.batch([
+        env.DB.prepare("DELETE FROM premium_project_shares WHERE id=? AND project_id=? AND owner_user_id=?").bind(shareId,projectId,user.id),
+        env.DB.prepare("INSERT INTO team_project_share_audit_logs (id,owner_user_id,actor_user_id,project_id,member_user_id,action,created_at) SELECT ?,?,?,?,?, 'revoke', ? WHERE changes()>0").bind(crypto.randomUUID(),user.id,user.id,projectId,existing.member_user_id,now())
+      ]);
+      if (!Number(removed?.[0]?.meta?.changes||0)) return reply(jsonResponse,{error:"Project share not found."},404,origin);
+      return reply(jsonResponse,{revoked:true},200,origin);
     }
     if (shareId) return reply(jsonResponse,{error:"Method not allowed."},405,origin);
     const project = await env.DB.prepare("SELECT id FROM premium_projects WHERE id=? AND user_id=?").bind(projectId,user.id).first();
@@ -37,8 +54,11 @@ export async function handleTeamProjectSharing(request, env, user, {jsonResponse
       const member=await env.DB.prepare("SELECT member_user_id FROM team_members WHERE owner_user_id=? AND member_user_id=? AND status='active'").bind(user.id,memberId).first();
       if (!member) return reply(jsonResponse,{error:"The selected account is not an active Team member."},404,origin);
       const id=crypto.randomUUID(), created=now();
-      const inserted=await env.DB.prepare("INSERT OR IGNORE INTO premium_project_shares (id,project_id,owner_user_id,member_user_id,permission,created_at) VALUES (?,?,?,?,'viewer',?)").bind(id,projectId,user.id,memberId,created).run();
-      if (!Number(inserted?.meta?.changes||0)) return reply(jsonResponse,{error:"This project is already shared with that member."},409,origin);
+      const inserted=await env.DB.batch([
+        env.DB.prepare("INSERT OR IGNORE INTO premium_project_shares (id,project_id,owner_user_id,member_user_id,permission,created_at) VALUES (?,?,?,?,'viewer',?)").bind(id,projectId,user.id,memberId,created),
+        env.DB.prepare("INSERT INTO team_project_share_audit_logs (id,owner_user_id,actor_user_id,project_id,member_user_id,action,created_at) SELECT ?,?,?,?,?, 'share', ? WHERE EXISTS (SELECT 1 FROM premium_project_shares WHERE id=?)").bind(crypto.randomUUID(),user.id,user.id,projectId,memberId,created,id)
+      ]);
+      if (!Number(inserted?.[0]?.meta?.changes||0)) return reply(jsonResponse,{error:"This project is already shared with that member."},409,origin);
       return reply(jsonResponse,{shared:true,share:{id,project_id:projectId,member_user_id:memberId,permission:"viewer",created_at:created}},201,origin);
     }
     return reply(jsonResponse,{error:"Method not allowed."},405,origin);
