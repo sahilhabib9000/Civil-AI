@@ -34,7 +34,7 @@ export async function handleTeamProjectSharing(request, env, user, {jsonResponse
       if (!existing) return reply(jsonResponse,{error:"Project share not found."},404,origin);
       const removed = await env.DB.batch([
         env.DB.prepare("DELETE FROM premium_project_shares WHERE id=? AND project_id=? AND owner_user_id=?").bind(shareId,projectId,user.id),
-        env.DB.prepare("INSERT INTO team_project_share_audit_logs (id,owner_user_id,actor_user_id,project_id,member_user_id,action,created_at) undefined WHERE changes()>0").bind(crypto.randomUUID(),user.id,user.id,projectId,existing.member_user_id,now())
+        env.DB.prepare("INSERT INTO team_project_share_audit_logs (id,owner_user_id,actor_user_id,project_id,member_user_id,action,created_at) SELECT ?,?,?,?,?, 'revoke', ? WHERE changes()>0").bind(crypto.randomUUID(),user.id,user.id,projectId,existing.member_user_id,now())
       ]);
       if (!Number(removed?.[0]?.meta?.changes||0)) return reply(jsonResponse,{error:"Project share not found."},404,origin);
       return reply(jsonResponse,{revoked:true},200,origin);
