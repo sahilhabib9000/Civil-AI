@@ -106,8 +106,8 @@ export function calculateTakeoff(body) {
         return { error: "Each takeoff item needs a description, positive quantity and supported unit." };
       }
       normalizedItems.push({ description, quantity, unit });
-      const key = description.toLowerCase() + "|" + unit;
-      const current = totals.get(key) || { description, unit, quantity: 0 };
+      const key = pageNumber + "|" + description.toLowerCase() + "|" + unit;
+      const current = totals.get(key) || { page_number: pageNumber, description, unit, quantity: 0 };
       current.quantity += quantity;
       totals.set(key, current);
     }
@@ -118,7 +118,7 @@ export function calculateTakeoff(body) {
     pages: normalizedPages,
     totals: [...totals.values()].map(row => ({ ...row, quantity: Number(row.quantity.toFixed(4)) })),
     method: "aggregation_of_user_supplied_measurements",
-    limitation: "This endpoint totals measurements supplied by the user. It does not open, OCR, interpret or scale drawing/PDF files."
+    limitation: "This endpoint totals user-verified measurements by page, description and unit. It does not open, OCR, interpret or scale drawing/PDF files."
   };
 }
 

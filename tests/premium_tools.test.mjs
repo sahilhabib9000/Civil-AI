@@ -11,7 +11,9 @@ test("takeoff aggregates supplied measurements and discloses that it does not pa
     ]
   });
   assert.equal(result.page_count, 2);
-  assert.equal(result.totals[0].quantity, 20);
+  assert.equal(result.totals.length, 2);
+  assert.deepEqual(result.totals.map(row => [row.page_number, row.quantity]), [[1, 12], [2, 8]]);
+  assert.match(result.limitation, /by page, description and unit/);
   assert.match(result.limitation, /does not open, OCR/);
 });
 
