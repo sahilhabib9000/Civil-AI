@@ -339,8 +339,8 @@ document.getElementById("calculateTakeoff").addEventListener("click",async()=>{
  const pages=[...grouped.entries()].sort((a,b)=>a[0]-b[0]).map(([page_number,items])=>({page_number,items}));
  if(pages.length>30){showError(new Error("The current plan supports up to 30 pages per calculation."));return}
  submit.disabled=true;out.hidden=true;
- try{const result=await api("/api/premium/takeoff/calculate","POST",{page_count:pages.length,pages,request_key:key()});out.textContent="Pages processed: "+result.page_count+"\\n\\nCombined quantities:\\n"+result.totals.map(x=>x.description+": "+x.quantity+" "+x.unit).join("\\n")+"\\n\\nMethod: "+result.method+"\\nLimitation: "+result.limitation+"\\n\\nQuota: "+JSON.stringify(result.quota);out.hidden=false;
-   latestTakeoffCsv=[["Description","Quantity","Unit"],...result.totals.map(x=>[x.description,x.quantity,x.unit]),[],["Pages processed",result.page_count],["Method",result.method],["Limitation",result.limitation]];
+ try{const result=await api("/api/premium/takeoff/calculate","POST",{page_count:pages.length,pages,request_key:key()});out.textContent="Pages processed: "+result.page_count+"\\n\\nPage-wise quantities:\\n"+result.totals.map(x=>"Page "+x.page_number+" · "+x.description+": "+x.quantity+" "+x.unit).join("\\n")+"\\n\\nMethod: "+result.method+"\\nLimitation: "+result.limitation+"\\n\\nQuota: "+JSON.stringify(result.quota);out.hidden=false;
+   latestTakeoffCsv=[["Page Number","Description","Quantity","Unit"],...result.totals.map(x=>[x.page_number,x.description,x.quantity,x.unit]),[],["Pages processed",result.page_count],["Method",result.method],["Limitation",result.limitation]];
    document.getElementById("exportTakeoffCsv").hidden=false}
  catch(err){out.textContent="Takeoff calculation failed: "+(err.message||String(err));out.hidden=false}
  finally{submit.disabled=false}
