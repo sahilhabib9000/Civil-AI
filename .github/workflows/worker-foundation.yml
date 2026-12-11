@@ -10,6 +10,7 @@ on:
       - "tests/premium_project_crud.test.mjs"
       - "tests/premium_project_tasks.test.mjs"
       - "tests/premium_team.test.mjs"
+      - "tests/premium_route_auth_matrix.test.mjs"
       - "tests/worker_foundation.test.mjs"
       - "tests/ai_assistant_api.test.mjs"
       - "tests/auth_foundation.test.mjs"
@@ -24,9 +25,13 @@ on:
       - "worker/**"
       - "tests/premium_business.test.mjs"
       - "tests/premium_project_crud.test.mjs"
+      - "tests/premium_project_tasks.test.mjs"
+      - "tests/premium_team.test.mjs"
+      - "tests/premium_route_auth_matrix.test.mjs"
       - "tests/worker_foundation.test.mjs"
       - "tests/ai_assistant_api.test.mjs"
       - "tests/premium_plans.test.mjs"
+      - "tests/premium_quota_enforcement.test.mjs"
       - "migrations/**"
       - "wrangler.toml"
       - ".github/workflows/worker-foundation.yml"
@@ -53,6 +58,8 @@ jobs:
         run: node --test tests/premium_plans.test.mjs
       - name: Test Premium quota exhaustion and plan enforcement
         run: node --test tests/premium_quota_enforcement.test.mjs
+      - name: Test Premium route authentication and origin matrix
+        run: node --test tests/premium_route_auth_matrix.test.mjs
       - name: Test Premium engineering tool calculations
         run: node --test tests/premium_tools.test.mjs
       - name: Test Premium report and cost workflows
