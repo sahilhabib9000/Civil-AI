@@ -14,6 +14,7 @@ on:
       - "tests/ai_assistant_api.test.mjs"
       - "tests/auth_foundation.test.mjs"
       - "tests/premium_plans.test.mjs"
+      - "tests/premium_quota_enforcement.test.mjs"
       - "migrations/**"
       - "wrangler.toml"
       - ".github/workflows/worker-foundation.yml"
@@ -50,6 +51,8 @@ jobs:
         run: node --test tests/ai_assistant_api.test.mjs
       - name: Test Premium plans and monthly usage rules
         run: node --test tests/premium_plans.test.mjs
+      - name: Test Premium quota exhaustion and plan enforcement
+        run: node --test tests/premium_quota_enforcement.test.mjs
       - name: Test Premium engineering tool calculations
         run: node --test tests/premium_tools.test.mjs
       - name: Test Premium report and cost workflows
