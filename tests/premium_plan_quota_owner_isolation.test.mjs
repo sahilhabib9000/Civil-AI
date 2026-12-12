@@ -27,7 +27,7 @@ function entitlementDb({ directPlan = null, teamActive = true, memberActive = tr
   return {
     usage,
     calls,
-    async prepare(sql) {
+    prepare(sql) {
       const query = {
         sql, values: [],
         bind(...values) { this.values = values; return this; },
