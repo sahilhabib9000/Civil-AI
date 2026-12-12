@@ -1,7 +1,6 @@
 /**
  * Deterministic Critical Path Method (CPM) for project task schedules.
- * Durations are working-day units supplied by the user; this module does not
- * infer calendars, holidays, resource constraints or actual site productivity.
+ * Durations are calendar-day units supplied by the user; weekends and holidays are counted as calendar days.
  */
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
