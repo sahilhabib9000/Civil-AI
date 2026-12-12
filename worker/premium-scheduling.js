@@ -91,7 +91,7 @@ export function calculateCriticalPath(input) {
     critical_path_task_ids: scheduled.filter(x => x.critical).map(x => x.id),
     tasks: scheduled,
     assumptions: [
-      "Durations are user-supplied working-day values; no holiday or non-working-day calendar is applied.",
+      "Durations are user-supplied calendar-day values; weekends and holidays are not excluded.",
       "Dependencies are finish-to-start with zero lag.",
       "Resource leveling, weather, procurement constraints and actual progress are not modeled."
     ]
