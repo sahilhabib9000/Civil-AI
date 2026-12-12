@@ -16,6 +16,7 @@ on:
       - "tests/auth_foundation.test.mjs"
       - "tests/premium_plans.test.mjs"
       - "tests/premium_quota_enforcement.test.mjs"
+      - "tests/premium_plan_quota_owner_isolation.test.mjs"
       - "migrations/**"
       - "wrangler.toml"
       - ".github/workflows/worker-foundation.yml"
@@ -58,6 +59,8 @@ jobs:
         run: node --test tests/premium_plans.test.mjs
       - name: Test Premium quota exhaustion and plan enforcement
         run: node --test tests/premium_quota_enforcement.test.mjs
+      - name: Test Premium plan access and Team quota-owner isolation
+        run: node --test tests/premium_plan_quota_owner_isolation.test.mjs
       - name: Test Premium route authentication and origin matrix
         run: node --test tests/premium_route_auth_matrix.test.mjs
       - name: Test Premium engineering tool calculations
