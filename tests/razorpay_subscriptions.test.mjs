@@ -239,3 +239,78 @@ test("newer successful renewal after a failed renewal can grant its paid period"
   assert.equal(db.entitlements.size, 1);
   assert.equal(db.entitlements.has("pay_recovered"), true);
 });
+
+
+// Entitlement access is time-bounded independently of the provider subscription
+// status. This mirrors the production query used by Premium usage authorization.
+import { readPremiumUsage } from "../worker/premium.js";
+
+function entitlementDb(rows) {
+  return {
+    prepare(sql) {
+      let values = [];
+      return {
+        bind(...args) { values = args; return this; },
+        async first() {
+          if (!sql.includes("FROM premium_entitlements")) throw new Error("Unexpected first query: " + sql);
+          const [userId, nowStart, nowEnd] = values;
+          return rows
+            .filter(row => row.user_id === userId && row.status === "active" &&
+              row.starts_at <= nowStart && (row.expires_at === null || row.expires_at > nowEnd))
+            .sort((a, b) => b.starts_at - a.starts_at)[0] || null;
+        },
+        async all() {
+          if (!sql.includes("FROM premium_usage")) throw new Error("Unexpected all query: " + sql);
+          return { results: [] };
+        }
+      };
+    }
+  };
+}
+
+test("expired subscription entitlement grants no Premium usage or quota", async () => {
+  const now = 1800001000;
+  const result = await readPremiumUsage(entitlementDb([{
+    user_id: "user-1", status: "active", plan_id: "individual",
+    starts_at: now - 30 * 86400, expires_at: now
+  }]), "user-1", now);
+  assert.deepEqual(result, { error: "plan_not_configured" });
+});
+
+test("future-dated entitlement cannot grant Premium access before its paid period starts", async () => {
+  const now = 1800001000;
+  const result = await readPremiumUsage(entitlementDb([{
+    user_id: "user-1", status: "active", plan_id: "professional",
+    starts_at: now + 60, expires_at: now + 30 * 86400
+  }]), "user-1", now);
+  assert.deepEqual(result, { error: "plan_not_configured" });
+});
+
+test("downgrade to a lower active plan uses only the downgraded plan quotas", async () => {
+  const now = 1800001000;
+  const result = await readPremiumUsage(entitlementDb([
+    { user_id: "user-1", status: "active", plan_id: "team",
+      starts_at: now - 60 * 86400, expires_at: now },
+    { user_id: "user-1", status: "active", plan_id: "individual",
+      starts_at: now - 10, expires_at: now + 30 * 86400 }
+  ]), "user-1", now);
+  assert.equal(result.plan.id, "individual");
+  assert.equal(result.usage.boq_generations.limit, 1);
+  assert.equal(result.usage.takeoff_pages.limit, 10);
+  assert.equal(result.usage.structural_runs.limit, 1);
+});
+
+test("failed renewal does not extend the previous paid entitlement", async () => {
+  const now = 1800001000;
+  const db = new SubscriptionDb();
+  await handleSubscriptionWebhookEvent(db, event("subscription.halted", {
+    id: "evt_renewal_failure_no_extension", created_at: now,
+    subscription: { status: "halted", current_end: now }
+  }));
+  const result = await readPremiumUsage(entitlementDb([{
+    user_id: "user-1", status: "active", plan_id: "individual",
+    starts_at: now - 30 * 86400, expires_at: now
+  }]), "user-1", now);
+  assert.deepEqual(result, { error: "plan_not_configured" });
+  assert.equal(db.entitlements.size, 0);
+});
