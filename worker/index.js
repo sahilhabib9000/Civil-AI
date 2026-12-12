@@ -11,6 +11,7 @@ import { handlePremiumBusinessRequest } from "./premium-business.js";
 import { handlePremiumTaskRequest } from "./premium-tasks.js";
 import { handlePremiumTeamRequest, handleTeamInvitationAccept } from "./premium-team.js";
 import { handleTeamProjectSharing } from "./premium-project-sharing.js";
+import { buildInternalAccountExclusion } from "./internal-accounts.js";
 
 const ALLOWED_ORIGIN = "https://civil-ai.pages.dev";
 const PREVIEW_HOST_SUFFIX = ".civil-ai.pages.dev";
@@ -306,18 +307,24 @@ export default {
         return jsonResponse({ error: "Admin access denied." }, 403, origin);
       }
       try {
+        // Configured admin accounts are internal CIVIL AI owner/development accounts,
+        // not real customers. Keep their Premium access and quota unchanged.
+        const internalUsers = buildInternalAccountExclusion("email", allowedAdmins);
+        const internalPremiumUsers = buildInternalAccountExclusion("u.email", allowedAdmins);
+        const now = Math.floor(Date.now() / 1000);
         const [totals, verified, premium, recent] = await Promise.all([
-          env.DB.prepare("SELECT COUNT(*) AS total FROM users WHERE status = 'active'").first(),
-          env.DB.prepare("SELECT COUNT(*) AS total FROM users WHERE status = 'active' AND email_verified = 1").first(),
-          env.DB.prepare("SELECT COUNT(DISTINCT user_id) AS total FROM premium_entitlements WHERE status = 'active' AND starts_at <= ? AND (expires_at IS NULL OR expires_at > ?)").bind(Math.floor(Date.now() / 1000), Math.floor(Date.now() / 1000)).first(),
-          env.DB.prepare("SELECT id, email, email_verified, status, created_at FROM users ORDER BY created_at DESC LIMIT 50").all()
+          env.DB.prepare(`SELECT COUNT(*) AS total FROM users WHERE status = 'active' AND ${internalUsers.sql}`).bind(...internalUsers.bindings).first(),
+          env.DB.prepare(`SELECT COUNT(*) AS total FROM users WHERE status = 'active' AND email_verified = 1 AND ${internalUsers.sql}`).bind(...internalUsers.bindings).first(),
+          env.DB.prepare(`SELECT COUNT(DISTINCT p.user_id) AS total FROM premium_entitlements p INNER JOIN users u ON u.id = p.user_id WHERE p.status = 'active' AND p.starts_at <= ? AND (p.expires_at IS NULL OR p.expires_at > ?) AND ${internalPremiumUsers.sql}`).bind(now, now, ...internalPremiumUsers.bindings).first(),
+          env.DB.prepare(`SELECT id, email, email_verified, status, created_at FROM users WHERE ${internalUsers.sql} ORDER BY created_at DESC LIMIT 50`).bind(...internalUsers.bindings).all()
         ]);
         return jsonResponse({
           admin: { email: admin.email },
           stats: {
             total_customers: Number(totals?.total || 0),
             verified_customers: Number(verified?.total || 0),
-            active_premium_customers: Number(premium?.total || 0)
+            active_premium_customers: Number(premium?.total || 0),
+            internal_accounts_excluded: allowedAdmins.length
           },
           customers: (recent?.results || []).map(user => ({
             id: user.id,
@@ -349,9 +356,10 @@ export default {
       const search = (url.searchParams.get("search") || "").trim().slice(0, 120);
       const now = Math.floor(Date.now() / 1000);
       try {
+        const internalUsers = buildInternalAccountExclusion("u.email", allowedAdmins);
         const result = await env.DB.prepare(
-          "SELECT u.id, u.email, u.email_verified, u.status, u.created_at, (SELECT p.plan_id FROM premium_entitlements p WHERE p.user_id = u.id AND p.status = 'active' AND p.starts_at <= ? AND (p.expires_at IS NULL OR p.expires_at > ?) ORDER BY p.starts_at DESC LIMIT 1) AS plan_id, CASE WHEN EXISTS (SELECT 1 FROM premium_entitlements p WHERE p.user_id = u.id AND p.status = 'active' AND p.starts_at <= ? AND (p.expires_at IS NULL OR p.expires_at > ?)) THEN 1 ELSE 0 END AS premium_active, (SELECT COALESCE(SUM(pu.used_count), 0) FROM premium_usage pu WHERE pu.user_id = u.id AND pu.period_key = ?) AS monthly_metered_usage FROM users u WHERE (? = '' OR instr(lower(u.email), lower(?)) > 0) ORDER BY u.created_at DESC LIMIT 100"
-        ).bind(now, now, now, now, new Date(now * 1000).toISOString().slice(0, 7), search, search).all();
+          `SELECT u.id, u.email, u.email_verified, u.status, u.created_at, (SELECT p.plan_id FROM premium_entitlements p WHERE p.user_id = u.id AND p.status = 'active' AND p.starts_at <= ? AND (p.expires_at IS NULL OR p.expires_at > ?) ORDER BY p.starts_at DESC LIMIT 1) AS plan_id, CASE WHEN EXISTS (SELECT 1 FROM premium_entitlements p WHERE p.user_id = u.id AND p.status = 'active' AND p.starts_at <= ? AND (p.expires_at IS NULL OR p.expires_at > ?)) THEN 1 ELSE 0 END AS premium_active, (SELECT COALESCE(SUM(pu.used_count), 0) FROM premium_usage pu WHERE pu.user_id = u.id AND pu.period_key = ?) AS monthly_metered_usage FROM users u WHERE (? = '' OR instr(lower(u.email), lower(?)) > 0) AND ${internalUsers.sql} ORDER BY u.created_at DESC LIMIT 100`
+        ).bind(now, now, now, now, new Date(now * 1000).toISOString().slice(0, 7), search, search, ...internalUsers.bindings).all();
         return jsonResponse({
           customers: (result?.results || []).map(user => ({
             id: user.id,
