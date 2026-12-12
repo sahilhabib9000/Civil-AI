@@ -55,7 +55,15 @@ test("Premium project tasks create, list, update and delete",async()=>{
  const deleted=await call(env,"DELETE","/api/premium/tasks/"+task.id);assert.equal(deleted.status,200);
  const final=await call(env,"GET",path);assert.equal((await final.json()).tasks.length,0);
 });
-test("Premium task edits return the saved duration and dependencies",async()=>{\n const env=mockEnv(), project="00000000-0000-4000-8000-000000000001", path="/api/premium/projects/"+project+"/tasks";\n const first=await call(env,"POST",path,"user-a",{title:"Excavation",duration_days:3});const firstId=(await first.json()).task.id;\n const second=await call(env,"POST",path,"user-a",{title:"Foundation",duration_days:4});const secondId=(await second.json()).task.id;\n const response=await call(env,"PATCH","/api/premium/tasks/"+secondId,"user-a",{duration_days:6,dependencies:[firstId]});\n assert.equal(response.status,200);const saved=(await response.json()).task;assert.equal(saved.duration_days,6);assert.deepEqual(saved.dependencies,[firstId]);\n});\n\ntest("Premium project tasks persist dependencies and expose critical path schedule",async()=>{
+test("Premium task edits return the saved duration and dependencies",async()=>{
+ const env=mockEnv(), project="00000000-0000-4000-8000-000000000001", path="/api/premium/projects/"+project+"/tasks";
+ const first=await call(env,"POST",path,"user-a",{title:"Excavation",duration_days:3});const firstId=(await first.json()).task.id;
+ const second=await call(env,"POST",path,"user-a",{title:"Foundation",duration_days:4});const secondId=(await second.json()).task.id;
+ const response=await call(env,"PATCH","/api/premium/tasks/"+secondId,"user-a",{duration_days:6,dependencies:[firstId]});
+ assert.equal(response.status,200);const saved=(await response.json()).task;assert.equal(saved.duration_days,6);assert.deepEqual(saved.dependencies,[firstId]);
+});
+
+test("Premium project tasks persist dependencies and expose critical path schedule",async()=>{
  const env=mockEnv(), project="00000000-0000-4000-8000-000000000001";
  const path="/api/premium/projects/"+project+"/tasks";
  const a=await call(env,"POST",path,"user-a",{title:"Excavation",duration_days:3});
