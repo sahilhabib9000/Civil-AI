@@ -136,7 +136,7 @@ export async function handlePremiumTaskRequest(request, env, user, helpers) {
   const dd = Object.hasOwn(body,"due_date") ? (body.due_date || null) : dates?.due_date;
   if (sd && dd && sd > dd) return reply(jsonResponse, { error: "Start date cannot be after due date." }, 400, origin);
   const row = await env.DB.prepare(
-    "UPDATE premium_project_tasks SET " + fields.join(",") + " WHERE id=? AND user_id=? RETURNING id,project_id,title,description,start_date,due_date,status,created_at,updated_at"
+    "UPDATE premium_project_tasks SET " + fields.join(",") + " WHERE id=? AND user_id=? RETURNING id,project_id,title,description,start_date,due_date,status,duration_days,dependencies_json,created_at,updated_at"
   ).bind(...values).first();
   return row ? reply(jsonResponse, { task: cleanTask(row) }, 200, origin)
     : reply(jsonResponse, { error: "Task not found." }, 404, origin);
