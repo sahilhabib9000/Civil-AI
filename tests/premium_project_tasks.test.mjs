@@ -26,7 +26,7 @@ function mockEnv() {
           const next={...t};let i=0;
           const set=sql.slice("UPDATE premium_project_tasks SET ".length,sql.indexOf(" WHERE"));
           for(const field of set.split(",")){const key=field.trim().split("=")[0];const value=args[i++];if(key==="updated_at")next.updated_at=value;else next[key]=value;}
-          tasks.set(id,next);return {...next};
+          tasks.set(id,next);const projection=sql.split(" RETURNING ")[1]?.split(",")||Object.keys(next);return Object.fromEntries(projection.map(key=>[key,next[key]]));
         }
         return null;
       },
@@ -51,11 +51,11 @@ test("Premium project tasks create, list, update and delete",async()=>{
  assert.equal(task.status,"pending"); assert.equal(task.start_date,"2026-12-10");
  const listed=await call(env,"GET",path);assert.equal((await listed.json()).tasks.length,1);
  const updated=await call(env,"PATCH","/api/premium/tasks/"+task.id,"user-a",{status:"in_progress",title:"Pour footing"});
- assert.equal(updated.status,200);assert.equal((await updated.json()).task.status,"in_progress");
+ assert.equal(updated.status,200);const updatedTask=(await updated.json()).task;assert.equal(updatedTask.status,"in_progress");assert.equal(updatedTask.duration_days,1);assert.deepEqual(updatedTask.dependencies,[]);
  const deleted=await call(env,"DELETE","/api/premium/tasks/"+task.id);assert.equal(deleted.status,200);
  const final=await call(env,"GET",path);assert.equal((await final.json()).tasks.length,0);
 });
-test("Premium project tasks persist dependencies and expose critical path schedule",async()=>{
+test("Premium task edits return the saved duration and dependencies",async()=>{\n const env=mockEnv(), project="00000000-0000-4000-8000-000000000001", path="/api/premium/projects/"+project+"/tasks";\n const first=await call(env,"POST",path,"user-a",{title:"Excavation",duration_days:3});const firstId=(await first.json()).task.id;\n const second=await call(env,"POST",path,"user-a",{title:"Foundation",duration_days:4});const secondId=(await second.json()).task.id;\n const response=await call(env,"PATCH","/api/premium/tasks/"+secondId,"user-a",{duration_days:6,dependencies:[firstId]});\n assert.equal(response.status,200);const saved=(await response.json()).task;assert.equal(saved.duration_days,6);assert.deepEqual(saved.dependencies,[firstId]);\n});\n\ntest("Premium project tasks persist dependencies and expose critical path schedule",async()=>{
  const env=mockEnv(), project="00000000-0000-4000-8000-000000000001";
  const path="/api/premium/projects/"+project+"/tasks";
  const a=await call(env,"POST",path,"user-a",{title:"Excavation",duration_days:3});
