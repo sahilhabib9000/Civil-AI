@@ -17,6 +17,8 @@ on:
       - "tests/premium_plans.test.mjs"
       - "tests/premium_quota_enforcement.test.mjs"
       - "tests/premium_plan_quota_owner_isolation.test.mjs"
+      - "tests/payments.test.mjs"
+      - "tests/razorpay_subscriptions.test.mjs"
       - "migrations/**"
       - "wrangler.toml"
       - ".github/workflows/worker-foundation.yml"
@@ -33,6 +35,9 @@ on:
       - "tests/ai_assistant_api.test.mjs"
       - "tests/premium_plans.test.mjs"
       - "tests/premium_quota_enforcement.test.mjs"
+      - "tests/premium_plan_quota_owner_isolation.test.mjs"
+      - "tests/payments.test.mjs"
+      - "tests/razorpay_subscriptions.test.mjs"
       - "migrations/**"
       - "wrangler.toml"
       - ".github/workflows/worker-foundation.yml"
@@ -73,6 +78,10 @@ jobs:
         run: node --test tests/premium_project_tasks.test.mjs
       - name: Test Premium team invitations and membership
         run: node --test tests/premium_team.test.mjs
+      - name: Test Razorpay payment webhook security and idempotency (mocked)
+        run: node --test tests/payments.test.mjs
+      - name: Test Razorpay subscription entitlement lifecycle (mocked)
+        run: node --test tests/razorpay_subscriptions.test.mjs
       - name: Verify Wrangler configuration
         run: |
           test -f worker/index.js
