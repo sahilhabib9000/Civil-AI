@@ -106,6 +106,37 @@
 @media(max-width:850px){.hero{height:100svh;min-height:760px}.build-caption{top:14%;left:24px}.hero-copy{left:24px;bottom:17%;width:88%}.build-controls{left:24px;right:24px;bottom:22px}}
 @media(max-width:560px){.hero{min-height:780px}.build-caption{top:12%;right:20px}.build-caption strong{font-size:24px}.hero-copy{bottom:16%;padding:0}.hero h1{font-size:54px}.build-controls{font-size:7px;gap:8px}.build-controls input{min-width:0}}
 </style>
+
+<style id="landing-header-contrast">
+/* Warm architectural palette with clear navigation contrast over the 3D hero */
+.site-header{
+  background:rgba(246,243,235,.97);
+  color:#243238;
+  border-bottom:1px solid rgba(36,50,56,.16);
+  box-shadow:0 5px 24px rgba(20,30,30,.10);
+  -webkit-backdrop-filter:blur(14px);
+  backdrop-filter:blur(14px);
+}
+.site-header .logo{color:#243238}
+.site-header .logo span{color:#b86f49}
+.site-nav a{color:#35464a;font-weight:700}
+.site-nav a:hover,.site-nav a:focus-visible{color:#a75e3c}
+.site-nav .nav-cta{
+  color:#fff;
+  background:#29434a;
+  border:1px solid #29434a;
+}
+.site-nav .nav-cta:hover,.site-nav .nav-cta:focus-visible{
+  color:#fff;background:#a75e3c;border-color:#a75e3c;
+}
+.site-nav a:focus-visible{outline:2px solid #a75e3c;outline-offset:4px}
+@media(max-width:560px){
+  .site-header{background:rgba(246,243,235,.98)}
+  .site-nav a{color:#35464a}
+  .site-nav .nav-cta{color:#fff}
+}
+</style>
+
 </head>
 <body>
 <header class="site-header"><a class="logo" href="#">CIVIL<span>.</span>AI</a><nav class="site-nav" aria-label="Main navigation"><a href="#tools">Platform</a><a href="#tools">Free Tools</a><a href="#plans">Plans</a><a href="#about">About</a><a href="account.html">Account</a><a class="nav-cta" href="premium-workspace.html">Enter Workspace ↗</a></nav></header>
