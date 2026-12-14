@@ -157,7 +157,7 @@ test("Premium output completion and denial updates are scoped to the owning user
       return { bind(...args) { bindings = args; return this; }, run: async () => ({ meta: { changes: 0 } }) };
     }};
     await update(db, "output-owned-by-a", "user-b", { safe: true });
-    assert.match(statement, /WHERE id = \\? AND user_id = \\?/);
+    assert.ok(statement.includes("WHERE id = ? AND user_id = ?"));
     assert.deepEqual(bindings, [JSON.stringify({ safe: true }), "output-owned-by-a", "user-b"]);
     assert.match(statement, new RegExp("status = '" + status + "'"));
   }
