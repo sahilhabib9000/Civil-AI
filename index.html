@@ -1244,7 +1244,7 @@ document.addEventListener("input", function(event) {
  const sun=new T.DirectionalLight(0xffe0b8,3.1);sun.position.set(-12,22,13);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;scene.add(sun);
  const mat=(color,rough=.78,metal=0)=>new T.MeshStandardMaterial({color,roughness:rough,metalness:metal});
  const translucent=(color,opacity,rough=.78,metal=0)=>new T.MeshPhysicalMaterial({color,roughness:rough,metalness:metal,transparent:true,opacity,depthWrite:false,side:T.DoubleSide});
-  const concrete=translucent(0xb8b8ae,.22),concreteSide=translucent(0x777d7a,.26),column=translucent(0xc8c8bd,.28),wall=translucent(0xd8d2c5,.09,.88),wood=translucent(0x76533b,.30),roof=translucent(0x303b40,.12,.48),glass=translucent(0x7fa7ad,.15,.13,.12);
+  const concrete=translucent(0xb8b8ae,.34),concreteSide=translucent(0x777d7a,.38),column=translucent(0xc8c8bd,.42),wall=translucent(0xd8d2c5,.13,.88),wood=translucent(0x76533b,.48),roof=translucent(0x303b40,.18,.48),glass=translucent(0x7fa7ad,.22,.13,.12);
  const group=new T.Group();scene.add(group);
  function box(parent,w,h,d,x,y,z,material,cast=true){const m=new T.Mesh(new T.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m}
  const parts={foundation:new T.Group(),frame:new T.Group(),walls:new T.Group(),glazing:new T.Group(),roof:new T.Group()};
