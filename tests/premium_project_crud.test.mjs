@@ -162,3 +162,26 @@ test("Project Management rejects invalid edit fields", async () => {
   const invalidStatus = await invoke(env, "PATCH", "/api/premium/projects/" + id, "user-a", { status: "deleted" });
   assert.equal(invalidStatus.status, 400);
 });
+
+
+test("Project Management enforces the exact active-project cap for every subscription plan", async () => {
+  const cases = [
+    ["individual", 1],
+    ["professional", 3],
+    ["team", 10]
+  ];
+  for (const [plan, limit] of cases) {
+    const env = mockDb({ plan, limit });
+    for (let index = 0; index < limit; index++) {
+      const allowed = await invoke(env, "POST", "/api/premium/projects", "owner-" + plan, {
+        name: plan + " project " + (index + 1)
+      });
+      assert.equal(allowed.status, 201, plan + " should allow project " + (index + 1));
+    }
+    const blocked = await invoke(env, "POST", "/api/premium/projects", "owner-" + plan, {
+      name: plan + " over-limit project"
+    });
+    assert.equal(blocked.status, 429, plan + " must block project beyond its cap");
+    assert.equal((await blocked.json()).limit, limit);
+  }
+});
