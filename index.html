@@ -94,7 +94,8 @@
 .hero{height:100svh;min-height:760px;max-height:1100px;display:block;overflow:hidden;background:#a9b2ac}
 .hero:before{z-index:1;background:linear-gradient(90deg,rgba(7,15,18,.78),rgba(7,15,18,.22) 58%,rgba(7,15,18,.02)),linear-gradient(0deg,rgba(7,13,16,.78),transparent 52%)}
 .build-visual{position:absolute;z-index:2;inset:0;overflow:hidden;background:linear-gradient(180deg,#b9c4c0 0%,#d4c9b4 53%,#7d8878 100%)}
-#construction3d{position:absolute;inset:0;width:100%;height:100%;display:block}
+#construction3d{position:absolute;z-index:1;inset:0;width:100%;height:100%;display:block}
+.construction-photo-backdrop{position:absolute;z-index:0;inset:0;background-image:linear-gradient(90deg,rgba(7,15,18,.42),rgba(7,15,18,.08) 68%),linear-gradient(0deg,rgba(7,13,16,.36),transparent 55%),url('https://images.pexels.com/photos/5511085/pexels-photo-5511085.jpeg?auto=compress&dpr=1&h=750&w=1260');background-size:cover;background-position:center 55%;background-repeat:no-repeat}
 .build-grain{z-index:1;background:linear-gradient(90deg,rgba(6,15,20,.38),transparent 72%),linear-gradient(0deg,rgba(6,12,15,.5),transparent 42%)}
 .build-caption{z-index:3;left:clamp(24px,7vw,100px);top:19%;right:auto;bottom:auto;max-width:530px;gap:12px}
 .build-caption strong{font:400 clamp(27px,3.5vw,48px)/1.08 Georgia,serif}
@@ -143,6 +144,7 @@
 <main>
 <section class="hero">
 <div class="build-visual" aria-label="A single architectural 3D model being constructed from bare land to a finished residence">
+  <div class="construction-photo-backdrop" role="img" aria-label="Residential building construction site photograph"></div>
   <canvas id="construction3d" aria-label="3D construction sequence: bare plot, foundation, reinforced concrete frame, walls, glazing and completed residence"></canvas>
   <div class="build-grain"></div>
   <div class="build-caption"><span>ONE PROJECT · ONE CONTINUOUS 3D MODEL</span><strong id="buildStageName">A clear plot. A new project begins.</strong><small id="buildStageMeta">00% · BARE LAND</small></div>
@@ -1235,7 +1237,7 @@ document.addEventListener("input", function(event) {
  const canvas=document.getElementById('construction3d'),slider=document.getElementById('buildScrubber');
  const title=document.getElementById('buildStageName'),meta=document.getElementById('buildStageMeta');
  if(!canvas||!window.THREE)return;
- const T=window.THREE,scene=new T.Scene();scene.background=new T.Color(0xb9c4c0);scene.fog=new T.Fog(0xb9c4c0,28,75);
+ const T=window.THREE,scene=new T.Scene();scene.background=null;scene.fog=null;
  // Real residential construction-site photography as the 3D scene backdrop.
  // Pexels photo by Mike van Schoonderwalt (free Pexels license).
  const siteBackdrop=new T.TextureLoader();
@@ -1244,12 +1246,11 @@ document.addEventListener("input", function(event) {
    scene.background=texture;
  },undefined,()=>{ /* Keep the neutral sky fallback if the photo is unavailable. */ });
  const camera=new T.PerspectiveCamera(34,1,.1,120);camera.position.set(19,13,23);camera.lookAt(0,3,0);
- const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+ const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
  scene.add(new T.HemisphereLight(0xe8f0ed,0x59634f,2.1));
  const sun=new T.DirectionalLight(0xffe0b8,3.1);sun.position.set(-12,22,13);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;scene.add(sun);
  const mat=(color,rough=.78,metal=0)=>new T.MeshStandardMaterial({color,roughness:rough,metalness:metal});
- const earth=mat(0x887b65),grass=mat(0x63745b),concrete=mat(0xb8b8ae),concreteSide=mat(0x777d7a),column=mat(0xc8c8bd),wall=mat(0xd8d2c5),wood=mat(0x76533b),roof=mat(0x303b40,.48),glass=new T.MeshPhysicalMaterial({color:0x7fa7ad,roughness:.13,metalness:.25,transparent:true,opacity:.78});
- const ground=new T.Mesh(new T.PlaneGeometry(80,80),earth);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+ const earth=mat(0x887b65),grass=mat(0x63745b),concrete=mat(0xb8b8ae),concreteSide=mat(0x777d7a),column=mat(0xc8c8bd),wall=new T.MeshPhysicalMaterial({color:0xd8d2c5,roughness:.88,transparent:true,opacity:.20,depthWrite:false,side:T.DoubleSide}),wood=mat(0x76533b),roof=new T.MeshPhysicalMaterial({color:0x303b40,roughness:.48,transparent:true,opacity:.28,depthWrite:false,side:T.DoubleSide}),glass=new T.MeshPhysicalMaterial({color:0x7fa7ad,roughness:.13,metalness:.12,transparent:true,opacity:.24,depthWrite:false,side:T.DoubleSide});
  const plot=new T.Mesh(new T.BoxGeometry(19,.12,14),grass);plot.position.set(0,-.02,0);plot.receiveShadow=true;scene.add(plot);
  const grid=new T.GridHelper(80,80,0x9ba49a,0x9ba49a);grid.position.y=-.105;grid.material.transparent=true;grid.material.opacity=.16;scene.add(grid);
  const group=new T.Group();scene.add(group);
