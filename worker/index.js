@@ -396,9 +396,10 @@ export default {
         const userId = (url.searchParams.get("id") || "").trim();
         if (!userId || userId.length > 80) return jsonResponse({ error: "A valid customer ID is required." }, 400, origin);
         try {
+          const internalCustomer = buildInternalAccountExclusion("email", allowedAdmins);
           const customer = await env.DB.prepare(
-            "SELECT id, email, email_verified, status, created_at FROM users WHERE id = ? LIMIT 1"
-          ).bind(userId).first();
+            `SELECT id, email, email_verified, status, created_at FROM users WHERE id = ? AND ${internalCustomer.sql} LIMIT 1`
+          ).bind(userId, ...internalCustomer.bindings).first();
           if (!customer) return jsonResponse({ error: "Customer not found." }, 404, origin);
           const now = Math.floor(Date.now() / 1000);
           const entitlements = await env.DB.prepare(
