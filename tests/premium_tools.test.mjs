@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculateTakeoff, calculatePreliminaryMix, analyzeSimplySupportedBeam, claimOutput } from "../worker/premium-tools.js";
+import { calculateTakeoff, calculatePreliminaryMix, analyzeSimplySupportedBeam, claimOutput, finishOutput, denyOutput } from "../worker/premium-tools.js";
 
 test("takeoff aggregates supplied measurements and discloses that it does not parse PDFs", () => {
   const result = calculateTakeoff({
@@ -145,4 +145,20 @@ test("Premium idempotency rejects a request key previously claimed by another fe
   const body = await result.response.json();
   assert.match(body.error, /different Premium operation or plan/);
   assert.equal("private_report" in body, false);
+});
+
+
+test("Premium output completion and denial updates are scoped to the owning user", async () => {
+  for (const [update, status] of [[finishOutput, "completed"], [denyOutput, "denied"]]) {
+    let statement = "";
+    let bindings = [];
+    const db = { prepare(sql) {
+      statement = sql;
+      return { bind(...args) { bindings = args; return this; }, run: async () => ({ meta: { changes: 0 } }) };
+    }};
+    await update(db, "output-owned-by-a", "user-b", { safe: true });
+    assert.ok(statement.includes("WHERE id = ? AND user_id = ?"));
+    assert.deepEqual(bindings, [JSON.stringify({ safe: true }), "output-owned-by-a", "user-b"]);
+    assert.match(statement, new RegExp("status = '" + status + "'"));
+  }
 });

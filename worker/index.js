@@ -248,8 +248,8 @@ export default {
         if (!quota.allowed) {
           const status = quota.reason === "quota_exceeded" ? 429 : 403;
           const denial = { error: quota.reason === "quota_exceeded" ? "Your monthly BOQ quota is used up. Upgrade your plan or wait for the next billing month." : "An active matching Premium plan is required." };
-          await env.DB.prepare("UPDATE premium_outputs SET status = 'denied', payload_json = ? WHERE id = ?")
-            .bind(JSON.stringify(denial), outputId).run();
+          await env.DB.prepare("UPDATE premium_outputs SET status = 'denied', payload_json = ? WHERE id = ? AND user_id = ?")
+            .bind(JSON.stringify(denial), outputId, premium.user.id).run();
           return jsonResponse({ ...denial, quota }, status, origin);
         }
         const result = {
@@ -266,8 +266,8 @@ export default {
           grand_total: grandTotal,
           quota
         };
-        await env.DB.prepare("UPDATE premium_outputs SET status = 'completed', payload_json = ? WHERE id = ?")
-          .bind(JSON.stringify(result), outputId).run();
+        await env.DB.prepare("UPDATE premium_outputs SET status = 'completed', payload_json = ? WHERE id = ? AND user_id = ?")
+          .bind(JSON.stringify(result), outputId, premium.user.id).run();
         return jsonResponse(result, 200, origin);
       }
       try {

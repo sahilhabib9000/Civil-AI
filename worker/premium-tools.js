@@ -51,14 +51,14 @@ export async function claimOutput(db, userId, planId, feature, requestKey, now, 
   return { response: response(jsonResponse, { error: "This request is already being processed. Please wait before retrying." }, 409, origin) };
 }
 
-async function finishOutput(db, outputId, payload) {
-  await db.prepare("UPDATE premium_outputs SET status = 'completed', payload_json = ? WHERE id = ?")
-    .bind(JSON.stringify(payload), outputId).run();
+export async function finishOutput(db, outputId, userId, payload) {
+  await db.prepare("UPDATE premium_outputs SET status = 'completed', payload_json = ? WHERE id = ? AND user_id = ?")
+    .bind(JSON.stringify(payload), outputId, userId).run();
 }
 
-async function denyOutput(db, outputId, payload) {
-  await db.prepare("UPDATE premium_outputs SET status = 'denied', payload_json = ? WHERE id = ?")
-    .bind(JSON.stringify(payload), outputId).run();
+export async function denyOutput(db, outputId, userId, payload) {
+  await db.prepare("UPDATE premium_outputs SET status = 'denied', payload_json = ? WHERE id = ? AND user_id = ?")
+    .bind(JSON.stringify(payload), outputId, userId).run();
 }
 
 async function activePlan(db, userId) {
@@ -69,7 +69,7 @@ async function activePlan(db, userId) {
   return row?.plan_id || null;
 }
 
-async function reserveQuota(db, userId, planId, feature, amount, now, outputId, jsonResponse, origin, consumePremiumQuota) {
+async function reserveQuota(db, userId, planId, feature, amount, now, outputId, outputOwnerId, jsonResponse, origin, consumePremiumQuota) {
   const quota = await consumePremiumQuota(db, userId, planId, feature, amount, now);
   if (quota.allowed) return { quota };
   const status = quota.reason === "quota_exceeded" ? 429 : 403;
@@ -79,7 +79,7 @@ async function reserveQuota(db, userId, planId, feature, amount, now, outputId, 
       : "An active matching Premium plan is required.",
     quota
   };
-  await denyOutput(db, outputId, payload);
+  await denyOutput(db, outputId, outputOwnerId, payload);
   return { response: response(jsonResponse, payload, status, origin) };
 }
 
@@ -249,7 +249,7 @@ export async function handlePremiumToolRequest(request, env, user, helpers) {
   const claim = await claimOutput(env.DB, user.id, planId, route.feature, body.request_key, now, jsonResponse, origin);
   if (claim.response) return claim.response;
   const amount = route.feature === "takeoff_pages" ? calculated.page_count : 1;
-  const reservation = await reserveQuota(env.DB, quotaOwnerId, planId, route.feature, amount, now, claim.outputId, jsonResponse, origin, consumePremiumQuota);
+  const reservation = await reserveQuota(env.DB, quotaOwnerId, planId, route.feature, amount, now, claim.outputId, user.id, jsonResponse, origin, consumePremiumQuota);
   if (reservation.response) return reservation.response;
   const result = {
     output_id: claim.outputId,
@@ -258,6 +258,6 @@ export async function handlePremiumToolRequest(request, env, user, helpers) {
     ...calculated,
     quota: reservation.quota
   };
-  await finishOutput(env.DB, claim.outputId, result);
+  await finishOutput(env.DB, claim.outputId, user.id, result);
   return jsonResponse(result, 200, origin);
 }
