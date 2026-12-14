@@ -32,23 +32,44 @@
 @media(max-width:850px){.hero{height:auto;min-height:760px}.arch-scene{inset:70px -15% 110px 12%;opacity:.82}.hero-copy{padding-bottom:85px}.intro-scene,.workspace-scene{grid-template-columns:1fr;gap:35px}.intro-number{font-size:90px}.cap-row{grid-template-columns:55px 1fr}.cap-row p{grid-column:2}.tools-grid{grid-template-columns:repeat(2,1fr)}.tool-tile:nth-child(2){border-right:0}.tool-tile:nth-child(-n+2){border-bottom:1px solid #d5d1c7}.pricing-wrap{grid-template-columns:1fr}.plan{border-right:0;border-bottom:1px solid rgba(255,255,255,.22)}}
 @media(max-width:560px){.site-header{height:64px;padding:0 17px}.site-nav{gap:10px}.site-nav a{font-size:10px}.site-nav a:nth-child(1),.site-nav a:nth-child(2),.site-nav a:nth-child(4){display:none}.nav-cta{padding:10px}.hero{min-height:740px}.arch-scene{inset:90px -55% 240px -5%;opacity:.72}.arch-building{width:125vw;height:390px}.hero-copy{width:100%;padding:0 22px 85px}.hero h1{font-size:62px}.hero-copy p{font-size:13px}.hero-index{right:20px;bottom:25px}.scroll-cue{left:22px}.intro-scene,.capability-scene,.workspace-scene,.tools-scene,.pricing-scene{padding:78px 22px}.intro-number{font-size:75px}.cap-row{gap:12px;padding:20px 0}.cap-row h3{font-size:19px}.cap-row p{font-size:11px}.dashboard-art{min-height:310px;padding:12px}.dash-model{height:130px}.tools-heading{display:block}.tools-heading p{margin-top:10px}.tools-grid{grid-template-columns:1fr 1fr}.tool-tile{padding:18px 12px;min-height:150px}.tool-tile h3{font-size:17px}.plan{padding:25px 18px}.about-band{padding:70px 22px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
+
+/* CINEMATIC CONSTRUCTION EXPERIENCE */
+.hero{height:min(960px,100svh);min-height:760px;background:#101820}
+.hero:before{z-index:2;background:linear-gradient(90deg,rgba(8,14,19,.86),rgba(8,14,19,.32) 52%,rgba(8,14,19,.05)),linear-gradient(0deg,rgba(7,12,16,.8),transparent 45%)}
+.build-visual{position:absolute;inset:0 0 0 20%;overflow:hidden;background:#17232a}
+.build-stage{position:absolute;inset:0;background-image:url('https://pub-a8ebad8b0a19407a910fcded3dcc2ace.r2.dev/uploads-2026/04/1775622648018-ucr0vr.png');background-size:300% 300%;background-repeat:no-repeat;transform:scale(1.04);animation:stageReveal 18s infinite;filter:saturate(.9) contrast(1.04)}
+.stage-ground{background-position:0 0;animation-delay:0s}
+.stage-structure{background-position:50% 50%;animation-delay:0s;opacity:0;animation-name:stageMiddle}
+.stage-finished{background-position:100% 100%;opacity:0;animation-name:stageFinal}
+@keyframes stageReveal{0%,28%{opacity:1;transform:scale(1.04)}34%,100%{opacity:0;transform:scale(1.1)}}
+@keyframes stageMiddle{0%,28%{opacity:0}34%,58%{opacity:1}66%,100%{opacity:0}}
+@keyframes stageFinal{0%,58%{opacity:0}66%,94%{opacity:1}100%{opacity:0}}
+.build-grain{position:absolute;inset:0;z-index:1;background:linear-gradient(0deg,rgba(5,10,14,.48),transparent 55%),linear-gradient(90deg,rgba(8,14,19,.34),transparent 70%);pointer-events:none}
+.build-caption{position:absolute;z-index:3;right:clamp(22px,6vw,90px);bottom:clamp(100px,14vh,150px);display:grid;gap:10px;color:#fff;text-shadow:0 2px 20px #000}
+.build-caption span,.build-caption small{font-size:9px;letter-spacing:.2em;color:#f0c08e}
+.build-caption strong{font:400 clamp(24px,3.2vw,44px) Georgia,serif}
+.hero-copy{z-index:4;max-width:740px}
+.hero h1{font-size:clamp(64px,8.8vw,126px)}
+.hero-index{z-index:4}
+.intro-scene{position:relative}
+.intro-scene:after{content:"";position:absolute;right:8%;top:18%;width:22vw;height:22vw;max-width:280px;max-height:280px;border-radius:50%;background:radial-gradient(circle,rgba(185,103,59,.16),transparent 68%);pointer-events:none}
+.capability-scene{background:#111a20}
+.capability-scene:after{border-color:rgba(234,177,120,.15);box-shadow:0 0 0 70px rgba(234,177,120,.035),0 0 0 140px rgba(234,177,120,.025)}
+.workspace-scene{background:#e7e1d6}
+.dashboard-art{background-image:linear-gradient(0deg,rgba(7,14,19,.35),rgba(7,14,19,.35)),url('https://www.ernesto.it/api/v1/medias/get/md-844cdbeb-1061-4a06-8a0e-15f99be69729/0.5');background-size:cover;background-position:center}
+.dashboard-art:before{opacity:.28}
+.dash-window{backdrop-filter:blur(12px);background:rgba(10,20,24,.82)}
+@media(max-width:850px){.build-visual{inset:70px -18% 90px 0;opacity:.9}.build-caption{right:24px;bottom:45px}.hero-copy{padding-top:0}}
+@media(max-width:560px){.build-visual{inset:75px -48% 225px -8%;opacity:.9}.build-caption{right:22px;bottom:18px}.build-caption strong{font-size:22px}.hero{min-height:780px}.hero-copy{padding-bottom:95px}.hero:before{background:linear-gradient(90deg,rgba(8,14,19,.78),rgba(8,14,19,.16)),linear-gradient(0deg,rgba(7,12,16,.86),transparent 55%)}}
+@media(prefers-reduced-motion:reduce){.stage-ground,.stage-structure,.stage-finished{animation:none}.stage-ground{opacity:0}.stage-finished{opacity:1}}
 </style>
 </head>
 <body>
 <header class="site-header"><a class="logo" href="#">CIVIL<span>.</span>AI</a><nav class="site-nav" aria-label="Main navigation"><a href="#capabilities">Platform</a><a href="#tools">Free Tools</a><a href="#plans">Plans</a><a href="#about">About</a><a href="account.html">Account</a><a class="nav-cta" href="premium-workspace.html">Enter Workspace ↗</a></nav></header>
 <main>
 <section class="hero">
-<div class="arch-scene"><div class="arch-building"><svg viewBox="0 0 900 560" role="img" aria-label="Modern multi-storey architectural house with glass facade and blueprint outlines">
-<path class="fine" d="M40 470L450 540 860 455M95 485V180M810 470V145"/>
-<path class="mass" d="M95 390V245L280 130 470 245V390Z"/><path class="mass" d="M470 390V220L660 105 810 220V390Z"/><path class="mass" d="M280 390V285L470 190 660 285V390Z"/>
-<path class="line" d="M95 245L280 130 470 245M470 220L660 105 810 220M280 285L470 190 660 285"/>
-<path class="glass" d="M125 270L185 232V345L125 378ZM210 220L270 183V344L210 380ZM505 246L560 212V345L505 378ZM590 195L650 159V345L590 380ZM680 242L765 288V377L680 340Z"/>
-<path class="line" d="M155 250V360M240 200V360M535 228V360M620 177V360M720 263V360M95 390H810M280 285V390M470 245V390M660 285V390"/>
-<path class="mass" d="M340 345V260L450 205 560 260V345Z"/><path class="glass" d="M370 275L450 235 530 275V345H370Z"/>
-<path class="line" d="M450 235V345M370 275H530M95 390L280 470 470 390 660 470 810 390"/>
-<path class="fine" d="M95 245L95 390M810 220V390M280 130V285M660 105V285"/>
-</svg></div></div>
-<div class="hero-copy"><div class="hero-kicker">A new perspective on civil engineering</div><h1>Shape the<br><span>built world.</span></h1><p>Engineering intelligence for the people who design, calculate and build what comes next.</p><div class="hero-actions"><a class="button button-light" href="#capabilities">Explore CIVIL AI ↗</a><a class="button button-glass" href="#tools">Start with free tools</a></div></div>
+<div class="build-visual" aria-label="Cinematic construction progression"><div class="build-stage stage-ground"></div><div class="build-stage stage-structure"></div><div class="build-stage stage-finished"></div><div class="build-grain"></div><div class="build-caption"><span>PROJECT VISUALISATION / G+1 RESIDENCE</span><strong>From ground to landmark.</strong><small>FOUNDATION → STRUCTURE → FINISH</small></div></div>
+<div class="hero-copy"><div class="hero-kicker">THE INTELLIGENCE BEHIND EVERY BUILD</div><h1>Build with<br><span>better vision.</span></h1><p>From first quantities to structural insight and project delivery — one connected civil-engineering workspace.</p><div class="hero-actions"><a class="button button-light" href="#capabilities">Explore CIVIL AI ↗</a><a class="button button-glass" href="#tools">Start with free tools</a></div></div>
 <div class="scroll-cue">Scroll to explore ↓</div><div class="hero-index">01 — ENGINEERING, REIMAGINED</div>
 </section>
 <section class="intro-scene"><div><div class="intro-label">More than a calculator</div><h2>Good engineering starts with <em>clarity.</em></h2><div class="intro-number">01</div></div><div class="intro-copy">CIVIL AI brings practical civil-engineering calculations, AI assistance and advanced project workflows into one connected digital platform. Move from a quick quantity check to a more organised project workflow—without losing sight of the engineering behind every decision.</div></section>
