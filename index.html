@@ -92,11 +92,11 @@
 
 /* REAL-TIME 3D CONSTRUCTION — fixed camera, same building, cumulative build stages */
 .hero{height:100svh;min-height:760px;max-height:1100px;display:block;overflow:hidden;background:#a9b2ac}
-.hero:before{z-index:1;background:linear-gradient(90deg,rgba(7,15,18,.78),rgba(7,15,18,.22) 58%,rgba(7,15,18,.02)),linear-gradient(0deg,rgba(7,13,16,.78),transparent 52%)}
+.hero:before{z-index:1;background:linear-gradient(90deg,rgba(7,15,18,.38),rgba(7,15,18,.10) 58%,transparent),linear-gradient(0deg,rgba(7,13,16,.24),transparent 52%)}
 .build-visual{position:absolute;z-index:2;inset:0;overflow:hidden;background:linear-gradient(180deg,#b9c4c0 0%,#d4c9b4 53%,#7d8878 100%)}
 #construction3d{position:absolute;z-index:1;inset:0;width:100%;height:100%;display:block}
-.construction-photo-backdrop{position:absolute;z-index:0;inset:0;background-image:linear-gradient(90deg,rgba(7,15,18,.42),rgba(7,15,18,.08) 68%),linear-gradient(0deg,rgba(7,13,16,.36),transparent 55%),url('https://images.pexels.com/photos/5511085/pexels-photo-5511085.jpeg?auto=compress&dpr=1&h=750&w=1260');background-size:cover;background-position:center 55%;background-repeat:no-repeat}
-.build-grain{z-index:1;background:linear-gradient(90deg,rgba(6,15,20,.38),transparent 72%),linear-gradient(0deg,rgba(6,12,15,.5),transparent 42%)}
+.construction-photo-backdrop{position:absolute;z-index:0;inset:0;background-image:linear-gradient(90deg,rgba(7,15,18,.24),rgba(7,15,18,.04) 68%),linear-gradient(0deg,rgba(7,13,16,.20),transparent 55%),url('https://images.pexels.com/photos/12164798/pexels-photo-12164798.jpeg?auto=compress&cs=tinysrgb&w=2400');background-size:cover;background-position:center 55%;background-repeat:no-repeat}
+.build-grain{z-index:1;background:linear-gradient(90deg,rgba(6,15,20,.20),transparent 72%),linear-gradient(0deg,rgba(6,12,15,.22),transparent 42%)}
 .build-caption{z-index:3;left:clamp(24px,7vw,100px);top:19%;right:auto;bottom:auto;max-width:530px;gap:12px}
 .build-caption strong{font:400 clamp(27px,3.5vw,48px)/1.08 Georgia,serif}
 .build-controls{z-index:5;bottom:28px;max-width:620px}
@@ -1238,24 +1238,15 @@ document.addEventListener("input", function(event) {
  const title=document.getElementById('buildStageName'),meta=document.getElementById('buildStageMeta');
  if(!canvas||!window.THREE)return;
  const T=window.THREE,scene=new T.Scene();scene.background=null;scene.fog=null;
- // Real residential construction-site photography as the 3D scene backdrop.
- // Pexels photo by Mike van Schoonderwalt (free Pexels license).
- const siteBackdrop=new T.TextureLoader();
- siteBackdrop.load("https://images.pexels.com/photos/5511085/pexels-photo-5511085.jpeg?auto=compress&dpr=1&h=750&w=1260",texture=>{
-   texture.colorSpace=T.SRGBColorSpace;
-   scene.background=texture;
- },undefined,()=>{ /* Keep the neutral sky fallback if the photo is unavailable. */ });
  const camera=new T.PerspectiveCamera(34,1,.1,120);camera.position.set(19,13,23);camera.lookAt(0,3,0);
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
  scene.add(new T.HemisphereLight(0xe8f0ed,0x59634f,2.1));
  const sun=new T.DirectionalLight(0xffe0b8,3.1);sun.position.set(-12,22,13);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;scene.add(sun);
  const mat=(color,rough=.78,metal=0)=>new T.MeshStandardMaterial({color,roughness:rough,metalness:metal});
  const earth=mat(0x887b65),grass=mat(0x63745b),concrete=mat(0xb8b8ae),concreteSide=mat(0x777d7a),column=mat(0xc8c8bd),wall=new T.MeshPhysicalMaterial({color:0xd8d2c5,roughness:.88,transparent:true,opacity:.20,depthWrite:false,side:T.DoubleSide}),wood=mat(0x76533b),roof=new T.MeshPhysicalMaterial({color:0x303b40,roughness:.48,transparent:true,opacity:.28,depthWrite:false,side:T.DoubleSide}),glass=new T.MeshPhysicalMaterial({color:0x7fa7ad,roughness:.13,metalness:.12,transparent:true,opacity:.24,depthWrite:false,side:T.DoubleSide});
- const plot=new T.Mesh(new T.BoxGeometry(19,.12,14),grass);plot.position.set(0,-.02,0);plot.receiveShadow=true;scene.add(plot);
- const grid=new T.GridHelper(80,80,0x9ba49a,0x9ba49a);grid.position.y=-.105;grid.material.transparent=true;grid.material.opacity=.16;scene.add(grid);
  const group=new T.Group();scene.add(group);
  function box(parent,w,h,d,x,y,z,material,cast=true){const m=new T.Mesh(new T.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m}
- const parts={foundation:new T.Group(),frame:new T.Group(),walls:new T.Group(),glazing:new T.Group(),roof:new T.Group(),site:new T.Group()};
+ const parts={foundation:new T.Group(),frame:new T.Group(),walls:new T.Group(),glazing:new T.Group(),roof:new T.Group()};
  Object.values(parts).forEach(g=>group.add(g));
  // Reinforced footing pads and a continuous plinth slab
  for(const x of [-5.4,-1.8,1.8,5.4])for(const z of [-3.7,0,3.7]){box(parts.foundation,1.7,.55,1.7,x,.28,z,concrete);box(parts.foundation,.48,.35,.48,x,.72,z,concreteSide)}
@@ -1275,12 +1266,9 @@ document.addEventListener("input", function(event) {
  box(parts.glazing,5.2,.18,1.35,-1.8,4.05,-4.45,concrete);box(parts.glazing,.08,1.0,.08,-4.4,4.55,-4.45,wood);box(parts.glazing,.08,1.0,.08,.8,4.55,-4.45,wood);
  // Flat roof with deep fascia and pergola fins
  box(parts.roof,12.5,.42,8.8,0,8.55,0,roof);for(let x=-5.2;x<=5.2;x+=1.3)box(parts.roof,.12,1.0,2.4,x,9.15,-1.8,wood);
- // Site approach, paving, garden beds and small trees
- box(parts.site,3.2,.16,7.5,0,.1,7.5,concrete);box(parts.site,5,.22,1.8,-6.6,.12,4.8,concreteSide);box(parts.site,5,.22,1.8,6.6,.12,4.8,concreteSide);
- for(const x of [-8,8]){const trunk=new T.Mesh(new T.CylinderGeometry(.12,.18,1.8,8),wood);trunk.position.set(x,1,4);trunk.castShadow=true;parts.site.add(trunk);const crown=new T.Mesh(new T.IcosahedronGeometry(1.35,1),grass);crown.position.set(x,2.6,4);crown.castShadow=true;parts.site.add(crown)}
- const stageNames=[['Bare land','SITE READY · 00%'],['Foundation and plinth','FOUNDATION · 18%'],['RCC columns, beams and slabs','STRUCTURE · 42%'],['Masonry walls and openings','WALLS · 64%'],['Glazing, roof and facade','FINISHING · 84%'],['Completed residence and landscape','COMPLETED · 100%']];
- const order=['foundation','frame','walls','glazing','roof','site'];
- function setProgress(p){p=Math.max(0,Math.min(100,p));const ranges=[[0,18],[18,42],[42,64],[64,82],[82,94],[94,100]];order.forEach((key,i)=>{const [a,b]=ranges[i];const t=Math.max(0,Math.min(1,(p-a)/(b-a)));parts[key].visible=t>0;parts[key].scale.set(1,Math.max(.001,t),1);parts[key].position.y=(1-t)*-1.5});let idx=0;for(let i=0;i<stageNames.length;i++)if(p>=[0,18,42,64,84,100][i])idx=i;title.textContent=stageNames[idx][0];meta.textContent=String(Math.round(p)).padStart(2,'0')+'% · '+stageNames[idx][1].split(' · ')[0];if(slider&&document.activeElement!==slider)slider.value=String(Math.round(p));return p}
+ const stageNames=[['Bare land','SITE READY · 00%'],['Foundation and plinth','FOUNDATION · 18%'],['RCC columns, beams and slabs','STRUCTURE · 42%'],['Masonry walls and openings','WALLS · 64%'],['Glazing, roof and facade','FINISHING · 84%'],['Completed residence','COMPLETED · 100%']];
+ const order=['foundation','frame','walls','glazing','roof'];
+ function setProgress(p){p=Math.max(0,Math.min(100,p));const ranges=[[0,18],[18,42],[42,64],[64,82],[82,100]];order.forEach((key,i)=>{const [a,b]=ranges[i];const t=Math.max(0,Math.min(1,(p-a)/(b-a)));parts[key].visible=t>0;parts[key].scale.set(1,Math.max(.001,t),1);parts[key].position.y=(1-t)*-1.5});let idx=0;for(let i=0;i<stageNames.length;i++)if(p>=[0,18,42,64,84,100][i])idx=i;title.textContent=stageNames[idx][0];meta.textContent=String(Math.round(p)).padStart(2,'0')+'% · '+stageNames[idx][1].split(' · ')[0];if(slider&&document.activeElement!==slider)slider.value=String(Math.round(p));return p}
  let manual=false,progress=0,start=performance.now(),duration=19000;
  slider?.addEventListener('input',()=>{manual=true;progress=setProgress(Number(slider.value))});
  const resize=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};new ResizeObserver(resize).observe(canvas);resize();
