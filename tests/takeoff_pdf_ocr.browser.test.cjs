@@ -24,7 +24,7 @@ window.pdfjsLib = {
 const ocrStub = `
 window.Tesseract = {
   createWorker: async () => ({
-    recognize: async () => ({ data: { text: "DRAWING NOTE\nCONCRETE M25", confidence: 93 } }),
+    recognize: async () => ({ data: { text: "DRAWING NOTE\\nCONCRETE M25", confidence: 93 } }),
     terminate: async () => {}
   })
 };`;
@@ -57,12 +57,13 @@ async function openTakeoffPage(fakePages = 2) {
   await page.route("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js", route =>
     route.fulfill({ status: 200, contentType: "application/javascript", body: ocrStub }));
   await page.goto(baseUrl + "/premium-workspace.html");
-  await page.locator("#takeoff").scrollIntoViewIfNeeded();
+  await page.locator('[data-tab="takeoff"]').click();
+  await page.locator("#takeoff").waitFor({ state: "visible" });
   return page;
 }
 
 function pdfFile(name = "drawing.pdf") {
-  return { name, mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\nCIVIL AI browser test") };
+  return { name, mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\\nCIVIL AI browser test") };
 }
 
 test("PDF/OCR browser flow renders each selected page and exposes editable OCR draft", async () => {
