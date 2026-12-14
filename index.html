@@ -3,61 +3,118 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CIVIL AI | Smart Civil Engineering</title>
+<meta name="theme-color" content="#080d16">
+<meta name="description" content="CIVIL AI — intelligent tools for civil engineering, construction calculations, project estimation and engineering workflows.">
+<title>CIVIL AI | Engineering, Reimagined</title>
 <style>
+:root{--bg:#080d16;--panel:#101a29;--line:rgba(179,205,230,.15);--muted:#a9b7c8;--cyan:#72e1ef;--gold:#e9ad68;--white:#f4f7fb}
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#0b1220;color:#fff}
-header{padding:22px 7%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #263449}
-.logo{font-size:25px;font-weight:bold;color:#38bdf8}
-nav a{color:#cbd5e1;text-decoration:none;margin-left:18px}
-.hero{text-align:center;padding:85px 20px 65px;background:linear-gradient(135deg,#10243c,#0b1220)}
-h1{font-size:clamp(35px,7vw,65px);margin:10px 0}
-h1 span{color:#38bdf8}
-.hero p{color:#cbd5e1;font-size:18px;line-height:1.7}
-.btn{display:inline-block;background:#0284c7;color:white;padding:14px 25px;border-radius:8px;text-decoration:none;margin-top:18px}
-section{padding:45px 7%}
-h2{text-align:center;font-size:30px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-top:30px}
-.card{background:#172438;border:1px solid #30445d;border-radius:13px;padding:24px}
-.card h3{color:#38bdf8}
-.card p{color:#cbd5e1;line-height:1.6}
-.card a{color:#38bdf8}
-footer{text-align:center;padding:30px;color:#94a3b8;border-top:1px solid #263449}
+html{scroll-behavior:smooth;scroll-padding-top:88px}
+body{margin:0;background:var(--bg);color:var(--white);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;overflow-x:hidden}
+a{color:inherit}
+.site-header{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:17px clamp(20px,6vw,88px);background:rgba(8,13,22,.82);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
+.logo{font-size:21px;letter-spacing:.16em;font-weight:850;color:#fff;text-decoration:none}.logo span{color:var(--cyan)}
+.site-nav{display:flex;align-items:center;gap:27px}.site-nav a{font-size:13px;color:#c1ccda;text-decoration:none;transition:color .2s}.site-nav a:hover{color:var(--cyan)}
+.nav-cta,.button{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:13px 19px;border-radius:5px;text-decoration:none;font-size:13px;font-weight:750;letter-spacing:.02em;transition:transform .2s,background .2s}.nav-cta,.button-primary{background:var(--cyan);color:#07131a}.button:hover,.nav-cta:hover{transform:translateY(-2px)}.button-outline{border:1px solid rgba(220,238,250,.35);color:#fff}
+.hero{position:relative;min-height:690px;display:grid;grid-template-columns:1fr 1.05fr;align-items:center;gap:20px;padding:78px clamp(22px,7vw,105px) 80px;overflow:hidden;background:radial-gradient(ellipse at 75% 48%,rgba(40,112,139,.2),transparent 38%),linear-gradient(115deg,#0a111d 8%,#101e2d 58%,#101a25)}
+.hero:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(141,187,211,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(141,187,211,.045) 1px,transparent 1px);background-size:54px 54px;mask-image:linear-gradient(90deg,transparent,#000 70%);pointer-events:none}
+.hero-copy{position:relative;z-index:2;max-width:610px}.eyebrow{display:flex;align-items:center;gap:11px;color:var(--cyan);font-size:10px;font-weight:800;letter-spacing:.22em;text-transform:uppercase}.eyebrow:before{content:"";width:30px;height:1px;background:var(--cyan)}
+.hero h1{font-size:clamp(46px,6.4vw,88px);line-height:.99;letter-spacing:-.065em;margin:25px 0 22px;font-weight:760}.hero h1 em{font-style:normal;color:var(--cyan)}.hero-copy>p{max-width:490px;color:#b8c5d4;font-size:16px;line-height:1.8}.hero-actions{display:flex;gap:13px;flex-wrap:wrap;margin-top:30px}.hero-note{margin-top:35px;color:#7f91a5;font-size:10px;letter-spacing:.13em;text-transform:uppercase}
+.hero-art{position:relative;min-height:490px;perspective:1100px;display:grid;place-items:center}.art-glow{position:absolute;width:76%;height:68%;border-radius:50%;background:rgba(57,177,198,.14);filter:blur(65px)}
+.blueprint{position:relative;width:min(100%,610px);transform:rotateY(-13deg) rotateX(5deg);filter:drop-shadow(0 28px 35px rgba(0,0,0,.48));animation:floatModel 8s ease-in-out infinite}
+.blueprint svg{width:100%;height:auto;overflow:visible}.blueprint .wire{fill:rgba(40,112,137,.08);stroke:#91e6ee;stroke-width:1.35;vector-effect:non-scaling-stroke}.blueprint .dim{stroke:#d8ad79;stroke-width:1;stroke-dasharray:4 5;fill:none}.blueprint .glowline{stroke:#8de8f0;stroke-width:3;opacity:.22;fill:none;filter:blur(3px)}
+.model-tag{position:absolute;right:1%;bottom:8%;padding:12px 16px;border:1px solid rgba(145,230,238,.3);background:rgba(8,18,29,.78);backdrop-filter:blur(12px);font-size:10px;letter-spacing:.15em;color:#c9f5f5;text-transform:uppercase}
+.model-tag b{display:block;color:var(--gold);font-size:17px;margin-top:5px;letter-spacing:.04em}
+@keyframes floatModel{0%,100%{transform:rotateY(-13deg) rotateX(5deg) translateY(0)}50%{transform:rotateY(-8deg) rotateX(2deg) translateY(-13px)}}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.metric{padding:24px 12px;text-align:center;background:#0b121d}.metric strong{display:block;font-size:18px;letter-spacing:.04em}.metric span{display:block;margin-top:6px;color:#8293a7;font-size:9px;letter-spacing:.16em;text-transform:uppercase}
+.section{padding:100px clamp(22px,7vw,105px)}.section-kicker{text-align:center;color:var(--cyan);font-size:10px;font-weight:800;letter-spacing:.22em;text-transform:uppercase}.section h2{text-align:center;font-size:clamp(32px,4.4vw,54px);letter-spacing:-.045em;margin:14px 0}.section-intro{max-width:660px;margin:0 auto;text-align:center;color:var(--muted);line-height:1.8;font-size:14px}
+.capability-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:48px}.capability{position:relative;min-height:220px;padding:27px;border:1px solid var(--line);background:linear-gradient(145deg,rgba(25,43,60,.88),rgba(12,20,31,.92));overflow:hidden;transition:transform .25s,border-color .25s}.capability:hover{transform:translateY(-5px);border-color:rgba(114,225,239,.55)}.capability:after{content:attr(data-index);position:absolute;right:18px;top:8px;font-size:70px;font-weight:900;color:rgba(255,255,255,.035)}.cap-icon{width:40px;height:40px;display:grid;place-items:center;border:1px solid rgba(114,225,239,.35);color:var(--cyan);font-size:18px}.capability h3{margin:23px 0 9px;font-size:17px}.capability p{margin:0;color:#9cabbc;font-size:12px;line-height:1.75}
+.product-stage{display:grid;grid-template-columns:1fr 1fr;gap:45px;align-items:center;margin-top:50px;padding:38px;border:1px solid var(--line);background:radial-gradient(ellipse at 90% 20%,rgba(66,158,175,.16),transparent 42%),#0e1825}.stage-visual{min-height:320px;display:grid;place-items:center;position:relative;background:linear-gradient(145deg,#14283a,#0a111c);overflow:hidden}.stage-visual:before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(132,195,214,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(132,195,214,.08) 1px,transparent 1px);background-size:28px 28px;transform:perspective(350px) rotateX(58deg) scale(1.5);transform-origin:center bottom}.stage-building{position:relative;width:180px;height:220px;transform:skewY(-7deg);border:1px solid #82dce6;background:linear-gradient(90deg,rgba(104,194,208,.12),rgba(104,194,208,.02));box-shadow:18px 14px 0 -1px rgba(114,225,239,.08),18px 14px 0 0 rgba(114,225,239,.45)}.stage-building:before{content:"";position:absolute;inset:18px;background:repeating-linear-gradient(0deg,transparent 0 37px,rgba(136,226,235,.55) 38px 39px),repeating-linear-gradient(90deg,transparent 0 44px,rgba(136,226,235,.55) 45px 46px)}.stage-copy .eyebrow{margin-bottom:15px}.stage-copy h3{font-size:30px;line-height:1.15;margin:0 0 16px}.stage-copy p{color:#aab8c7;font-size:13px;line-height:1.8}.stage-copy a{display:inline-block;margin-top:13px;color:var(--cyan);font-size:12px;font-weight:750;text-decoration:none}
+.tools-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:38px}.tool-tile{padding:22px 18px;border:1px solid var(--line);background:#0f1926;text-decoration:none;transition:border-color .2s,transform .2s}.tool-tile:hover{border-color:var(--cyan);transform:translateY(-3px)}.tool-tile small{color:var(--cyan);font-size:9px;letter-spacing:.15em;text-transform:uppercase}.tool-tile h3{font-size:15px;margin:12px 0 7px}.tool-tile p{font-size:11px;line-height:1.65;color:#96a6b8;margin:0}
+.pricing-wrap{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:45px}.plan{padding:29px;border:1px solid var(--line);background:#101a27}.plan.featured{border-color:var(--cyan);background:linear-gradient(160deg,rgba(40,111,129,.24),#101a27 55%)}.plan-label{font-size:9px;color:var(--cyan);letter-spacing:.17em;text-transform:uppercase;font-weight:800}.plan h3{font-size:21px;margin:13px 0}.price{font-size:32px;font-weight:800;letter-spacing:-.04em}.price small{font-size:11px;color:#91a0b2;font-weight:500;letter-spacing:0}.plan p{color:#a6b4c4;font-size:12px;line-height:1.7;min-height:43px}.plan a{display:block;text-align:center;margin-top:20px;padding:12px;border:1px solid rgba(114,225,239,.5);text-decoration:none;color:var(--cyan);font-size:11px;font-weight:800}.plan.featured a{background:var(--cyan);color:#07131a}
+.about-band{padding:70px clamp(22px,7vw,105px);background:linear-gradient(110deg,#132638,#0c1521);border-top:1px solid var(--line);border-bottom:1px solid var(--line);text-align:center}.about-band h2{font-size:clamp(28px,4vw,44px);letter-spacing:-.04em;margin:0 0 15px}.about-band p{max-width:700px;margin:0 auto;color:#b0bdca;font-size:13px;line-height:1.8}
+.site-footer{padding:28px clamp(20px,6vw,88px);display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;color:#77899c;font-size:10px;letter-spacing:.04em}.site-footer a{color:#a9bac9;text-decoration:none}
+@media(max-width:900px){.hero{grid-template-columns:1fr;padding-top:65px}.hero-art{min-height:390px}.capability-grid{grid-template-columns:repeat(2,1fr)}.tools-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){.site-header{padding:14px 18px}.site-nav{gap:12px}.site-nav a{font-size:11px}.site-nav a:nth-child(2),.site-nav a:nth-child(3){display:none}.nav-cta{padding:10px 12px;font-size:11px}.hero{min-height:auto;padding:62px 22px 48px}.hero h1{font-size:49px}.hero-copy>p{font-size:14px}.hero-art{min-height:290px;margin-top:12px}.model-tag{font-size:8px;bottom:1%}.metrics{grid-template-columns:1fr}.metric{padding:15px}.section{padding:70px 20px}.capability-grid{grid-template-columns:1fr}.capability{min-height:180px}.product-stage{grid-template-columns:1fr;padding:17px;gap:25px}.stage-visual{min-height:250px}.tools-grid{grid-template-columns:1fr 1fr}.tool-tile{padding:16px 13px}.pricing-wrap{grid-template-columns:1fr}.plan p{min-height:0}.site-footer{padding:24px 20px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header>
-<div class="logo">CIVIL AI</div>
-<nav><a href="#tools">Tools</a><a href="premium.html">Premium Plans</a><a href="#about">About</a><a href="account.html">Account</a></nav>
+<header class="site-header">
+<a class="logo" href="#">CIVIL<span>.</span>AI</a>
+<nav class="site-nav" aria-label="Main navigation"><a href="#capabilities">Platform</a><a href="#tools">Free Tools</a><a href="#plans">Pricing</a><a href="#about">About</a><a href="account.html">Account</a><a class="nav-cta" href="premium.html">Explore Premium ↗</a></nav>
 </header>
-<div class="hero">
-<p>THE FUTURE OF CIVIL ENGINEERING</p>
-<h1>Build Smarter with <span>AI</span></h1>
-<p>Your smart workspace for construction calculations,<br>estimation and civil engineering productivity.</p>
-<a class="btn" href="#tools">Explore Free Tools</a>
+<main>
+<section class="hero">
+<div class="hero-copy">
+<div class="eyebrow">The next dimension of civil engineering</div>
+<h1>Build with<br><em>intelligence.</em></h1>
+<p>One intelligent workspace for engineering calculations, project estimation and construction workflows. Bring clarity to every stage of your work.</p>
+<div class="hero-actions"><a class="button button-primary" href="#capabilities">Discover the platform ↗</a><a class="button button-outline" href="#tools">Try free tools</a></div>
+<div class="hero-note">Engineering insight · Digital workflows · Smarter decisions</div>
 </div>
-<section id="tools">
-<h2>Engineering Tools</h2>
-<div class="cards">
-<div class="card"><h3>Concrete Calculator</h3><p>Calculate concrete volume for slabs, beams and columns.</p><a href="#civil-concrete">Open Calculator →</a></div>
-<div class="card"><h3>Steel Calculator</h3><p>Estimate reinforcement steel weight and quantities.</p><a href="#steel-calculator">Open Calculator →</a></div>
-<div class="card"><h3>Brick Calculator</h3><p>Estimate bricks and mortar for masonry work.</p><a href="#brick-calculator">Open Calculator →</a></div>
-<div class="card"><h3>BOQ Generator</h3><p>Prepare and generate a priced Bill of Quantities using your project quantities and rates.</p><a href="premium-workspace.html">Open Premium BOQ Workspace →</a></div>
-<div class="card"><h3>AI Engineering Assistant</h3><p>Your free civil engineering helper.</p><a href="#ai-assistant">Open Assistant →</a></div>
-<div class="card"><h3>Project Reports</h3><p>Create and manage Premium project report drafts.</p><a href="premium-workspace.html">Open Premium Workspace →</a></div>
-<div class="card"><h3>IS 10262 Mix Design</h3><p>Premium concrete mix-design calculation workflow for ordinary concrete M10–M60.</p><a href="premium-workspace.html">Open Premium Workspace →</a></div>
+<div class="hero-art" aria-label="Illustration of a modern building represented as a glowing structural blueprint">
+<div class="art-glow"></div>
+<div class="blueprint">
+<svg viewBox="0 0 640 470" role="img" aria-label="Isometric multi-storey building wireframe">
+<path class="dim" d="M42 383L320 447 600 350M75 405L75 130M566 380L566 92"/>
+<path class="glowline" d="M112 330L112 172 315 62 523 168 523 326 318 430Z"/>
+<path class="wire" d="M112 330L112 172 315 62 523 168 523 326 318 430Z"/>
+<path class="wire" d="M112 172L318 274 523 168M318 274V430M112 330L318 430 523 326"/>
+<path class="wire" d="M160 196V352M210 220V378M265 247V404M370 248V404M420 222V378M472 196V352"/>
+<path class="wire" d="M112 225L318 328 523 222M112 278L318 380 523 274"/>
+<path class="wire" d="M160 146L315 62 472 143M210 122L420 119"/>
+<path class="wire" d="M145 190L145 238 177 254 177 206ZM197 216L197 264 229 280 229 232ZM250 242L250 290 282 306 282 258ZM356 258L356 306 388 290 388 242ZM409 232L409 280 441 264 441 216ZM462 206L462 254 494 238 494 190Z"/>
+<path class="dim" d="M112 146L315 36 548 155M548 155V326M318 447V430"/>
+<path class="wire" d="M290 76L290 24 340 49 340 88M290 24L340 49 370 33 320 8Z"/>
+<path class="wire" d="M300 8V-2M320 8V-2M340 49V20"/>
+<circle cx="318" cy="274" r="5" fill="#e9ad68"/>
+</svg>
+</div>
+<div class="model-tag">Structural concept <b>01 / 3D view</b></div>
 </div>
 </section>
-<section id="premium-preview" style="padding:45px 7%;background:#10243c;text-align:center"><h2>Unlock CIVIL AI Premium</h2><p style="color:#cbd5e1;line-height:1.7">BOQ, project reports, advanced mix design, drawing takeoff, cost estimation and more.</p><a class="btn" href="premium.html">View Premium Plans & Checkout</a></section>
-<section id="about">
-<h2>About CIVIL AI</h2>
-<p style="text-align:center;color:#cbd5e1;line-height:1.8">CIVIL AI is building a smarter digital platform for civil engineers, students and construction professionals worldwide.</p>
+<div class="metrics"><div class="metric"><strong>CALCULATE</strong><span>Everyday engineering tools</span></div><div class="metric"><strong>ANALYSE</strong><span>Advanced project workflows</span></div><div class="metric"><strong>CREATE</strong><span>One connected workspace</span></div></div>
+<section class="section" id="capabilities">
+<div class="section-kicker">A connected engineering platform</div><h2>From first calculation to final estimate.</h2><p class="section-intro">Practical tools and AI-assisted workflows designed to help civil engineers, students and construction professionals work with greater speed and structure.</p>
+<div class="capability-grid">
+<article class="capability" data-index="01"><div class="cap-icon">⌁</div><h3>Engineering Calculations</h3><p>Quick concrete, reinforcement steel and brick quantity calculations for everyday tasks.</p></article>
+<article class="capability" data-index="02"><div class="cap-icon">⌘</div><h3>AI Engineering Assistant</h3><p>Ask civil engineering questions and explore technical guidance with an accessible AI assistant.</p></article>
+<article class="capability" data-index="03"><div class="cap-icon">▤</div><h3>BOQ & Cost Estimation</h3><p>Prepare structured quantities, rates and project cost outputs in the Premium workspace.</p></article>
+<article class="capability" data-index="04"><div class="cap-icon">◫</div><h3>Drawing Quantity Takeoff</h3><p>Work with drawing pages and organise measurement takeoff information for projects.</p></article>
+<article class="capability" data-index="05"><div class="cap-icon">▱</div><h3>Concrete Mix Design</h3><p>Explore an advanced IS 10262-oriented mix-design workflow with trial-record support.</p></article>
+<article class="capability" data-index="06"><div class="cap-icon">⌖</div><h3>Structural & Project Workflows</h3><p>Access structural analysis tools and project planning features from one workspace.</p></article>
+</div>
+<div class="product-stage">
+<div class="stage-visual"><div class="stage-building"></div></div>
+<div class="stage-copy"><div class="eyebrow">Inside CIVIL AI</div><h3>Engineering tools.<br>One focused workspace.</h3><p>Start with free tools, ask the AI Engineering Assistant, or access advanced project workflows through a Premium plan. Your work begins with a clear path from calculation to project delivery.</p><a href="premium-workspace.html">Explore the Premium Workspace ↗</a></div>
+</div>
 </section>
-<section id="contact">
-<h2>Coming Soon</h2>
-<p style="text-align:center;color:#cbd5e1">We are building the future of civil engineering.</p>
+<section class="section" id="tools" style="padding-top:30px">
+<div class="section-kicker">Start exploring</div><h2>Useful tools. Ready when you are.</h2><p class="section-intro">Start with free tools without registration. Advanced project workflows are available through Premium access.</p>
+<div class="tools-grid">
+<a class="tool-tile" href="#civil-concrete"><small>Free tool</small><h3>Concrete Calculator</h3><p>Concrete volume and nominal material estimate.</p></a>
+<a class="tool-tile" href="#steel-calculator"><small>Free tool</small><h3>Steel Calculator</h3><p>Theoretical reinforcement bar weight.</p></a>
+<a class="tool-tile" href="#brick-calculator"><small>Free tool</small><h3>Brick Calculator</h3><p>Brickwork and mortar quantity estimate.</p></a>
+<a class="tool-tile" href="#ai-assistant"><small>Always free</small><h3>AI Engineering Assistant</h3><p>Ask questions about civil engineering.</p></a>
+<a class="tool-tile" href="premium-workspace.html"><small>Premium</small><h3>BOQ Generator</h3><p>Build structured bills of quantities.</p></a>
+<a class="tool-tile" href="premium-workspace.html"><small>Premium</small><h3>Project Reports</h3><p>Create project report drafts.</p></a>
+<a class="tool-tile" href="premium-workspace.html"><small>Premium</small><h3>IS 10262 Mix Design</h3><p>Advanced concrete mix-design workflow.</p></a>
+<a class="tool-tile" href="premium-workspace.html"><small>Premium</small><h3>Project & Structural Tools</h3><p>Explore planning and structural workflows.</p></a>
+</div>
 </section>
-<footer>© 2026 CIVIL AI. Built for the future of construction.</footer>
+<section class="section" id="plans" style="padding-top:35px">
+<div class="section-kicker">Choose your workflow</div><h2>More capability as you grow.</h2><p class="section-intro">Start free. Upgrade when your projects need more advanced tools and monthly capacity.</p>
+<div class="pricing-wrap">
+<article class="plan"><div class="plan-label">For individuals</div><h3>Individual</h3><div class="price">₹599 <small>/ month</small></div><p>Essential Premium tools for independent engineering work.</p><a href="premium.html">View Individual plan ↗</a></article>
+<article class="plan featured"><div class="plan-label">For growing practices</div><h3>Professional</h3><div class="price">₹1,299 <small>/ month</small></div><p>Higher monthly limits for professionals managing multiple jobs.</p><a href="premium.html">View Professional plan ↗</a></article>
+<article class="plan"><div class="plan-label">For engineering teams</div><h3>Engineering Team</h3><div class="price">₹2,999 <small>/ month</small></div><p>Team plan with up to five seats and expanded project capacity.</p><a href="premium.html">View Team plan ↗</a></article>
+</div>
+<p class="section-intro" style="margin-top:20px;font-size:11px">International pricing and the exact feature limits are shown on the Premium Plans page.</p>
+</section>
+<section class="about-band" id="about"><div class="section-kicker">About CIVIL AI</div><h2>Built around the way engineering works.</h2><p>CIVIL AI is building a global digital platform for civil engineering and construction workflows—bringing calculations, AI assistance and project tools into one accessible experience.</p></section>
+</main>
+<footer class="site-footer"><span>© 2026 CIVIL AI. Built for the future of construction.</span><span>Created by <strong style="color:#c7d5e2">Sahil Habib</strong></span><a href="account.html">Account ↗</a></footer>
 <!-- CIVIL AI CONCRETE CALCULATOR -->
 <style>
 #civil-concrete {
