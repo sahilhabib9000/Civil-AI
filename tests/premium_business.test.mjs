@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildProjectReport, calculateCostEstimate, claimBusinessOutput, handlePremiumBusinessRequest } from "../worker/premium-business.js";
+import { buildProjectReport, calculateCostEstimate, claimBusinessOutput, handlePremiumBusinessRequest, saveOutput } from "../worker/premium-business.js";
 
 test("project report requires project-specific inputs and does not invent cost or schedule", () => {
   assert.ok(buildProjectReport({}).error);
@@ -129,4 +129,19 @@ test("Team pooled active-project quota counts owner and all active members", asy
   }, { jsonResponse: (payload, status) => new Response(JSON.stringify(payload), { status }), origin: "" });
   assert.equal(response.status, 429);
   assert.ok(sqlSeen.some(sql => sql.includes("user_id IN (SELECT member_user_id FROM team_members")));
+});
+
+
+test("Business output completion and denial updates are scoped to the owning user", async () => {
+  for (const status of ["completed", "denied"]) {
+    let sql = "";
+    let values = [];
+    const db = { prepare(statement) {
+      sql = statement;
+      return { bind(...args) { values = args; return this; }, run: async () => ({ meta: { changes: 0 } }) };
+    }};
+    await saveOutput(db, "output-owned-by-a", "user-b", { private: true }, status);
+    assert.ok(sql.includes("WHERE id=? AND user_id=?"));
+    assert.deepEqual(values, [status, JSON.stringify({ private: true }), "output-owned-by-a", "user-b"]);
+  }
 });
