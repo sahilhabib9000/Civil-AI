@@ -93,10 +93,10 @@
 /* REAL-TIME 3D CONSTRUCTION — fixed camera, same building, cumulative build stages */
 .hero{height:100svh;min-height:760px;max-height:1100px;display:block;overflow:hidden;background:#a9b2ac}
 .hero:before{z-index:1;background:linear-gradient(90deg,rgba(7,15,18,.38),rgba(7,15,18,.10) 58%,transparent),linear-gradient(0deg,rgba(7,13,16,.24),transparent 52%)}
-.build-visual{position:absolute;z-index:2;inset:0;overflow:hidden;background:radial-gradient(ellipse 34% 17% at 53% 91%,#e4e9e7 0%,#e4e9e7 76%,rgba(228,233,231,0) 100%),linear-gradient(180deg,rgba(18,31,34,.08),rgba(18,31,34,.18)),url('https://images.pexels.com/photos/12164798/pexels-photo-12164798.jpeg?auto=compress&cs=tinysrgb&w=2400');background-size:100% 100%,100% 100%,cover;background-position:center,center,center 55%;background-repeat:no-repeat}
+.build-visual{position:absolute;z-index:2;inset:0;overflow:hidden;background:linear-gradient(180deg,#b9c4c0 0%,#d4c9b4 53%,#7d8878 100%);background-size:cover;background-position:center;background-repeat:no-repeat}
 #construction3d{position:absolute;z-index:1;inset:0;width:100%;height:100%;display:block}
 .construction-photo-backdrop{display:none}
-.build-grain{display:none}
+.build-grain{display:block;z-index:1;background:linear-gradient(90deg,rgba(6,15,20,.38),transparent 72%),linear-gradient(0deg,rgba(6,12,15,.5),transparent 42%)}
 .build-caption{z-index:3;left:clamp(24px,7vw,100px);top:19%;right:auto;bottom:auto;max-width:530px;gap:12px}
 .build-caption strong{font:400 clamp(27px,3.5vw,48px)/1.08 Georgia,serif}
 .build-controls{z-index:5;bottom:28px;max-width:620px}
@@ -1244,7 +1244,7 @@ document.addEventListener("input", function(event) {
  const sun=new T.DirectionalLight(0xffe0b8,3.1);sun.position.set(-12,22,13);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;scene.add(sun);
  const mat=(color,rough=.78,metal=0)=>new T.MeshStandardMaterial({color,roughness:rough,metalness:metal});
  const translucent=(color,opacity,rough=.78,metal=0)=>new T.MeshPhysicalMaterial({color,roughness:rough,metalness:metal,transparent:true,opacity,depthWrite:false,side:T.DoubleSide});
-  const concrete=translucent(0xb8b8ae,.34),concreteSide=translucent(0x777d7a,.38),column=translucent(0xc8c8bd,.42),wall=translucent(0xd8d2c5,.13,.88),wood=translucent(0x76533b,.48),roof=translucent(0x303b40,.18,.48),glass=translucent(0x7fa7ad,.22,.13,.12);
+  const concrete=translucent(0xb8b8ae,.22),concreteSide=translucent(0x777d7a,.26),column=translucent(0xc8c8bd,.28),wall=translucent(0xd8d2c5,.09,.88),wood=translucent(0x76533b,.30),roof=translucent(0x303b40,.12,.48),glass=translucent(0x7fa7ad,.15,.13,.12);
  const group=new T.Group();scene.add(group);
  function box(parent,w,h,d,x,y,z,material,cast=true){const m=new T.Mesh(new T.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m}
  const parts={foundation:new T.Group(),frame:new T.Group(),walls:new T.Group(),glazing:new T.Group(),roof:new T.Group()};
