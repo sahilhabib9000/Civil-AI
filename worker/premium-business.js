@@ -47,18 +47,18 @@ export async function claimBusinessOutput(db, userId, planId, feature, key, now,
   }
   return { response: json(jsonResponse, { error: "This request is already processing. Please retry shortly." }, 409, origin) };
 }
-async function saveOutput(db, id, payload, status = "completed") {
-  await db.prepare("UPDATE premium_outputs SET status=?,payload_json=? WHERE id=?")
-    .bind(status, JSON.stringify(payload), id).run();
+export async function saveOutput(db, id, userId, payload, status = "completed") {
+  await db.prepare("UPDATE premium_outputs SET status=?,payload_json=? WHERE id=? AND user_id=?")
+    .bind(status, JSON.stringify(payload), id, userId).run();
 }
-async function metered(db, userId, planId, feature, outputId, now, jsonResponse, origin) {
+async function metered(db, userId, planId, feature, outputId, outputOwnerId, now, jsonResponse, origin) {
   const quota = await consumePremiumQuota(db, userId, planId, feature, 1, now);
   if (quota.allowed) return { quota };
   const status = quota.reason === "quota_exceeded" ? 429 : 403;
   const result = { error: quota.reason === "quota_exceeded"
     ? "Your allowance for this feature has been used for the current quota period."
     : "An active matching Premium plan is required.", quota };
-  await saveOutput(db, outputId, result, "denied");
+  await saveOutput(db, outputId, outputOwnerId, result, "denied");
   return { response: json(jsonResponse, result, status, origin) };
 }
 
@@ -249,9 +249,9 @@ export async function handlePremiumBusinessRequest(request, env, user, helpers) 
   const now = Math.floor(Date.now() / 1000);
   const output = await claimBusinessOutput(env.DB, user.id, planId, feature, input.request_key, now, jsonResponse, origin);
   if (output.response) return output.response;
-  const reservation = await metered(env.DB, quotaOwnerId, planId, feature, output.id, now, jsonResponse, origin);
+  const reservation = await metered(env.DB, quotaOwnerId, planId, feature, output.id, user.id, now, jsonResponse, origin);
   if (reservation.response) return reservation.response;
   const result = { output_id: output.id, feature, plan: planId, ...calculated, quota: reservation.quota };
-  await saveOutput(env.DB, output.id, result);
+  await saveOutput(env.DB, output.id, user.id, result);
   return json(jsonResponse, result, 200, origin);
 }
