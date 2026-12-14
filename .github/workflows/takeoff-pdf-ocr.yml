@@ -1,0 +1,36 @@
+name: CIVIL AI Browser PDF OCR Tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "premium-workspace.html"
+      - "tests/takeoff_pdf_ocr.browser.test.cjs"
+      - ".github/workflows/takeoff-pdf-ocr.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "premium-workspace.html"
+      - "tests/takeoff_pdf_ocr.browser.test.cjs"
+      - ".github/workflows/takeoff-pdf-ocr.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-pdf-ocr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Playwright
+        run: npm install --prefix /tmp/civil-ai-browser playwright@1.57.0
+      - name: Install Chromium
+        run: /tmp/civil-ai-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Run PDF/OCR browser regression tests
+        env:
+          NODE_PATH: /tmp/civil-ai-browser/node_modules
+        run: node --test tests/takeoff_pdf_ocr.browser.test.cjs
