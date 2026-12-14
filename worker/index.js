@@ -75,6 +75,18 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders(origin) });
     }
 
+    // SameSite=None session cookies are sent cross-site. CORS alone does not
+    // prevent a browser from sending a state-changing request, so require an
+    // allowlisted Origin whenever a session cookie accompanies an unsafe method.
+    // Server-to-server webhooks without a browser session cookie remain unaffected.
+    const hasSessionCookie = (request.headers.get("Cookie") || "")
+      .split(";")
+      .some(part => part.trim().startsWith("__Host-civilai_session="));
+    const isStateChangingMethod = !["GET", "HEAD"].includes(request.method);
+    if (hasSessionCookie && isStateChangingMethod && !origin) {
+      return jsonResponse({ error: "A trusted Origin is required for session changes." }, 403, "");
+    }
+
     if (url.pathname.startsWith("/api/auth/")) {
       return await handleAuthRequest(request, env, origin);
     }
