@@ -1378,9 +1378,9 @@ document.addEventListener("input", function(event) {
  box(group,52,.22,38,0,-.20,0,siteMat,false);
  box(group,50,.035,5,0,-.075,11.8,roadMat,false);
  // Tower crane at the rear-left edge: lattice mast, slewing deck, jib and hanging hook
- const crane=new T.Group();crane.position.set(-10.2,0,-7.0);group.add(crane);
-  crane.scale.setScalar(.78); // Keep the complete hammerhead crane visible within the hero frame
- const craneMastH=13.2;
+ const crane=new T.Group();crane.position.set(-8.6,0,-6.2);group.add(crane);
+  crane.scale.setScalar(.62); // Reframe the rear crane so its complete head, jib and hook remain inside the hero viewport
+ const craneMastH=11.5;
  for(const x of [-.48,.48])for(const z of [-.48,.48]){
    box(crane,.13,craneMastH,.13,x,craneMastH/2,z,yellow);
  }
