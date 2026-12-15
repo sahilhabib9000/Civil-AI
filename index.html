@@ -91,10 +91,10 @@
 @media(prefers-reduced-motion:reduce){.build-layer{transition:none}}
 
 /* REAL-TIME 3D CONSTRUCTION — fixed camera, same building, cumulative build stages */
-.hero{height:100svh;min-height:760px;max-height:1100px;display:block;overflow:hidden;background:linear-gradient(118deg,#d8d1c3 0%,#c9c5b9 43%,#e6d8c2 100%)}
-.hero:before{z-index:1;background:linear-gradient(90deg,rgba(48,48,42,.32) 0%,rgba(48,48,42,.12) 36%,transparent 72%),linear-gradient(0deg,rgba(48,43,35,.08),transparent 42%)}
-.build-visual{position:absolute;z-index:2;inset:0;overflow:hidden;background:linear-gradient(118deg,#d8d1c3 0%,#c9c5b9 43%,#e6d8c2 100%)}
-.build-visual:after{content:"";position:absolute;z-index:2;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(48,48,42,.30) 0%,rgba(48,48,42,.10) 34%,transparent 68%)}
+.hero{height:100svh;min-height:760px;max-height:1100px;display:block;overflow:hidden;background:linear-gradient(122deg,#075985 0%,#087e8b 38%,#16a6a1 68%,#f0a35e 100%)}
+.hero:before{z-index:1;background:linear-gradient(90deg,rgba(3,24,43,.52) 0%,rgba(3,35,48,.22) 38%,transparent 76%),linear-gradient(0deg,rgba(5,25,39,.20),transparent 44%)}
+.build-visual{position:absolute;z-index:2;inset:0;overflow:hidden;background:linear-gradient(122deg,#075985 0%,#087e8b 38%,#16a6a1 68%,#f0a35e 100%)}
+.build-visual:after{content:"";position:absolute;z-index:2;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(3,24,43,.46) 0%,rgba(3,35,48,.18) 36%,transparent 72%)}
 #construction3d{position:absolute;z-index:1;inset:0;width:100%;height:100%;display:block}
 .construction-photo-backdrop{display:none}
 .build-grain{display:none}
@@ -1337,38 +1337,47 @@ document.addEventListener("input", function(event) {
  const title=document.getElementById('buildStageName'),meta=document.getElementById('buildStageMeta');
  if(!canvas||!window.THREE)return;
  const T=window.THREE,scene=new T.Scene();scene.background=null;scene.fog=null;
- const camera=new T.PerspectiveCamera(34,1,.1,120);camera.position.set(19,13,23);camera.lookAt(0,3,0);
- const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
- scene.add(new T.HemisphereLight(0xe8f0ed,0x59634f,2.1));
- const sun=new T.DirectionalLight(0xffe0b8,3.1);sun.position.set(-12,22,13);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;scene.add(sun);
- const mat=(color,rough=.78,metal=0)=>new T.MeshStandardMaterial({color,roughness:rough,metalness:metal});
- const concrete=mat(0xb8b8ae),concreteSide=mat(0x777d7a),column=mat(0xc8c8bd),wall=mat(0xd8d2c5),wood=mat(0x76533b),roof=mat(0x303b40,.48),glass=new T.MeshStandardMaterial({color:0x7fa7ad,roughness:.18,metalness:.12,transparent:true,opacity:.72});
+ const camera=new T.PerspectiveCamera(34,1,.1,160);camera.position.set(25,19,30);camera.lookAt(0,8,0);
+ const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
+ scene.add(new T.HemisphereLight(0xd9f4ff,0x59616a,2.25));
+ const sun=new T.DirectionalLight(0xffd29a,3.4);sun.position.set(-14,28,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-24;sun.shadow.camera.right=24;sun.shadow.camera.top=28;sun.shadow.camera.bottom=-24;scene.add(sun);
+ const rim=new T.DirectionalLight(0x46d7e8,1.35);rim.position.set(16,14,-18);scene.add(rim);
+ const mat=(color,rough=.72,metal=0)=>new T.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+ const concrete=mat(0xc7c9c5),concreteSide=mat(0x788b91,.62,.16),column=mat(0xd7d8d1),wall=mat(0xe3e1d8),steel=mat(0x234d66,.36,.72),accent=mat(0xe69b54,.4,.38),roof=mat(0x25475a,.42,.55);
+ const glass=new T.MeshPhysicalMaterial({color:0x39b8d0,roughness:.12,metalness:.28,transparent:true,opacity:.72,transmission:.12,clearcoat:.9,clearcoatRoughness:.12});
  const group=new T.Group();scene.add(group);
  function box(parent,w,h,d,x,y,z,material,cast=true){const m=new T.Mesh(new T.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m}
  const parts={foundation:new T.Group(),frame:new T.Group(),walls:new T.Group(),glazing:new T.Group(),roof:new T.Group()};
  Object.values(parts).forEach(g=>group.add(g));
- // Reinforced footing pads and a continuous plinth slab
- for(const x of [-5.4,-1.8,1.8,5.4])for(const z of [-3.7,0,3.7]){box(parts.foundation,1.7,.55,1.7,x,.28,z,concrete);box(parts.foundation,.48,.35,.48,x,.72,z,concreteSide)}
- box(parts.foundation,13.2,.35,9.1,0,.92,0,concrete);
- // Two-storey RCC frame: columns, beams and floor slabs
- const xs=[-5.4,-1.8,1.8,5.4],zs=[-3.7,0,3.7];
- for(const y of [1.65,5.05])for(const x of xs)for(const z of zs)box(parts.frame,.34,3.45,.34,x,y+1.72,z,column);
- for(const y of [3.35,6.75]){for(const z of zs)box(parts.frame,11.2,.34,.34,0,y,z,column);for(const x of xs)box(parts.frame,.34,.34,7.4,x,y,0,column)}
- box(parts.frame,11.8,.32,8.1,0,3.48,0,concrete);box(parts.frame,11.8,.32,8.1,0,6.88,0,concrete);
- // External masonry planes leave deliberate openings for windows and doors
- box(parts.walls,11.2,2.65,.22,0,2.0,-3.82,wall);box(parts.walls,11.2,2.65,.22,0,5.4,-3.82,wall);
- box(parts.walls,.22,2.65,7.4,-5.45,2,0,wall);box(parts.walls,.22,2.65,7.4,5.45,2,0,wall);
- box(parts.walls,.22,2.65,7.4,-5.45,5.4,0,wall);box(parts.walls,.22,2.65,7.4,5.45,5.4,0,wall);
- // Large glazed openings, mullions, balcony and entrance feature
- for(const y of [2.05,5.45]){box(parts.glazing,4.2,2.25,.09,-1.8,y,-3.68,glass);box(parts.glazing,4.2,2.25,.09,3.0,y,-3.68,glass);for(const x of [-3.9,-1.8,.3,1.0,3,5])box(parts.glazing,.07,2.3,.12,x,y,-3.59,wood,false)}
- box(parts.glazing,1.6,2.4,.16,0,2.0,-3.55,wood);box(parts.glazing,1.25,2.1,.08,0,2.0,-3.44,glass);
- box(parts.glazing,5.2,.18,1.35,-1.8,4.05,-4.45,concrete);box(parts.glazing,.08,1.0,.08,-4.4,4.55,-4.45,wood);box(parts.glazing,.08,1.0,.08,.8,4.55,-4.45,wood);
- // Flat roof with deep fascia and pergola fins
- box(parts.roof,12.5,.42,8.8,0,8.55,0,roof);for(let x=-5.2;x<=5.2;x+=1.3)box(parts.roof,.12,1.0,2.4,x,9.15,-1.8,wood);
- const stageNames=[['Bare land','SITE READY · 00%'],['Foundation and plinth','FOUNDATION · 18%'],['RCC columns, beams and slabs','STRUCTURE · 42%'],['Masonry walls and openings','WALLS · 64%'],['Glazing, roof and facade','FINISHING · 84%'],['Completed residence','COMPLETED · 100%']];
+ const xs=[-5,-1.67,1.67,5],zs=[-3.45,0,3.45],slabs=[1.05,4.4,7.75,11.1,14.45,17.8];
+ for(const x of xs)for(const z of zs){box(parts.foundation,1.65,.62,1.65,x,.31,z,concrete);box(parts.foundation,.5,.28,.5,x,.76,z,concreteSide)}
+ box(parts.foundation,12.8,.48,9.0,0,.88,0,concrete);box(parts.foundation,12.1,.18,8.35,0,1.21,0,steel);
+ for(let level=0;level<5;level++){
+   const bottom=slabs[level]+.18,top=slabs[level+1]-.18,height=top-bottom,cy=(top+bottom)/2;
+   for(const x of xs)for(const z of zs)box(parts.frame,.38,height,.38,x,cy,z,column);
+   for(const z of zs)box(parts.frame,10.35,.34,.34,0,slabs[level+1]-.17,z,steel);
+   for(const x of xs)box(parts.frame,.34,.34,6.9,x,slabs[level+1]-.17,0,steel);
+   box(parts.frame,12.0,.34,8.1,0,slabs[level+1],0,concrete);
+ }
+ box(parts.walls,2.0,15.8,1.15,-3.65,9.25,2.0,wall);box(parts.walls,11.0,.62,.24,0,2.1,-3.98,wall);
+ for(let level=0;level<5;level++){
+   const y=slabs[level]+.42,h=slabs[level+1]-slabs[level]-.82;
+   for(let bay=0;bay<3;bay++){const x=-3.34+bay*3.34;box(parts.glazing,3.05,h,.12,x,y+h/2,-3.91,glass);box(parts.glazing,3.05,h,.12,x,y+h/2,3.91,glass)}
+   for(const x of xs){box(parts.glazing,.075,h,.16,x,y+h/2,-3.79,steel,false);box(parts.glazing,.075,h,.16,x,y+h/2,3.79,steel,false)}
+   for(const z of [-2.3,2.3]){box(parts.glazing,.12,h,1.9,-5.42,y+h/2,z,glass);box(parts.glazing,.12,h,1.9,5.42,y+h/2,z,glass)}
+   box(parts.glazing,11.15,.10,.20,0,slabs[level+1]-.42,-4.02,accent,false);box(parts.glazing,11.15,.10,.20,0,slabs[level+1]-.42,4.02,accent,false);
+ }
+ box(parts.glazing,2.5,3.0,.18,0,2.75,-4.08,glass);box(parts.glazing,.12,3.1,.22,-1.32,2.75,-4.02,steel,false);box(parts.glazing,.12,3.1,.22,1.32,2.75,-4.02,steel,false);box(parts.glazing,5.8,.24,1.35,0,4.25,-4.55,steel);
+ for(const x of [-5.65,5.65])for(let y=3.0;y<17.0;y+=3.35)box(parts.glazing,.16,2.45,.22,x,y,-4.12,accent,false);
+ for(let z=-2.8;z<=2.81;z+=1.4)box(parts.glazing,.10,15.2,.12,5.55,9.3,z,steel,false);
+ box(parts.roof,12.5,.42,8.8,0,18.08,0,roof);
+ for(const x of [-5.8,5.8])box(parts.roof,.18,1.0,8.3,x,18.75,0,steel);
+ for(const z of [-4.1,4.1])box(parts.roof,11.7,1.0,.18,0,18.75,z,steel);
+ box(parts.roof,4.4,1.2,2.8,1.5,18.85,0,concreteSide);box(parts.roof,12.4,.12,.16,0,19.0,-4.48,accent,false);
+ const stageNames=[['Site preparation','SITE READY · 00%'],['Reinforced foundation and podium','FOUNDATION · 18%'],['Five-storey RCC and steel frame','STRUCTURE · 42%'],['Core and architectural envelope','FACADE · 64%'],['Curtain glazing and metal detailing','GLAZING · 84%'],['Completed commercial tower','COMPLETED · 100%']];
  const order=['foundation','frame','walls','glazing','roof'];
- function setProgress(p){p=Math.max(0,Math.min(100,p));const ranges=[[0,18],[18,42],[42,64],[64,82],[82,100]];order.forEach((key,i)=>{const [a,b]=ranges[i];const t=Math.max(0,Math.min(1,(p-a)/(b-a)));parts[key].visible=t>0;parts[key].scale.set(1,Math.max(.001,t),1);parts[key].position.y=(1-t)*-1.5});let idx=0;for(let i=0;i<stageNames.length;i++)if(p>=[0,18,42,64,84,100][i])idx=i;title.textContent=stageNames[idx][0];meta.textContent=String(Math.round(p)).padStart(2,'0')+'% · '+stageNames[idx][1].split(' · ')[0];if(slider&&document.activeElement!==slider)slider.value=String(Math.round(p));return p}
- let manual=false,progress=0,start=performance.now(),duration=19000;
+ function setProgress(p){p=Math.max(0,Math.min(100,p));const ranges=[[0,18],[18,42],[42,64],[64,84],[84,100]];order.forEach((key,i)=>{const [a,b]=ranges[i];const t=Math.max(0,Math.min(1,(p-a)/(b-a)));parts[key].visible=t>0;parts[key].scale.set(1,Math.max(.001,t),1);parts[key].position.y=(1-t)*-1.8});let idx=0;for(let i=0;i<stageNames.length;i++)if(p>=[0,18,42,64,84,100][i])idx=i;title.textContent=stageNames[idx][0];meta.textContent=String(Math.round(p)).padStart(2,'0')+'% · '+stageNames[idx][1].split(' · ')[0];if(slider&&document.activeElement!==slider)slider.value=String(Math.round(p));return p}
+ let manual=false,progress=0,start=performance.now(),duration=21000;
  slider?.addEventListener('input',()=>{manual=true;progress=setProgress(Number(slider.value))});
  const resize=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};new ResizeObserver(resize).observe(canvas);resize();
  function animate(now){requestAnimationFrame(animate);if(!manual){const t=Math.min(1,(now-start)/duration);progress=setProgress(t*100)}renderer.render(scene,camera)}requestAnimationFrame(animate);
