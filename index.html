@@ -91,9 +91,10 @@
 @media(prefers-reduced-motion:reduce){.build-layer{transition:none}}
 
 /* REAL-TIME 3D CONSTRUCTION — fixed camera, same building, cumulative build stages */
-.hero{height:100svh;min-height:760px;max-height:1100px;display:block;overflow:hidden;background:#c8c9c5}
-.hero:before{z-index:1;background:none}
-.build-visual{position:absolute;z-index:2;inset:0;overflow:hidden;background:#c8c9c5}
+.hero{height:100svh;min-height:760px;max-height:1100px;display:block;overflow:hidden;background:linear-gradient(118deg,#35464a 0%,#62736f 43%,#b4a58f 100%)}
+.hero:before{z-index:1;background:linear-gradient(90deg,rgba(12,22,25,.34) 0%,rgba(12,22,25,.13) 36%,transparent 72%),linear-gradient(0deg,rgba(15,22,22,.16),transparent 42%)}
+.build-visual{position:absolute;z-index:2;inset:0;overflow:hidden;background:linear-gradient(118deg,#35464a 0%,#62736f 43%,#b4a58f 100%)}
+.build-visual:after{content:"";position:absolute;z-index:2;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(13,24,27,.42) 0%,rgba(13,24,27,.16) 34%,transparent 68%)}
 #construction3d{position:absolute;z-index:1;inset:0;width:100%;height:100%;display:block}
 .construction-photo-backdrop{display:none}
 .build-grain{display:none}
