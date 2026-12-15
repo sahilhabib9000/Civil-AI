@@ -1380,7 +1380,7 @@ document.addEventListener("input", function(event) {
  const title=document.getElementById('buildStageName'),meta=document.getElementById('buildStageMeta');
  if(!canvas||!window.THREE)return;
  const T=window.THREE,scene=new T.Scene();scene.background=null;scene.fog=null;
- const camera=new T.PerspectiveCamera(34,1,.1,220);camera.position.set(25,23,31);camera.lookAt(0,8.8,0);
+ const camera=new T.PerspectiveCamera(38,1,.1,220);camera.position.set(28,26,34);camera.lookAt(0,8.5,0);
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;renderer.physicallyCorrectLights=true;
  scene.add(new T.HemisphereLight(0xe8f0ed,0x59634f,2.1));
  const sun=new T.DirectionalLight(0xffe0b8,3.1);sun.position.set(-12,22,13);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;scene.add(sun);
@@ -1445,10 +1445,7 @@ document.addEventListener("input", function(event) {
  const siteMat=mat(0x887b66,1),roadMat=mat(0x555957,1),yellow=mat(0xe3ad35,.58),darkMetal=mat(0x343b3b,.62,.35),rubber=mat(0x202323,1),steelMat=mat(0x9aa19d,.42,.58),glassCab=new T.MeshStandardMaterial({color:0x8ba8aa,roughness:.2,metalness:.12,transparent:true,opacity:.58});
  box(group,58,.28,44,0,-.24,0,siteMat,false);
  box(group,50,.045,5,0,-.075,11.8,roadMat,false);
- // Uneven earth shoulders, stockpiled aggregate and real-site material staging
- for(const p of [[-15,.0,-7,4.8,1.05,3.2],[14,.0,-10,5.2,1.25,3.8],[-13,.0,11,3.8,.72,2.8],[15,.0,11,3.2,.65,2.4]]){
-   const mound=new T.Mesh(new T.SphereGeometry(1,18,10),gravel);mound.position.set(p[0],p[1]+.2,p[2]);mound.scale.set(p[3],p[4],p[5]);mound.castShadow=true;mound.receiveShadow=true;group.add(mound);
- }
+ // Earth shoulders and loose soil mounds removed for a clean, level site presentation.
  // Timber formwork stacks and bundled reinforcement bars at the work-zone edge
  for(let n=0;n<5;n++)for(let k=0;k<4;k++)box(group,3.8,.12,.16,-15+n*.18,.18+k*.16,-1.5+n*.55,formwork,false);
  for(let n=0;n<8;n++){
@@ -1486,7 +1483,7 @@ document.addEventListener("input", function(event) {
  const cable=box(trolley,.045,3.0,.045,0,-1.55,0,steelMat);
  box(trolley,.32,.22,.32,0,-3.15,0,yellow);
  // Excavator on the right-hand working pad; articulated boom and bucket
- const excavator=new T.Group();excavator.position.set(10.2,0,5.9);excavator.rotation.y=-.35;group.add(excavator);
+ const excavator=new T.Group();excavator.position.set(9.0,0,9.0);excavator.rotation.y=-.35;group.add(excavator);
  box(excavator,3.0,.55,1.45,0,.95,0,yellow);
  for(const z of [-.78,.78]){
    const track=box(excavator,3.35,.48,.28,0,.48,z,rubber);
@@ -1498,14 +1495,14 @@ document.addEventListener("input", function(event) {
  const boom2=box(excavator,.34,2.25,.36,2.15,4.0,-.12,yellow);boom2.rotation.z=.48;
  const bucket=box(excavator,.82,.58,.72,3.05,3.0,-.12,darkMetal);bucket.rotation.z=-.3;
  // Vibratory roller compactor at the front-left, clear of the building facade
- const roller=new T.Group();roller.position.set(-9.0,0,7.8);roller.rotation.y=.22;group.add(roller);
+ const roller=new T.Group();roller.position.set(-7.0,0,10.5);roller.rotation.y=.22;group.add(roller);
  const drum=new T.Mesh(new T.CylinderGeometry(.82,.82,1.45,24),steelMat);drum.rotation.z=Math.PI/2;drum.position.set(-.95,.88,0);roller.add(drum);
  box(roller,1.8,.48,1.45,.65,1.15,0,yellow);
  box(roller,1.0,.9,1.05,.78,1.78,0,glassCab);
  box(roller,.75,.18,1.0,.75,2.28,0,yellow);
  const rearWheel=new T.Mesh(new T.CylinderGeometry(.62,.62,1.15,20),rubber);rearWheel.rotation.z=Math.PI/2;rearWheel.position.set(1.55,.68,0);roller.add(rearWheel);
  // Heavy wheel loader on the far-right haul road, with raised articulated bucket
- const loader=new T.Group();loader.position.set(8.6,0,-8.8);loader.rotation.y=-.8;group.add(loader);
+ const loader=new T.Group();loader.position.set(10.5,0,-11.5);loader.rotation.y=-.8;group.add(loader);
  box(loader,2.7,.75,1.45,-.15,1.12,0,yellow);
  box(loader,1.35,1.25,1.2,.45,2.0,0,glassCab);
  for(const x of [-1.0,1.15])for(const z of [-.83,.83]){
