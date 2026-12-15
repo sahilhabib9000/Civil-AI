@@ -1381,14 +1381,17 @@ document.addEventListener("input", function(event) {
  if(!canvas||!window.THREE)return;
  const T=window.THREE,scene=new T.Scene();scene.background=null;scene.fog=null;
  const camera=new T.PerspectiveCamera(34,1,.1,220);camera.position.set(25,23,31);camera.lookAt(0,8.8,0);
- const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+ const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;renderer.physicallyCorrectLights=true;
  scene.add(new T.HemisphereLight(0xe8f0ed,0x59634f,2.1));
  const sun=new T.DirectionalLight(0xffe0b8,3.1);sun.position.set(-12,22,13);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;scene.add(sun);
  const mat=(color,rough=.78,metal=0)=>new T.MeshStandardMaterial({color,roughness:rough,metalness:metal});
- const concrete=mat(0xb8b8ae),concreteSide=mat(0x777d7a),column=mat(0xc8c8bd),wall=mat(0xd8d2c5),wood=mat(0x76533b),roof=mat(0x303b40,.48),accent=mat(0x394b50,.48,.18),glass=new T.MeshPhysicalMaterial({color:0x7fa7ad,roughness:.12,metalness:.18,transparent:true,opacity:.82,clearcoat:.8,clearcoatRoughness:.12});
+ // Subtle procedural surface grain breaks the toy-like flat finish and gives cast concrete and compacted soil real material response.
+ function grainTexture(base,spread,repeatX,repeatY){const cv=document.createElement('canvas');cv.width=cv.height=256;const cx=cv.getContext('2d'),im=cx.createImageData(256,256);for(let i=0;i<im.data.length;i+=4){const n=(Math.random()-.5)*spread,v=Math.max(0,Math.min(255,base+n));im.data[i]=v;im.data[i+1]=v;im.data[i+2]=v;im.data[i+3]=255}cx.putImageData(im,0,0);const tx=new T.CanvasTexture(cv);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set(repeatX,repeatY);tx.colorSpace=T.SRGBColorSpace;return tx}
+ const concreteTex=grainTexture(184,34,2,2),soilTex=grainTexture(126,54,5,4);
+ const concrete=new T.MeshStandardMaterial({color:0xb9b9b1,map:concreteTex,bumpMap:concreteTex,bumpScale:.075,roughness:.94}),concreteSide=mat(0x777d7a,.96),column=new T.MeshStandardMaterial({color:0xc7c7be,map:concreteTex,bumpMap:concreteTex,bumpScale:.055,roughness:.92}),wall=mat(0xd8d2c5,.92),wood=mat(0x76533b,.9),roof=mat(0x303b40,.68),accent=mat(0x394b50,.58,.18),glass=new T.MeshPhysicalMaterial({color:0x7fa7ad,roughness:.2,metalness:.12,transparent:true,opacity:.88,clearcoat:.65,clearcoatRoughness:.2});
  const group=new T.Group();scene.add(group);
  function box(parent,w,h,d,x,y,z,material,cast=true){const m=new T.Mesh(new T.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m}
- const parts={foundation:new T.Group(),frame:new T.Group(),walls:new T.Group(),glazing:new T.Group(),roof:new T.Group()};
+ const parts={foundation:new T.Group(),frame:new T.Group(),slabs:new T.Group(),walls:new T.Group(),glazing:new T.Group(),roof:new T.Group()};
  Object.values(parts).forEach(g=>group.add(g));
  // Reinforced footing pads and a continuous plinth slab
  for(const x of [-5.4,-1.8,1.8,5.4])for(const z of [-3.7,0,3.7]){box(parts.foundation,1.7,.55,1.7,x,.28,z,concrete);box(parts.foundation,.48,.35,.48,x,.72,z,concreteSide)}
@@ -1397,7 +1400,8 @@ document.addEventListener("input", function(event) {
  const xs=[-5.4,-1.8,1.8,5.4],zs=[-3.7,0,3.7],floorYs=[3.35,6.75,10.15,13.55,16.95];
  for(const y of [1.65,5.05,8.45,11.85,15.25])for(const x of xs)for(const z of zs)box(parts.frame,.34,3.45,.34,x,y+1.72,z,column);
  for(const y of floorYs){for(const z of zs)box(parts.frame,11.2,.34,.34,0,y,z,column);for(const x of xs)box(parts.frame,.34,.34,7.4,x,y,0,column)}
- for(const y of [3.48,6.88,10.28,13.68,17.08])box(parts.frame,11.8,.32,8.1,0,y,0,concrete);
+ // Floor plates are deliberately held back until after the exposed RCC frame stage: columns and beams stay clearly visible.
+ for(const y of [3.48,6.88,10.28,13.68,17.08])box(parts.slabs,11.8,.22,8.1,0,y,0,concrete);
  // Commercial facade: solid side cores and repeated glazed front elevations
  for(const y of [2.0,5.4,8.8,12.2,15.6]){
    box(parts.walls,11.2,2.65,.22,0,y,-3.82,wall);
@@ -1422,7 +1426,7 @@ document.addEventListener("input", function(event) {
  for(let x=-5.2;x<=5.2;x+=1.3)box(parts.roof,.12,1.0,2.4,x,19.35,-1.8,wood);
 
  // Construction site ground, haul road and safety perimeter
- const siteMat=mat(0x887b66,1),roadMat=mat(0x555957,1),yellow=mat(0xe3ad35,.58),darkMetal=mat(0x343b3b,.62,.35),rubber=mat(0x202323,1),steelMat=mat(0x9aa19d,.42,.58),glassCab=new T.MeshStandardMaterial({color:0x8ba8aa,roughness:.2,metalness:.12,transparent:true,opacity:.58});
+ const siteMat=new T.MeshStandardMaterial({color:0x9a8d78,map:soilTex,bumpMap:soilTex,bumpScale:.22,roughness:1}),roadMat=mat(0x555957,.98),yellow=mat(0xc99a38,.72),darkMetal=mat(0x343b3b,.72,.28),rubber=mat(0x202323,.98),steelMat=mat(0x9aa19d,.56,.48),glassCab=new T.MeshStandardMaterial({color:0x8ba8aa,roughness:.28,metalness:.1,transparent:true,opacity:.7});
  box(group,52,.22,38,0,-.20,0,siteMat,false);
  box(group,50,.035,5,0,-.075,11.8,roadMat,false);
  // Tower crane at the rear-left edge: lattice mast, slewing deck, jib and hanging hook
@@ -1484,9 +1488,9 @@ document.addEventListener("input", function(event) {
    const cone=new T.Mesh(new T.ConeGeometry(.22,.7,12),yellow);cone.position.set(x,.35,z);group.add(cone);
  }
  // Slow crane slewing gives the site a live-work feel without distracting from the building
- const stageNames=[['Bare land','SITE READY · 00%'],['Foundation and plinth','FOUNDATION · 18%'],['Five-storey RCC frame','STRUCTURE · 42%'],['Commercial facade and walls','FACADE · 64%'],['Glazing, roof and crown','FINISHING · 84%'],['Completed commercial building','COMPLETED · 100%']];
- const order=['foundation','frame','walls','glazing','roof'];
- function setProgress(p){p=Math.max(0,Math.min(100,p));const ranges=[[0,18],[18,42],[42,64],[64,82],[82,100]];order.forEach((key,i)=>{const [a,b]=ranges[i];const t=Math.max(0,Math.min(1,(p-a)/(b-a)));parts[key].visible=t>0;parts[key].scale.set(1,Math.max(.001,t),1);parts[key].position.y=(1-t)*-1.5});let idx=0;for(let i=0;i<stageNames.length;i++)if(p>=[0,18,42,64,84,100][i])idx=i;title.textContent=stageNames[idx][0];meta.textContent=String(Math.round(p)).padStart(2,'0')+'% · '+stageNames[idx][1].split(' · ')[0];if(slider&&document.activeElement!==slider)slider.value=String(Math.round(p));return p}
+ const stageNames=[['Bare land','SITE READY · 00%'],['Foundation and starter columns','FOUNDATION · 18%'],['Exposed RCC beam and column frame','RCC FRAME · 48%'],['Floor slabs and masonry','SLABS & WALLS · 68%'],['Glazing, roof and crown','FINISHING · 88%'],['Completed commercial building','COMPLETED · 100%']];
+ const order=['foundation','frame','slabs','walls','glazing','roof'];
+ function setProgress(p){p=Math.max(0,Math.min(100,p));const ranges=[[0,18],[18,48],[48,60],[60,76],[76,90],[90,100]];order.forEach((key,i)=>{const [a,b]=ranges[i];const t=Math.max(0,Math.min(1,(p-a)/(b-a)));parts[key].visible=t>0;parts[key].scale.set(1,Math.max(.001,t),1);parts[key].position.y=(1-t)*-1.5});let idx=0;for(let i=0;i<stageNames.length;i++)if(p>=[0,18,48,68,88,100][i])idx=i;title.textContent=stageNames[idx][0];meta.textContent=String(Math.round(p)).padStart(2,'0')+'% · '+stageNames[idx][1].split(' · ')[0];if(slider&&document.activeElement!==slider)slider.value=String(Math.round(p));return p}
  let manual=false,progress=0,start=performance.now(),duration=19000;
  slider?.addEventListener('input',()=>{manual=true;progress=setProgress(Number(slider.value))});
  const resize=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};new ResizeObserver(resize).observe(canvas);resize();
