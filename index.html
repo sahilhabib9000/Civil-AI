@@ -139,6 +139,88 @@
 }
 </style>
 
+
+<style id="civil-live-engineering-showcase">
+/* Civil-engineering product showcase: lightweight animated CSS 3D models */
+.showcase-heading{display:flex;align-items:end;justify-content:space-between;gap:32px;margin-bottom:48px}
+.showcase-heading>div{max-width:720px}.showcase-heading small,.showcase-copy>small,.premium-model-card>small{font-size:9px;letter-spacing:.2em;font-weight:800;color:#c98a5d}
+.showcase-heading h2{font:400 clamp(42px,6vw,78px)/.98 Georgia,serif;letter-spacing:-.055em;margin:17px 0 0}
+.showcase-heading h2 em{color:#d4a47d}.showcase-heading>p{max-width:360px;color:#aeb8b4;font-size:12px;line-height:1.9;margin:0 0 5px}
+.engineering-showcase{background:#172329;color:#f4f0e7;padding:112px clamp(24px,8vw,120px)}
+.engineering-showcase .showcase-list{border-top:1px solid rgba(255,255,255,.18)}
+.showcase-row{display:grid;grid-template-columns:.8fr 1.2fr;gap:7vw;align-items:center;padding:32px 0;border-bottom:1px solid rgba(255,255,255,.18);text-decoration:none;color:inherit}
+.showcase-row.reverse{grid-template-columns:1.2fr .8fr}.showcase-row.reverse .showcase-copy{grid-column:2;grid-row:1}.showcase-row.reverse .model-stage{grid-column:1;grid-row:1}
+.showcase-copy h3{font:400 clamp(28px,3.2vw,43px) Georgia,serif;margin:13px 0}.showcase-copy p{color:#aeb8b4;font-size:12px;line-height:1.85;max-width:390px}.showcase-copy>span{display:inline-block;margin-top:14px;color:#e5b48c;font-size:9px;letter-spacing:.15em;font-weight:800}.showcase-row:hover .showcase-copy>span{color:#f6d5b8}
+.model-stage{height:270px;position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 62%,rgba(111,145,137,.32),transparent 62%),linear-gradient(145deg,#243b40,#101a20);border:1px solid rgba(218,225,207,.18);perspective:850px}
+.model-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(205,218,200,.11) 1px,transparent 1px),linear-gradient(90deg,rgba(205,218,200,.11) 1px,transparent 1px);background-size:28px 28px;transform:perspective(400px) rotateX(58deg) scale(1.45);transform-origin:center 90%;opacity:.75}
+.model-stage label{position:absolute;left:18px;bottom:15px;color:#d9b18f;font-size:8px;letter-spacing:.2em;font-weight:800}
+.model-base{position:absolute;width:190px;height:115px;left:50%;top:52%;transform:translate(-50%,-50%) rotateX(58deg) rotateZ(-35deg);background:linear-gradient(135deg,#c5c3b5,#747e79);box-shadow:0 20px 25px #081116}
+.model-pour{position:absolute;width:150px;height:80px;left:50%;top:42%;transform:translate(-50%,-50%) rotateX(58deg) rotateZ(-35deg) scaleY(.1);background:linear-gradient(135deg,#d6d1c4,#9ba39a);animation:pour-rise 4s ease-in-out infinite}
+.model-rebar{position:absolute;width:155px;height:4px;left:calc(50% - 77px);top:42%;background:#d99a68;transform:rotate(-22deg);box-shadow:0 16px #d99a68,0 32px #d99a68;animation:rebar-shift 4s ease-in-out infinite}
+.model-rebar.second{transform:rotate(22deg);opacity:.7}
+.model-form{position:absolute;width:170px;height:75px;left:50%;top:42%;transform:translate(-50%,-50%) rotateX(58deg) rotateZ(-35deg);border:7px solid #8d765d}
+.model-cube{position:absolute;width:48px;height:48px;left:calc(50% + 88px);top:48%;background:linear-gradient(135deg,#d7d4c8,#777e78);transform:rotateX(58deg) rotateZ(-35deg);box-shadow:8px 8px 0 #555e5b;animation:cube-bob 3s ease-in-out infinite}
+.steel-cage{position:absolute;left:50%;top:49%;width:150px;height:145px;transform:translate(-50%,-50%) rotateY(-24deg) rotateX(12deg);transform-style:preserve-3d;animation:cage-turn 9s linear infinite}
+.steel-cage i{position:absolute;top:0;bottom:0;width:5px;background:linear-gradient(90deg,#7f8d91,#e2ad7e,#6e797d);box-shadow:0 0 12px #d99a68}.steel-cage i:nth-child(1){left:12px}.steel-cage i:nth-child(2){left:52px}.steel-cage i:nth-child(3){left:92px}.steel-cage i:nth-child(4){left:132px}
+.steel-cage b{position:absolute;left:0;right:0;height:5px;background:#d89b6c;box-shadow:0 0 8px #d89b6c}.steel-cage b:nth-of-type(1){top:15px}.steel-cage b:nth-of-type(2){top:65px}.steel-cage b:nth-of-type(3){top:115px}.steel-cage b:nth-of-type(4){top:140px}
+.brick-wall{position:absolute;width:220px;height:150px;left:50%;top:48%;transform:translate(-50%,-50%) rotateX(10deg) rotateY(-22deg);display:grid;grid-template-columns:repeat(4,1fr);gap:4px;animation:wall-rise 5s ease-in-out infinite}
+.brick-wall i{background:linear-gradient(145deg,#bd8060,#744b3d);border:1px solid rgba(255,221,190,.3);box-shadow:4px 5px 8px #0b1518}
+.brick-wall i:nth-child(4n+1){transform:translateX(10px)}.brick-wall i:nth-child(4n+3){transform:translateX(-8px)}
+.ai-orbit{position:absolute;width:190px;height:110px;left:50%;top:48%;border:1px solid rgba(220,181,143,.65);border-radius:50%;transform:translate(-50%,-50%) rotateX(68deg);animation:orbit-spin 8s linear infinite}.orbit-two{width:125px;height:200px;transform:translate(-50%,-50%) rotateY(68deg);animation-direction:reverse}
+.ai-core{position:absolute;left:50%;top:47%;width:82px;height:82px;transform:translate(-50%,-50%) rotateY(24deg) rotateX(18deg);background:linear-gradient(145deg,#d8b38d,#7d8d83);box-shadow:0 15px 35px #071216;display:grid;place-items:center;color:#15252a;font:800 22px Arial}
+.ai-core i{position:absolute;width:110px;height:1px;background:#edbd8d;transform:rotate(45deg)}.ai-core i:nth-child(2){transform:rotate(-45deg)}.ai-core i:nth-child(3){transform:rotate(90deg)}
+.premium-showcase{background:#e7e1d6;color:#202b2d;padding:112px clamp(24px,8vw,120px)}
+.premium-showcase .showcase-heading>p{color:#606963}.premium-showcase .showcase-heading small{color:#9c5e3d}.premium-showcase .showcase-heading h2 em{color:#9e684a}
+.premium-model-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.premium-model-card{display:block;text-decoration:none;color:inherit;background:#f4f0e8;border:1px solid #d2c9b9;padding:12px;transition:transform .25s,box-shadow .25s}
+.premium-model-card:hover{transform:translateY(-5px);box-shadow:0 16px 35px rgba(41,49,45,.12)}
+.model-stage.mini{height:190px;margin-bottom:18px;background:radial-gradient(ellipse at 50% 60%,rgba(127,151,137,.35),transparent 65%),linear-gradient(145deg,#263d40,#111e23)}
+.premium-model-card>small{color:#9b6749}.premium-model-card h3{font:400 21px Georgia,serif;margin:8px 0}.premium-model-card p{font-size:11px;line-height:1.7;color:#68706b;margin:0 0 10px;min-height:38px}
+.boq-blueprint,.takeoff-plan{position:absolute;width:145px;height:100px;left:50%;top:46%;transform:translate(-50%,-50%) rotateX(58deg) rotateZ(-25deg);border:2px solid #d5b08c;background:repeating-linear-gradient(0deg,transparent 0 17px,rgba(216,181,145,.6) 18px 19px),repeating-linear-gradient(90deg,transparent 0 22px,rgba(216,181,145,.6) 23px 24px);box-shadow:0 15px 22px #0a1418}
+.boq-dimensions{position:absolute;width:165px;height:120px;left:50%;top:46%;transform:translate(-50%,-50%) rotateX(58deg) rotateZ(-25deg);border:1px dashed #f2c59b;animation:dimension-pulse 2s infinite}
+.report-pages{position:absolute;left:50%;top:48%;width:130px;height:120px;transform:translate(-50%,-50%) rotateY(-22deg) rotateX(8deg)}
+.report-pages i{position:absolute;width:80px;height:108px;background:linear-gradient(#e7e0d2 0 20%,#9fb0a4 21% 23%,#e7e0d2 24%);border:1px solid #d1b99f;box-shadow:6px 7px 12px #091317}.report-pages i:nth-child(2){left:25px;transform:translateZ(12px)}.report-pages i:nth-child(3){left:48px;transform:translateZ(24px)}
+.mix-drum{position:absolute;width:100px;height:75px;left:50%;top:46%;border-radius:50%;transform:translate(-50%,-50%) rotate(-24deg);background:linear-gradient(90deg,#9aaba3,#d2c4ac,#526d6c);box-shadow:0 15px 20px #0b1518;animation:drum-turn 5s linear infinite}
+.mix-cube{position:absolute;width:42px;height:42px;left:calc(50% + 65px);top:55%;background:#b8bdb0;transform:rotateX(55deg) rotateZ(30deg);box-shadow:5px 5px 0 #727d78}
+.takeoff-scan{position:absolute;left:50%;top:46%;width:160px;height:2px;background:#f4c08b;transform:translateX(-50%);box-shadow:0 0 14px #f4c08b;animation:scan-pass 3s ease-in-out infinite}
+.cost-bars{position:absolute;left:50%;top:55%;height:115px;display:flex;align-items:end;gap:12px;transform:translate(-50%,-50%) perspective(300px) rotateY(-20deg)}
+.cost-bars i{width:20px;background:linear-gradient(#e4b78d,#6d8d84);box-shadow:5px 6px 8px #0a1418;animation:bar-grow 2.5s ease-in-out infinite alternate}.cost-bars i:nth-child(1){height:35%}.cost-bars i:nth-child(2){height:65%;animation-delay:.3s}.cost-bars i:nth-child(3){height:48%;animation-delay:.6s}.cost-bars i:nth-child(4){height:88%;animation-delay:.9s}.cost-bars i:nth-child(5){height:72%;animation-delay:1.2s}
+.struct-frame{position:absolute;left:50%;top:48%;width:160px;height:120px;transform:translate(-50%,-50%) perspective(400px) rotateY(-22deg);transform-style:preserve-3d}
+.struct-frame i{position:absolute;top:0;bottom:0;width:6px;background:#d5a77d;box-shadow:0 0 9px #d5a77d}.struct-frame i:nth-child(1){left:10px}.struct-frame i:nth-child(2){left:77px}.struct-frame i:nth-child(3){right:10px}
+.struct-frame b{position:absolute;left:0;right:0;height:6px;background:#d5a77d}.struct-frame b:nth-of-type(1){top:10px}.struct-frame b:nth-of-type(2){bottom:10px;transform:skewY(-7deg);animation:beam-deflect 2.5s ease-in-out infinite}
+.project-timeline{position:absolute;left:50%;top:48%;width:190px;transform:translate(-50%,-50%) rotateX(48deg)}
+.project-timeline i{display:block;height:12px;margin:13px 0;background:linear-gradient(90deg,#d5a77d 0 65%,rgba(225,229,211,.15) 65%);box-shadow:0 4px 8px #091317;animation:timeline-progress 4s ease-in-out infinite alternate}.project-timeline i:nth-child(2){width:85%;margin-left:15%;animation-delay:.5s}.project-timeline i:nth-child(3){width:70%;animation-delay:1s}.project-timeline i:nth-child(4){width:92%;margin-left:8%;animation-delay:1.5s}
+.team-buildings{position:absolute;left:50%;top:54%;width:200px;height:130px;transform:translate(-50%,-50%)}
+.team-buildings i{position:absolute;bottom:0;width:48px;height:80px;background:linear-gradient(90deg,#6f8980,#d4b18c);border:1px solid #d9c4a8;transform:skewY(-8deg);box-shadow:8px 10px 12px #0b1518;animation:team-rise 3s ease-in-out infinite alternate}.team-buildings i:nth-child(1){left:10px;height:55px}.team-buildings i:nth-child(2){left:76px;height:105px;animation-delay:.5s}.team-buildings i:nth-child(3){left:142px;height:78px;animation-delay:1s}
+.plan-model{height:115px;position:relative;margin:-8px -5px 15px;overflow:hidden;perspective:500px;background:radial-gradient(ellipse at 50% 70%,rgba(203,172,137,.25),transparent 65%)}
+.plan-model:before{content:"";position:absolute;left:50%;bottom:15px;width:130px;height:42px;transform:translateX(-50%) rotateX(58deg) rotateZ(-25deg);background:#9aab9e;box-shadow:0 12px 15px rgba(0,0,0,.3)}
+.plan-model i{position:absolute;bottom:28px;width:24px;height:50px;background:linear-gradient(90deg,#788b81,#d7c2a4);box-shadow:5px 5px 9px rgba(0,0,0,.3);transform:skewY(-8deg);animation:team-rise 3s ease-in-out infinite alternate}
+.plan-model i:nth-child(1){left:calc(50% - 34px);height:34px}.plan-model i:nth-child(2){left:50%;height:58px;animation-delay:.4s}.plan-model i:nth-child(3){left:calc(50% + 34px);height:44px;animation-delay:.8s}.plan-model i:nth-child(4){left:calc(50% - 68px);height:26px;animation-delay:1.2s}
+.plan-model b{position:absolute;left:calc(50% - 48px);bottom:75px;width:100px;height:5px;background:#d5a77d;transform:rotate(-8deg)}
+.plan-professional i{width:20px}.plan-team i{width:22px}
+.pricing-scene{background:#202a28}.pricing-heading{margin-bottom:20px}.pricing-heading>p{color:#bac1b8}.pricing-scene .showcase-heading h2{color:#f4f0e7}.pricing-scene .showcase-heading h2 em{color:#d4a47d}
+.pricing-wrap{margin-top:35px;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;border:0}
+.plan{padding:24px 25px;background:rgba(244,240,231,.045);border:1px solid rgba(255,255,255,.16)!important}
+.plan.featured{background:rgba(211,172,137,.13);border-color:rgba(211,172,137,.55)!important}
+.plan-label{color:#e2b58e}.plan p{min-height:50px}.plan a{border-color:rgba(255,255,255,.42)}.pricing-note{font-size:10px;color:#b4b9ae;margin-top:18px}
+@keyframes pour-rise{0%,20%{transform:translate(-50%,-50%) rotateX(58deg) rotateZ(-35deg) scaleY(.08)}65%,100%{transform:translate(-50%,-50%) rotateX(58deg) rotateZ(-35deg) scaleY(1)}}
+@keyframes rebar-shift{0%,100%{filter:brightness(.9)}50%{filter:brightness(1.4)}}
+@keyframes cube-bob{0%,100%{translate:0 0}50%{translate:0 -12px}}
+@keyframes cage-turn{0%{transform:translate(-50%,-50%) rotateY(-24deg) rotateX(12deg)}100%{transform:translate(-50%,-50%) rotateY(336deg) rotateX(12deg)}}
+@keyframes wall-rise{0%,15%{clip-path:inset(100% 0 0)}70%,100%{clip-path:inset(0)}}
+@keyframes orbit-spin{to{rotate:360deg}}
+@keyframes dimension-pulse{0%,100%{opacity:.35;scale:.9}50%{opacity:1;scale:1.06}}
+@keyframes drum-turn{to{rotate:336deg}}
+@keyframes scan-pass{0%,100%{translate:0 -45px;opacity:.2}50%{translate:0 45px;opacity:1}}
+@keyframes bar-grow{from{scale:1 .55}to{scale:1 1}}
+@keyframes beam-deflect{0%,100%{transform:skewY(-2deg)}50%{transform:skewY(-10deg)}}
+@keyframes timeline-progress{from{filter:brightness(.7)}to{filter:brightness(1.4)}}
+@keyframes team-rise{from{transform:translateY(10px) skewY(-8deg)}to{transform:translateY(0) skewY(-8deg)}}
+@media(max-width:950px){.premium-model-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.showcase-heading{display:block}.showcase-heading>p{margin-top:18px;max-width:520px}}
+@media(max-width:700px){.showcase-row,.showcase-row.reverse{grid-template-columns:1fr;gap:20px;padding:26px 0}.showcase-row.reverse .showcase-copy,.showcase-row.reverse .model-stage{grid-column:1;grid-row:auto}.showcase-copy{order:0}.model-stage{order:1;height:230px}.premium-model-grid{grid-template-columns:1fr 1fr;gap:10px}.model-stage.mini{height:145px}.premium-model-card{padding:9px}.premium-model-card h3{font-size:17px}.premium-model-card p{font-size:10px}.pricing-wrap{grid-template-columns:1fr}.plan-model{height:95px}}
+@media(max-width:430px){.premium-model-grid{grid-template-columns:1fr}.model-stage.mini{height:180px}.showcase-heading h2{font-size:42px}}
+@media(prefers-reduced-motion:reduce){.model-stage *, .plan-model *{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
 <header class="site-header"><a class="logo" href="#">CIVIL<span>.</span>AI</a><nav class="site-nav" aria-label="Main navigation"><a href="#tools">Platform</a><a href="#tools">Free Tools</a><a href="#plans">Plans</a><a href="#about">About</a><a href="account.html">Account</a><a class="nav-cta" href="premium-workspace.html">Enter Workspace ↗</a></nav></header>
@@ -151,17 +233,33 @@
   <div class="build-caption"><span>ONE PROJECT · ONE CONTINUOUS 3D MODEL</span><strong id="buildStageName">A clear plot. A new project begins.</strong><small id="buildStageMeta">00% · BARE LAND</small></div>
   <div class="build-controls"><span>BARE LAND</span><input id="buildScrubber" type="range" min="0" max="100" value="0" aria-label="Preview construction stages"><span>FINISHED</span></div>
 </div></section>
-<section class="tools-scene" id="tools"><div class="tools-heading"><div><div class="intro-label">04 / Open access</div><h2>Start building. For free.</h2></div><p>Useful everyday tools are available without registration. The AI Engineering Assistant remains free to use.</p></div><div class="tools-grid">
-<a class="tool-tile" href="#civil-concrete"><small>Free calculator</small><h3>Concrete Calculator</h3><p>Concrete volume and material estimates.</p></a>
-<a class="tool-tile" href="#steel-calculator"><small>Free calculator</small><h3>Steel Calculator</h3><p>Theoretical reinforcement bar weight.</p></a>
-<a class="tool-tile" href="#brick-calculator"><small>Free calculator</small><h3>Brick Calculator</h3><p>Brickwork and mortar estimates.</p></a>
-<a class="tool-tile" href="#ai-assistant"><small>Always free</small><h3>AI Engineering Assistant</h3><p>Explore civil-engineering questions.</p></a>
-</div></section>
-<section class="pricing-scene" id="plans"><div class="scene-head"><small>05 / Premium access</small><h2>More room for bigger projects.</h2><p>Choose the monthly capacity that fits your engineering workload. Free tools remain available to everyone.</p></div><div class="pricing-wrap">
-<article class="plan"><div class="plan-label">For individuals</div><h3>Individual</h3><div class="price">₹599 <small>/ month</small></div><p>Advanced tools for independent engineering work.</p><a href="premium.html">Explore plan ↗</a></article>
-<article class="plan featured"><div class="plan-label">For growing practices</div><h3>Professional</h3><div class="price">₹1,299 <small>/ month</small></div><p>More monthly capacity for professionals and active projects.</p><a href="premium.html">Explore plan ↗</a></article>
-<article class="plan"><div class="plan-label">For engineering teams</div><h3>Engineering Team</h3><div class="price">₹2,999 <small>/ month</small></div><p>Team plan with up to five seats and expanded capacity.</p><a href="premium.html">Explore plan ↗</a></article>
-</div><p style="font-size:10px;color:#aeb4ad;margin-top:18px">International pricing and exact monthly feature limits are available on the Premium Plans page.</p></section>
+<section class="tools-scene engineering-showcase" id="tools">
+  <div class="showcase-heading"><div><small>04 / OPEN ACCESS · ALWAYS FREE</small><h2>Everyday engineering.<br><em>Built in 3D.</em></h2></div><p>Explore each free tool through a live, animated engineering model. Open a calculator or ask the AI assistant—no registration required.</p></div>
+  <div class="showcase-list">
+    <a class="showcase-row" href="#civil-concrete"><div class="showcase-copy"><small>FREE TOOL 01</small><h3>Concrete Calculator</h3><p>Watch a concrete pour take shape layer by layer, with formwork and reinforcement details.</p><span>OPEN CONCRETE CALCULATOR ↗</span></div><div class="model-stage model-concrete" aria-hidden="true"><div class="model-grid"></div><div class="model-base"></div><div class="model-pour"></div><i class="model-rebar"></i><i class="model-rebar second"></i><i class="model-form"></i><b class="model-cube"></b><label>CONCRETE · VOLUME</label></div></a>
+    <a class="showcase-row reverse" href="#steel-calculator"><div class="showcase-copy"><small>FREE TOOL 02</small><h3>Steel Calculator</h3><p>A rotating reinforcement cage reveals the bars and structural grid behind steel-weight calculations.</p><span>OPEN STEEL CALCULATOR ↗</span></div><div class="model-stage model-steel" aria-hidden="true"><div class="model-grid"></div><div class="steel-cage"><i></i><i></i><i></i><i></i><b></b><b></b><b></b><b></b></div><label>REINFORCEMENT · BAR WEIGHT</label></div></a>
+    <a class="showcase-row" href="#brick-calculator"><div class="showcase-copy"><small>FREE TOOL 03</small><h3>Brick Calculator</h3><p>See a masonry wall rise course by course, showing the real building element behind the estimate.</p><span>OPEN BRICK CALCULATOR ↗</span></div><div class="model-stage model-brick" aria-hidden="true"><div class="model-grid"></div><div class="brick-wall"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><label>MASONRY · BRICKWORK</label></div></a>
+    <a class="showcase-row reverse" href="#ai-assistant"><div class="showcase-copy"><small>FREE TOOL 04</small><h3>AI Engineering Assistant</h3><p>Explore a live technical workspace with an evolving structural model and engineering data cues.</p><span>ASK THE AI ASSISTANT ↗</span></div><div class="model-stage model-ai" aria-hidden="true"><div class="model-grid"></div><div class="ai-orbit orbit-one"></div><div class="ai-orbit orbit-two"></div><div class="ai-core"><i></i><i></i><i></i><b>AI</b></div><label>ENGINEERING INTELLIGENCE</label></div></a>
+  </div>
+</section>
+<section class="premium-showcase" id="premium-tools">
+  <div class="showcase-heading"><div><small>05 / PROFESSIONAL WORKFLOWS · PREMIUM</small><h2>From drawing to delivery.<br><em>One engineering workspace.</em></h2></div><p>See how each premium workflow connects to real civil-engineering work—from quantities and reports to analysis and project coordination.</p></div>
+  <div class="premium-model-grid">
+    <a class="premium-model-card" href="premium-workspace.html"><div class="model-stage mini model-boq" aria-hidden="true"><div class="model-grid"></div><div class="boq-blueprint"></div><div class="boq-dimensions"></div><label>MEASURE · QUANTIFY</label></div><small>PREMIUM 01</small><h3>BOQ Generator</h3><p>Build item-wise quantities and cost schedules.</p></a>
+    <a class="premium-model-card" href="premium-workspace.html"><div class="model-stage mini model-report" aria-hidden="true"><div class="model-grid"></div><div class="report-pages"><i></i><i></i><i></i></div><label>PROJECT DOCUMENTS</label></div><small>PREMIUM 02</small><h3>Project Report Generator</h3><p>Turn project inputs into structured reports.</p></a>
+    <a class="premium-model-card" href="premium-workspace.html"><div class="model-stage mini model-mix" aria-hidden="true"><div class="model-grid"></div><div class="mix-drum"></div><div class="mix-cube"></div><label>MIX · TEST · VALIDATE</label></div><small>PREMIUM 03</small><h3>Advanced Mix Design</h3><p>IS 10262 workflow with trial and validation records.</p></a>
+    <a class="premium-model-card" href="premium-workspace.html"><div class="model-stage mini model-takeoff" aria-hidden="true"><div class="model-grid"></div><div class="takeoff-plan"></div><div class="takeoff-scan"></div><label>DRAWING · QUANTITY</label></div><small>PREMIUM 04</small><h3>Drawing / PDF Takeoff</h3><p>Work with drawing-based quantity measurement.</p></a>
+    <a class="premium-model-card" href="premium-workspace.html"><div class="model-stage mini model-cost" aria-hidden="true"><div class="model-grid"></div><div class="cost-bars"><i></i><i></i><i></i><i></i><i></i></div><label>ESTIMATE · CONTROL</label></div><small>PREMIUM 05</small><h3>Advanced Cost Estimation</h3><p>Organise project costs and estimate breakdowns.</p></a>
+    <a class="premium-model-card" href="premium-workspace.html"><div class="model-stage mini model-structure" aria-hidden="true"><div class="model-grid"></div><div class="struct-frame"><i></i><i></i><i></i><b></b><b></b></div><label>STRUCTURAL ANALYSIS</label></div><small>PREMIUM 06</small><h3>Structural Analysis</h3><p>Explore beam and structural response workflows.</p></a>
+    <a class="premium-model-card" href="premium-workspace.html"><div class="model-stage mini model-project" aria-hidden="true"><div class="model-grid"></div><div class="project-timeline"><i></i><i></i><i></i><i></i></div><label>PLAN · SCHEDULE · TRACK</label></div><small>PREMIUM 07</small><h3>Project Management</h3><p>Track tasks, schedules and project progress.</p></a>
+    <a class="premium-model-card" href="premium-workspace.html"><div class="model-stage mini model-team" aria-hidden="true"><div class="model-grid"></div><div class="team-buildings"><i></i><i></i><i></i></div><label>TEAM WORKSPACE</label></div><small>PREMIUM 08</small><h3>Team Shared Projects</h3><p>Team collaboration capabilities for eligible plans.</p></a>
+  </div>
+</section>
+<section class="pricing-scene" id="plans"><div class="showcase-heading pricing-heading"><div><small>06 / PREMIUM ACCESS</small><h2>Choose your engineering<br><em>capacity.</em></h2></div><p>Three monthly plans designed for individual engineers, growing practices and engineering teams. Compare exact limits on the Premium Plans page.</p></div><div class="pricing-wrap">
+<article class="plan"><div class="plan-model plan-individual"><i></i><i></i><b></b></div><div class="plan-label">01 / FOR INDIVIDUALS</div><h3>Individual</h3><div class="price">₹599 <small>/ month</small></div><p>Advanced tools for independent engineering work.</p><a href="premium.html">Explore plan ↗</a></article>
+<article class="plan featured"><div class="plan-model plan-professional"><i></i><i></i><i></i><b></b></div><div class="plan-label">02 / FOR GROWING PRACTICES</div><h3>Professional</h3><div class="price">₹1,299 <small>/ month</small></div><p>More monthly capacity for professionals and active projects.</p><a href="premium.html">Explore plan ↗</a></article>
+<article class="plan"><div class="plan-model plan-team"><i></i><i></i><i></i><i></i><b></b></div><div class="plan-label">03 / FOR ENGINEERING TEAMS</div><h3>Engineering Team</h3><div class="price">₹2,999 <small>/ month</small></div><p>Team plan with up to five seats and expanded capacity.</p><a href="premium.html">Explore plan ↗</a></article>
+</div><p class="pricing-note">International pricing and exact monthly feature limits are available on the Premium Plans page.</p></section>
 <section class="about-band" id="about"><small>06 / About CIVIL AI</small><h2>Designed for the next era of construction.</h2><p>CIVIL AI is building a global digital platform for civil engineering—bringing calculations, AI assistance and project workflows together in one accessible experience.</p></section>
 </main>
 <footer class="site-footer"><span>© 2026 CIVIL AI. All rights reserved.</span><span>Created by <strong style="color:#e8e9dc">Sahil Habib</strong></span><a href="account.html">Account ↗</a></footer>
