@@ -221,6 +221,23 @@
 @media(max-width:430px){.premium-model-grid{grid-template-columns:1fr}.model-stage.mini{height:180px}.showcase-heading h2{font-size:42px}}
 @media(prefers-reduced-motion:reduce){.model-stage *, .plan-model *{animation:none!important;transition:none!important}}
 </style>
+<style id="restore-approved-slate-green-hero">
+/* Restore the slate-green to warm-stone dusk background approved earlier.
+   Keep the solid cast-concrete building and existing readable header styles. */
+.hero{
+  background:linear-gradient(118deg,#35464a 0%,#62736f 43%,#b4a58f 100%) !important;
+}
+.hero:before{
+  z-index:1;
+  background:linear-gradient(90deg,rgba(12,22,25,.34) 0%,rgba(12,22,25,.13) 36%,transparent 72%),linear-gradient(0deg,rgba(15,22,22,.16),transparent 42%) !important;
+}
+.build-visual{
+  background:linear-gradient(118deg,#35464a 0%,#62736f 43%,#b4a58f 100%) !important;
+}
+.build-visual:after{
+  background:linear-gradient(90deg,rgba(13,24,27,.42) 0%,rgba(13,24,27,.16) 34%,transparent 68%) !important;
+}
+</style>
 </head>
 <body>
 <header class="site-header"><a class="logo" href="#">CIVIL<span>.</span>AI</a><nav class="site-nav" aria-label="Main navigation"><a href="#tools">Platform</a><a href="#tools">Free Tools</a><a href="#plans">Plans</a><a href="#about">About</a><a href="account.html">Account</a><a class="nav-cta" href="premium-workspace.html">Enter Workspace ↗</a></nav></header>
