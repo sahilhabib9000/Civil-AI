@@ -221,6 +221,13 @@
 @media(max-width:430px){.premium-model-grid{grid-template-columns:1fr}.model-stage.mini{height:180px}.showcase-heading h2{font-size:42px}}
 @media(prefers-reduced-motion:reduce){.model-stage *, .plan-model *{animation:none!important;transition:none!important}}
 </style>
+<style id="approved-construction-site-palette">
+/* Approved slate-green dusk hero background; retain solid building materials. */
+.hero{background:linear-gradient(118deg,#35464a 0%,#62736f 43%,#b4a58f 100%) !important}
+.hero:before{z-index:1;background:linear-gradient(90deg,rgba(12,22,25,.34) 0%,rgba(12,22,25,.13) 36%,transparent 72%),linear-gradient(0deg,rgba(15,22,22,.16),transparent 42%) !important}
+.build-visual{background:linear-gradient(118deg,#35464a 0%,#62736f 43%,#b4a58f 100%) !important}
+.build-visual:after{background:linear-gradient(90deg,rgba(13,24,27,.42) 0%,rgba(13,24,27,.16) 34%,transparent 68%) !important}
+</style>
 </head>
 <body>
 <header class="site-header"><a class="logo" href="#">CIVIL<span>.</span>AI</a><nav class="site-nav" aria-label="Main navigation"><a href="#tools">Platform</a><a href="#tools">Free Tools</a><a href="#plans">Plans</a><a href="#about">About</a><a href="account.html">Account</a><a class="nav-cta" href="premium-workspace.html">Enter Workspace ↗</a></nav></header>
@@ -1365,6 +1372,69 @@ document.addEventListener("input", function(event) {
  box(parts.glazing,5.2,.18,1.35,-1.8,4.05,-4.45,concrete);box(parts.glazing,.08,1.0,.08,-4.4,4.55,-4.45,wood);box(parts.glazing,.08,1.0,.08,.8,4.55,-4.45,wood);
  // Flat roof with deep fascia and pergola fins
  box(parts.roof,12.5,.42,8.8,0,8.55,0,roof);for(let x=-5.2;x<=5.2;x+=1.3)box(parts.roof,.12,1.0,2.4,x,9.15,-1.8,wood);
+
+ // Construction site ground, haul road and safety perimeter
+ const siteMat=mat(0x887b66,1),roadMat=mat(0x555957,1),yellow=mat(0xe3ad35,.58),darkMetal=mat(0x343b3b,.62,.35),rubber=mat(0x202323,1),steelMat=mat(0x9aa19d,.42,.58),glassCab=new T.MeshStandardMaterial({color:0x8ba8aa,roughness:.2,metalness:.12,transparent:true,opacity:.58});
+ box(group,52,.22,38,0,-.20,0,siteMat,false);
+ box(group,50,.035,5,0,-.075,11.8,roadMat,false);
+ // Tower crane at the rear-left edge: lattice mast, slewing deck, jib and hanging hook
+ const crane=new T.Group();crane.position.set(-10.2,0,-7.0);group.add(crane);
+ const craneMastH=13.2;
+ for(const x of [-.48,.48])for(const z of [-.48,.48]){
+   box(crane,.13,craneMastH,.13,x,craneMastH/2,z,yellow);
+ }
+ for(let y=0.7;y<craneMastH;y+=1.25){
+   for(const z of [-.48,.48])box(crane,.075,.075,.96,0,y,z,steelMat);
+   for(const x of [-.48,.48])box(crane,.96,.075,.075,x,y,0,steelMat);
+   for(const side of [-1,1]){
+     const d1=box(crane,.07,1.28,.07,side*.48,y+.62,0,yellow);d1.rotation.z=side*.72;
+     const d2=box(crane,.07,1.28,.07,side*.48,y+.62,0,yellow);d2.rotation.z=-side*.72;
+   }
+ }
+ box(crane,1.5,.5,1.5,0,craneMastH+.28,0,darkMetal);
+ box(crane,2.0,.55,1.0,0,craneMastH+.78,0,yellow);
+ box(crane,15,.28,.42,4.2,craneMastH+1.15,0,yellow);
+ box(crane,6,.24,.38,-4.0,craneMastH+1.12,0,steelMat);
+ for(let x=-2.4;x<=10.4;x+=1.5)box(crane,.08,.55,.08,x,craneMastH+1.53,0,steelMat);
+ box(crane,.22,.5,.22,10.9,craneMastH+.88,0,darkMetal);
+ const trolley=new T.Group();trolley.position.set(5.5,craneMastH+.7,0);crane.add(trolley);
+ box(trolley,.7,.22,.65,0,0,0,darkMetal);
+ const cable=box(trolley,.045,3.0,.045,0,-1.55,0,steelMat);
+ box(trolley,.32,.22,.32,0,-3.15,0,yellow);
+ // Excavator on the right-hand working pad; articulated boom and bucket
+ const excavator=new T.Group();excavator.position.set(10.2,0,5.9);excavator.rotation.y=-.35;group.add(excavator);
+ box(excavator,3.0,.55,1.45,0,.95,0,yellow);
+ for(const z of [-.78,.78]){
+   const track=box(excavator,3.35,.48,.28,0,.48,z,rubber);
+   for(let x=-1.25;x<=1.26;x+=.62){const wheel=new T.Mesh(new T.CylinderGeometry(.28,.28,.34,16),darkMetal);wheel.rotation.x=Math.PI/2;wheel.position.set(x,.48,z);excavator.add(wheel)}
+ }
+ box(excavator,1.35,1.0,1.2,-.35,1.7,-.05,yellow);
+ box(excavator,.85,.75,.88,-.28,2.12,-.05,glassCab);
+ const boom1=box(excavator,.48,3.0,.48,1.0,3.0,-.12,yellow);boom1.rotation.z=-.38;
+ const boom2=box(excavator,.34,2.25,.36,2.15,4.0,-.12,yellow);boom2.rotation.z=.48;
+ const bucket=box(excavator,.82,.58,.72,3.05,3.0,-.12,darkMetal);bucket.rotation.z=-.3;
+ // Vibratory roller compactor at the front-left, clear of the building facade
+ const roller=new T.Group();roller.position.set(-9.0,0,7.8);roller.rotation.y=.22;group.add(roller);
+ const drum=new T.Mesh(new T.CylinderGeometry(.82,.82,1.45,24),steelMat);drum.rotation.z=Math.PI/2;drum.position.set(-.95,.88,0);roller.add(drum);
+ box(roller,1.8,.48,1.45,.65,1.15,0,yellow);
+ box(roller,1.0,.9,1.05,.78,1.78,0,glassCab);
+ box(roller,.75,.18,1.0,.75,2.28,0,yellow);
+ const rearWheel=new T.Mesh(new T.CylinderGeometry(.62,.62,1.15,20),rubber);rearWheel.rotation.z=Math.PI/2;rearWheel.position.set(1.55,.68,0);roller.add(rearWheel);
+ // Heavy wheel loader on the far-right haul road, with raised articulated bucket
+ const loader=new T.Group();loader.position.set(8.6,0,-8.8);loader.rotation.y=-.8;group.add(loader);
+ box(loader,2.7,.75,1.45,-.15,1.12,0,yellow);
+ box(loader,1.35,1.25,1.2,.45,2.0,0,glassCab);
+ for(const x of [-1.0,1.15])for(const z of [-.83,.83]){
+   const wheel=new T.Mesh(new T.CylinderGeometry(.62,.62,.34,20),rubber);wheel.rotation.x=Math.PI/2;wheel.position.set(x,.67,z);loader.add(wheel);
+   const hub=new T.Mesh(new T.CylinderGeometry(.24,.24,.36,16),steelMat);hub.rotation.x=Math.PI/2;hub.position.set(x,.67,z*1.02);loader.add(hub);
+ }
+ for(const z of [-.58,.58]){const arm=box(loader,2.0,.16,.16,1.55,1.55,z,yellow);arm.rotation.z=-.38}
+ const loaderBucket=box(loader,1.05,.62,1.75,2.65,.92,0,darkMetal);loaderBucket.rotation.z=-.12;
+ // Subtle site materials and safety cones at the perimeter, never in front of the building
+ for(const x of [-16,16])for(const z of [-12,12]){
+   const cone=new T.Mesh(new T.ConeGeometry(.22,.7,12),yellow);cone.position.set(x,.35,z);group.add(cone);
+ }
+ // Slow crane slewing gives the site a live-work feel without distracting from the building
  const stageNames=[['Bare land','SITE READY · 00%'],['Foundation and plinth','FOUNDATION · 18%'],['RCC columns, beams and slabs','STRUCTURE · 42%'],['Masonry walls and openings','WALLS · 64%'],['Glazing, roof and facade','FINISHING · 84%'],['Completed building','COMPLETED · 100%']];
  const order=['foundation','frame','walls','glazing','roof'];
  function setProgress(p){p=Math.max(0,Math.min(100,p));const ranges=[[0,18],[18,42],[42,64],[64,82],[82,100]];order.forEach((key,i)=>{const [a,b]=ranges[i];const t=Math.max(0,Math.min(1,(p-a)/(b-a)));parts[key].visible=t>0;parts[key].scale.set(1,Math.max(.001,t),1);parts[key].position.y=(1-t)*-1.5});let idx=0;for(let i=0;i<stageNames.length;i++)if(p>=[0,18,42,64,84,100][i])idx=i;title.textContent=stageNames[idx][0];meta.textContent=String(Math.round(p)).padStart(2,'0')+'% · '+stageNames[idx][1].split(' · ')[0];if(slider&&document.activeElement!==slider)slider.value=String(Math.round(p));return p}
