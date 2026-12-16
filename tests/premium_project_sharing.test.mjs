@@ -37,7 +37,8 @@ function envMock(){
    } else if(sql.startsWith("INSERT INTO team_project_share_audit_logs")){
     const [id,owner_user_id,actor_user_id,project_id,member_user_id,created_at,shareId]=a;
     const action=sql.includes("'revoke'")?"revoke":"share";
-    if(shareId&&shares.has(shareId))audit.push({id,owner_user_id,actor_user_id,project_id,member_user_id,action,created_at});
+    const previousChanges=Number(results.at(-1)?.meta?.changes||0);
+    if(previousChanges>0&&(action==="revoke"||shares.has(shareId)))audit.push({id,owner_user_id,actor_user_id,project_id,member_user_id,action,created_at});
     results.push({meta:{changes:1}});
    } else if(sql.startsWith("DELETE FROM premium_project_shares")){
     const [id,project_id,owner_user_id]=a, s=shares.get(id);
