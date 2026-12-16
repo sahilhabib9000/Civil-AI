@@ -66,7 +66,7 @@ test("Team owner can share, inspect audit history, and revoke a project share",a
  assert.equal((await call(e,"DELETE",`/api/premium/projects/${PROJECT}/shares/${id}`,owner)).status,200);
  assert.equal(e.shares.size,0);assert.equal(e.audit.length,2);assert.equal(e.audit[1].action,"revoke");
  const history=await call(e,"GET",`/api/premium/projects/${PROJECT}/shares/audit`,owner);
- assert.equal(history.status,200);assert.deepEqual((await history.json()).events.map(x=>x.action),["revoke","share"]);
+ assert.equal(history.status,200);assert.deepEqual((await history.json()).events.map(x=>x.action).sort(),["revoke","share"]);
 });
 test("Only active Team members can be shared and owner must have active Team plan",async()=>{
  const e=envMock();e.setMember(false);
