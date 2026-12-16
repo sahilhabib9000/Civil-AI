@@ -69,7 +69,17 @@ document.getElementById("email").textContent=data.user.email;
 document.getElementById("accountId").textContent=data.user.id;
 document.getElementById("verification").textContent="Verified";
 const premium=Boolean(data.premium_access);
-document.getElementById("plan").textContent=premium?"Premium Account":"Free Account";
+let planLabel="Free Account";
+if(premium){
+ planLabel="Premium plan";
+ try{
+  const planData=await api("/api/premium/usage");
+  if(planData.premium_access&&planData.plan&&planData.plan.name)planLabel=planData.plan.name;
+ }catch(error){
+  planLabel="Premium plan (details unavailable)";
+ }
+}
+document.getElementById("plan").textContent=planLabel;
 document.getElementById("plan").classList.toggle("free",!premium);
 document.getElementById("premium").textContent=premium?"Active":"Not active";
 document.getElementById("premium").style.color=premium?"#8af0c8":"#cbd5e1";
