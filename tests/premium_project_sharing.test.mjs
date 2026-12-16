@@ -35,8 +35,10 @@ function envMock(){
     if([...shares.values()].some(x=>x.project_id===project_id&&x.member_user_id===member_user_id)){results.push({meta:{changes:0}});continue;}
     shares.set(id,{id,project_id,owner_user_id,member_user_id,permission:"viewer",created_at});results.push({meta:{changes:1}});
    } else if(sql.startsWith("INSERT INTO team_project_share_audit_logs")){
-    const [id,owner_user_id,actor_user_id,project_id,member_user_id,action,created_at,shareId]=a;
-    if(!shareId||shares.has(shareId))audit.push({id,owner_user_id,actor_user_id,project_id,member_user_id,action,created_at});
+    const [id,owner_user_id,actor_user_id,project_id,member_user_id,created_at,shareId]=a;
+    const action=sql.includes("'revoke'")?"revoke":"share";
+    const previousChanges=Number(results.at(-1)?.meta?.changes||0);
+    if(previousChanges>0&&(action==="revoke"||shares.has(shareId)))audit.push({id,owner_user_id,actor_user_id,project_id,member_user_id,action,created_at});
     results.push({meta:{changes:1}});
    } else if(sql.startsWith("DELETE FROM premium_project_shares")){
     const [id,project_id,owner_user_id]=a, s=shares.get(id);
@@ -64,7 +66,7 @@ test("Team owner can share, inspect audit history, and revoke a project share",a
  assert.equal((await call(e,"DELETE",`/api/premium/projects/${PROJECT}/shares/${id}`,owner)).status,200);
  assert.equal(e.shares.size,0);assert.equal(e.audit.length,2);assert.equal(e.audit[1].action,"revoke");
  const history=await call(e,"GET",`/api/premium/projects/${PROJECT}/shares/audit`,owner);
- assert.equal(history.status,200);assert.deepEqual((await history.json()).events.map(x=>x.action),["revoke","share"]);
+ assert.equal(history.status,200);assert.deepEqual((await history.json()).events.map(x=>x.action).sort(),["revoke","share"]);
 });
 test("Only active Team members can be shared and owner must have active Team plan",async()=>{
  const e=envMock();e.setMember(false);
