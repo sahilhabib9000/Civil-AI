@@ -73,13 +73,17 @@ test("CSV cells neutralize formula prefixes and escape quotes", () => {
 
 test("Cost Estimate CSV exports all calculated totals and key limitations", () => {
   const cost = handlerBetween('document.getElementById("costForm").addEventListener', 'async function loadTeam');
+  assert.match(html, /function buildCostEstimateCsvRows\(d\)\{/);
+  assert.match(cost, /latestCostCsv=buildCostEstimateCsvRows\(d\)/);
+  const mapping = html.match(/function buildCostEstimateCsvRows\(d\)\{[\s\S]*?\n\}/);
+  assert.ok(mapping, "Cost Estimate CSV row mapping helper should exist");
   for (const field of [
     '["Description","Quantity","Unit","Rate","Amount"]',
     '["Currency",d.currency]', '["Subtotal",d.subtotal]',
     '["Tax percent",d.tax_percent]', '["Tax amount",d.tax_amount]',
     '["Grand total",d.grand_total]', '["Method",d.method]',
     '["Limitations",d.limitation]'
-  ]) assert.ok(cost.includes(field), "Cost Estimate CSV missing: " + field);
+  ]) assert.ok(mapping[0].includes(field), "Cost Estimate CSV missing: " + field);
 });
 
 test("Cost Estimate hides and clears stale displayed output before a new request", () => {
