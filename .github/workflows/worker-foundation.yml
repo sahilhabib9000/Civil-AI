@@ -7,6 +7,7 @@ on:
       - "worker/**"
       - "tests/premium_tools.test.mjs"
       - "tests/premium_business.test.mjs"
+      - "tests/premium_boq_api.test.mjs"
       - "tests/premium_project_crud.test.mjs"
       - "tests/premium_project_tasks.test.mjs"
       - "tests/premium_team.test.mjs"
