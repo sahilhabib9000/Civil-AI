@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>CIVIL AI · Synthetic Report Print Test</title>
+<style>
+:root{font-family:Arial,sans-serif;color:#202824;background:#e9e6df}
+*{box-sizing:border-box}
+body{margin:0;padding:28px 16px}
+.toolbar{max-width:900px;margin:0 auto 18px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.toolbar p{margin:0;color:#56615a;font-size:13px;line-height:1.5}
+button{border:0;border-radius:4px;background:#a85f3d;color:#fff;font-weight:700;padding:12px 18px;cursor:pointer}
+.report{max-width:900px;margin:0 auto;background:#fff;padding:42px 48px;box-shadow:0 12px 38px rgba(34,40,35,.12)}
+.eyebrow{font-size:10px;letter-spacing:.18em;color:#a65d3c;text-transform:uppercase}
+h1{font:400 32px Georgia,serif;margin:10px 0 6px;color:#202824}
+h2{font:600 17px Arial,sans-serif;margin:26px 0 9px;padding-bottom:6px;border-bottom:1px solid #c9cfc7;color:#25312b}
+p,li{font-size:13px;line-height:1.7;color:#38433d}
+.meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 22px;margin:22px 0;padding:16px;background:#f3f1eb}
+.meta div{font-size:12px;color:#58635c}.meta strong{display:block;color:#202824;margin-bottom:4px}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:12px}
+th,td{border:1px solid #cfd3cb;padding:9px;text-align:left}
+th{background:#f0eee7}
+.note{padding:12px 14px;background:#f6f2e9;border-left:3px solid #a85f3d;margin:16px 0;font-size:12px;line-height:1.6}
+.report-section{break-inside:avoid;margin:0 0 18px}
+.signature{margin-top:34px;padding-top:14px;border-top:1px solid #c9cfc7;font-size:11px;color:#68716b}
+@page{size:A4;margin:16mm}
+@media print{
+ html,body{background:#fff!important;color:#111!important;padding:0!important;margin:0!important}
+ .toolbar{display:none!important}
+ .report{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;box-shadow:none!important}
+ h1,h2,p,li,.meta,.signature{color:#111!important}
+ .meta{background:#f4f4f4!important}
+ .report-section{break-inside:avoid;page-break-inside:avoid}
+ h2{break-after:avoid;page-break-after:avoid}
+ tr{break-inside:avoid;page-break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="toolbar">
+<p><strong>Synthetic test only.</strong> This sample is not a customer report. It does not sign in, call an API, save data or consume Premium quota. Use the button to open Chrome Print Preview.</p>
+<button id="printReport" type="button">Print / Save as PDF</button>
+</div>
+<main class="report" id="report">
+<div class="eyebrow">CIVIL AI · PRINT WORKFLOW TEST · SYNTHETIC DATA</div>
+<h1>Project Report — Sample Road Improvement</h1>
+<p>Browser print-preview fixture · Generated locally in this page · Not for construction or contractual use</p>
+<div class="meta">
+<div><strong>Project</strong>Sample Road Improvement</div>
+<div><strong>Client</strong>Example Client (Synthetic)</div>
+<div><strong>Location</strong>Kolkata, West Bengal (Sample)</div>
+<div><strong>Project Type</strong>Road Work (Sample)</div>
+<div><strong>Reference</strong>PRINT-TEST-001</div>
+<div><strong>Status</strong>Demonstration draft only</div>
+</div>
+<section class="report-section"><h2>1. Project Overview</h2><p>This synthetic report is provided only to verify the browser's print layout and Save as PDF workflow. All names, quantities, dates and descriptions on this page are illustrative placeholders and do not represent an actual project.</p></section>
+<section class="report-section"><h2>2. Objective</h2><p>Demonstrate that a structured engineering report can be presented on screen and printed on A4 pages with readable text, consistent margins and no application navigation or action controls in the printed output.</p></section>
+<section class="report-section"><h2>3. Scope of Work</h2><ol><li>Site preparation and setting out (sample item).</li><li>Earthwork and formation preparation (sample item).</li><li>Granular sub-base and base course (sample item).</li><li>Road surfacing and finishing (sample item).</li><li>Final inspection and documentation (sample item).</ol></section>
+<section class="report-section"><h2>4. Illustrative Schedule</h2><table><thead><tr><th>Activity</th><th>Duration</th><th>Remark</th></tr></thead><tbody><tr><td>Site preparation</td><td>3 days</td><td>Illustrative only</td></tr><tr><td>Earthwork</td><td>5 days</td><td>Illustrative only</td></tr><tr><td>Base course</td><td>4 days</td><td>Illustrative only</td></tr><tr><td>Surfacing</td><td>3 days</td><td>Illustrative only</td></tr></tbody></table></section>
+<section class="report-section"><h2>5. Quality and Review Notes</h2><p>Actual construction specifications, approved drawings, site measurements, material test results and applicable contract requirements must be supplied and independently reviewed before a real project report is issued.</p><div class="note">TEST NOTICE: This is synthetic content created solely for checking print preview, page layout and PDF export. It contains no verified engineering design or project data.</div></section>
+<section class="report-section"><h2>6. Assumptions and Limitations</h2><ul><li>No site visit or field measurement has been performed.</li><li>No drawing, laboratory result or contractual document has been reviewed.</li><li>All sample values are placeholders and must not be used for engineering decisions.</li><li>This page does not interact with the CIVIL AI backend or user account.</li></ul></section>
+<section class="report-section"><h2>7. Approval Record (Sample)</h2><table><tbody><tr><th>Prepared by</th><td>Sample CIVIL AI Test</td></tr><tr><th>Reviewed by</th><td>Not applicable — synthetic fixture</td></tr><tr><th>Issue status</th><td>Browser print test only</td></tr></tbody></table></section>
+<div class="signature">CIVIL AI · Synthetic Print Fixture · PRINT-TEST-001 · End of sample document</div>
+</main>
+<script>
+document.getElementById("printReport").addEventListener("click",()=>window.print());
+</script>
+</body>
+</html>
