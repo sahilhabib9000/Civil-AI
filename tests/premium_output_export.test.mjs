@@ -58,3 +58,38 @@ test("report PDF action is hidden until a fresh report succeeds", () => {
   assert.match(report, /print\.hidden=true/);
   assert.match(report, /print\.hidden=false/);
 });
+
+
+test("CSV cells neutralize formula prefixes and escape quotes", () => {
+  const helper = html.match(/function escapeCsvCell\\(value\\)\\{[\\s\\S]*?\\}/);
+  assert.ok(helper, "CSV escaping helper should exist");
+  const escapeCsvCell = new Function(helper[0] + "; return escapeCsvCell;")();
+  for (const prefix of ["=", "+", "-", "@", "\\t=", "\\r+", "\\n-", "  @"]) {
+    assert.equal(escapeCsvCell(prefix + "1+1"), '"\\'' + prefix + '1+1"');
+  }
+  assert.equal(escapeCsvCell('A "quoted", item'), '"A ""quoted"", item"');
+  assert.equal(escapeCsvCell("ordinary text"), '"ordinary text"');
+});
+
+test("Cost Estimate CSV exports all calculated totals and key limitations", () => {
+  const cost = handlerBetween('document.getElementById("costForm").addEventListener', 'async function loadTeam');
+  for (const field of [
+    '["Description","Quantity","Unit","Rate","Amount"]',
+    '["Currency",d.currency]', '["Subtotal",d.subtotal]',
+    '["Tax percent",d.tax_percent]', '["Tax amount",d.tax_amount]',
+    '["Grand total",d.grand_total]', '["Method",d.method]',
+    '["Limitations",d.limitation]'
+  ]) assert.ok(cost.includes(field), "Cost Estimate CSV missing: " + field);
+});
+
+test("Cost Estimate hides and clears stale displayed output before a new request", () => {
+  const cost = handlerBetween('document.getElementById("costForm").addEventListener', 'async function loadTeam');
+  assert.match(cost, /const out=document\\.getElementById\\("costResult"\\);out\\.hidden=true;out\\.textContent=""/);
+  assert.match(cost, /out\\.hidden=false;out\\.textContent=JSON\\.stringify\\(d,null,2\\)/);
+});
+
+test("Cost Estimate does not advertise a PDF/print action", () => {
+  const costPanel = html.slice(html.indexOf('<section class="panel" id="cost">'), html.indexOf('<section class="panel" id="projects">'));
+  assert.match(costPanel, /exportCostCsv/);
+  assert.doesNotMatch(costPanel, /print|PDF/i);
+});
