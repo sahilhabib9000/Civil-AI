@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CIVIL AI · Cost Estimate CSV Browser Test</title>
+<style>
+:root{color-scheme:light;font-family:Arial,sans-serif;background:#e9e6df;color:#202824}
+body{margin:0;padding:32px 18px}main{max-width:850px;margin:auto;background:#f7f5ef;border:1px solid #d3d0c7;padding:28px}
+h1{font-size:clamp(25px,4vw,36px)}p{line-height:1.6;color:#59645d}
+.notice{padding:13px;background:#e5eee8;border-left:4px solid #52836e;margin:20px 0}
+table{border-collapse:collapse;width:100%;margin:20px 0;font-size:14px}th,td{padding:10px;border:1px solid #c9cfc7;text-align:left}
+button{border:0;background:#a85f3d;color:white;padding:13px 18px;font-weight:700;cursor:pointer;border-radius:3px}
+#status{margin-top:16px;font-weight:700}
+code{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<p><strong>CIVIL AI / ISOLATED BROWSER TEST</strong></p>
+<h1>Cost Estimate CSV download</h1>
+<div class="notice"><strong>Safe synthetic test.</strong> This page uses sample values only. It does not sign in, call the Premium API, reserve quota, access Razorpay, or modify D1.</div>
+<p>Click the button to download a real CSV file through your browser. The download helper below is kept identical to the production helper in <code>premium-workspace.html</code>; this fixture uses synthetic rows rather than a generated Premium estimate.</p>
+<table>
+<thead><tr><th>Description</th><th>Quantity</th><th>Unit</th><th>Rate (₹)</th><th>Amount (₹)</th></tr></thead>
+<tbody>
+<tr><td>Concrete</td><td>2</td><td>m³</td><td>25,000</td><td>50,000</td></tr>
+<tr><td>Steel</td><td>100</td><td>kg</td><td>70</td><td>7,000</td></tr>
+<tr><td>Quoted, sample item</td><td>Sample "A"</td><td>nos</td><td>10</td><td>10</td></tr>
+<tr><td>Grand total</td><td colspan="4">₹67,260 (illustrative)</td></tr>
+</tbody>
+</table>
+<button type="button" id="downloadCsv">Download synthetic CSV</button>
+<p id="status" role="status" aria-live="polite">Ready. No Premium action has been performed.</p>
+</main>
+<script>
+function escapeCsvCell(value){
+ const text=String(value??"");
+ const safeText=/^[\u0000-\u0020]*[=+\-@]/.test(text)?"'"+text:text;
+ return '"'+safeText.replaceAll('"','""')+'"';
+}
+function downloadCsv(filename,rows){
+ const csv="\uFEFF"+rows.map(row=>row.map(escapeCsvCell).join(",")).join("\r\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob),link=document.createElement("a");
+ link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url)
+}
+document.getElementById("downloadCsv").addEventListener("click",()=>{
+ const rows=[
+  ["Description","Quantity","Unit","Rate","Amount"],
+  ["Concrete",2,"m3",25000,50000],
+  ["Steel",100,"kg",70,7000],
+  ["User item","=1+1","item",0,0],
+  ["Quoted, sample item",'A "quoted" item',"nos",10,10],
+  ["Grand total",67260,"","",""]
+ ];
+ downloadCsv("civil-ai-cost-estimate-browser-test.csv",rows);
+ document.getElementById("status").textContent="Browser download requested. Check your Downloads folder for civil-ai-cost-estimate-browser-test.csv.";
+});
+</script>
+</body>
+</html>
