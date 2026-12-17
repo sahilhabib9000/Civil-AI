@@ -127,7 +127,7 @@ button{border-radius:3px;background:#a85f3d}
 <button type="button" id="addStructuralLoad" class="small">+ Add point load</button>
 <button type="submit" id="runStructural">Run beam analysis</button>
 </form>
-<div id="structuralResult" class="result" hidden aria-live="polite"></div>
+<div id="structuralResult" class="result" hidden aria-live="polite"></div><button type="button" id="exportStructuralCsv" class="small" hidden>Export Beam Analysis CSV</button>
 <p class="notice">This is linear statics only. It does not check deflection, section capacity, reinforcement, buckling, stability, load combinations, seismic/wind effects or any design code. Confirm supports, loads, units and model assumptions with a qualified structural engineer. Do not use this output alone for construction or member design.</p>
 </section>
 <section class="panel" id="mix"><h2>IS 10262:2019 Concrete Mix Design</h2>
@@ -269,10 +269,11 @@ function downloadCsv(filename,rows){
  const url=URL.createObjectURL(blob),link=document.createElement("a");
  link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url)
 }
-let latestBoqCsv=null,latestTakeoffCsv=null,latestCostCsv=null;
+let latestBoqCsv=null,latestTakeoffCsv=null,latestCostCsv=null,latestStructuralCsv=null;
 document.getElementById("exportBoqCsv").addEventListener("click",()=>{if(latestBoqCsv)downloadCsv("civil-ai-boq.csv",latestBoqCsv)});
 document.getElementById("exportTakeoffCsv").addEventListener("click",()=>{if(latestTakeoffCsv)downloadCsv("civil-ai-takeoff.csv",latestTakeoffCsv)});
 document.getElementById("exportCostCsv").addEventListener("click",()=>{if(latestCostCsv)downloadCsv("civil-ai-cost-estimate.csv",latestCostCsv)});
+ document.getElementById("exportStructuralCsv").addEventListener("click",()=>{if(latestStructuralCsv)downloadCsv("civil-ai-beam-analysis.csv",latestStructuralCsv)});
 function addStructuralLoad(){
  const box=document.createElement("div");box.className="item";
  const grid=document.createElement("div");grid.className="grid";
@@ -287,10 +288,10 @@ document.getElementById("structuralForm").addEventListener("submit",async e=>{
  e.preventDefault();const form=e.currentTarget,submit=document.getElementById("runStructural"),out=document.getElementById("structuralResult"),f=formObject(form);
  const span=Number(f.span_m),loads=[...document.querySelectorAll("#structuralLoads .item")].map(box=>({position_m:Number(box.querySelector('[name="position_m"]').value),load_kn:Number(box.querySelector('[name="load_kn"]').value)}));
  if(loads.some(x=>x.position_m>span)){showError(new Error("Every point load position must be within the beam span."));return}
- submit.disabled=true;out.hidden=true;
+ latestStructuralCsv=null;document.getElementById("exportStructuralCsv").hidden=true;submit.disabled=true;out.hidden=true;
  try{
   const result=await api("/api/premium/structural/beam-analysis","POST",{span_m:span,udl_kn_per_m:Number(f.udl_kn_per_m),point_loads:loads,request_key:key()});
-  out.textContent=["Beam model: "+result.model,"Span: "+result.span_m+" m","Left reaction: "+result.reactions_kn.left+" kN","Right reaction: "+result.reactions_kn.right+" kN","Maximum absolute shear: "+result.maximum_absolute_shear_kn+" kN","Estimated maximum positive bending moment: "+result.estimated_maximum_positive_bending_moment_kn_m+" kN·m","Estimated moment location: "+result.estimated_maximum_moment_location_m+" m","", "Limitations: "+result.limitations,"","Quota: "+JSON.stringify(result.quota)].join("\n");out.hidden=false
+  out.textContent=["Beam model: "+result.model,"Span: "+result.span_m+" m","Left reaction: "+result.reactions_kn.left+" kN","Right reaction: "+result.reactions_kn.right+" kN","Maximum absolute shear: "+result.maximum_absolute_shear_kn+" kN","Estimated maximum positive bending moment: "+result.estimated_maximum_positive_bending_moment_kn_m+" kN·m","Estimated moment location: "+result.estimated_maximum_moment_location_m+" m","", "Limitations: "+result.limitations,"","Quota: "+JSON.stringify(result.quota)].join("\n");out.hidden=false;latestStructuralCsv=[["CIVIL AI BEAM ANALYSIS"],["Model",result.model],["Span (m)",result.span_m],["Left reaction (kN)",result.reactions_kn.left],["Right reaction (kN)",result.reactions_kn.right],["Maximum absolute shear (kN)",result.maximum_absolute_shear_kn],["Estimated maximum positive bending moment (kN·m)",result.estimated_maximum_positive_bending_moment_kn_m],["Estimated moment location (m)",result.estimated_maximum_moment_location_m],["Limitations",result.limitations]];document.getElementById("exportStructuralCsv").hidden=false
  }catch(err){out.textContent="Beam analysis failed: "+(err.message||String(err));out.hidden=false}
  finally{submit.disabled=false}
 });
@@ -313,7 +314,7 @@ document.getElementById("addBoqRow").addEventListener("click",()=>{if(document.q
 addBoqRow();
 document.getElementById("boqForm").addEventListener("submit",async e=>{
  e.preventDefault();const form=e.currentTarget,submit=document.getElementById("generateBoq"),out=document.getElementById("boqResult");
- const rows=[...document.querySelectorAll("#boqRows .item")];
+ latestBoqCsv=null;document.getElementById("exportBoqCsv").hidden=true;const rows=[...document.querySelectorAll("#boqRows .item")];
  if(!rows.length||rows.length>100){showError(new Error("Add between 1 and 100 BOQ items."));return}
  const items=rows.map(box=>Object.fromEntries([...box.querySelectorAll("[data-k]")].map(input=>[input.dataset.k,input.dataset.k==="description"||input.dataset.k==="unit"?input.value:Number(input.value)])));
  const f=formObject(form);submit.disabled=true;out.hidden=true;
@@ -462,7 +463,7 @@ document.getElementById("calculateTakeoff").addEventListener("click",async()=>{
  const grouped=new Map();for(const item of takeoffMeasurements){if(!grouped.has(item.page_number))grouped.set(item.page_number,[]);grouped.get(item.page_number).push({description:item.description,quantity:item.quantity,unit:item.unit})}
  const pages=[...grouped.entries()].sort((a,b)=>a[0]-b[0]).map(([page_number,items])=>({page_number,items}));
  if(pages.length>30){showError(new Error("The current plan supports up to 30 pages per calculation."));return}
- submit.disabled=true;out.hidden=true;
+ latestTakeoffCsv=null;document.getElementById("exportTakeoffCsv").hidden=true;submit.disabled=true;out.hidden=true;
  try{const result=await api("/api/premium/takeoff/calculate","POST",{page_count:pages.length,pages,request_key:key()});out.textContent="Pages processed: "+result.page_count+"\\n\\nPage-wise quantities:\\n"+result.totals.map(x=>"Page "+x.page_number+" · "+x.description+": "+x.quantity+" "+x.unit).join("\\n")+"\\n\\nMethod: "+result.method+"\\nLimitation: "+result.limitation+"\\n\\nQuota: "+JSON.stringify(result.quota);out.hidden=false;
    latestTakeoffCsv=[["Page Number","Description","Quantity","Unit"],...result.totals.map(x=>[x.page_number,x.description,x.quantity,x.unit]),[],["Pages processed",result.page_count],["Method",result.method],["Limitation",result.limitation]];
    document.getElementById("exportTakeoffCsv").hidden=false}
@@ -471,7 +472,7 @@ document.getElementById("calculateTakeoff").addEventListener("click",async()=>{
 });
 let rowIndex=0;function addCostRow(){const id=rowIndex++;const box=document.createElement("div");box.className="item";box.innerHTML='<div class="grid"><div class="field"><label>Description</label><input data-k="description" required maxlength="180"></div><div class="field"><label>Quantity</label><input data-k="quantity" type="number" min="0.000001" step="any" required></div><div class="field"><label>Unit</label><select data-k="unit"><option>m³</option><option>m²</option><option>m</option><option>kg</option><option>tonne</option><option>Nos</option><option>LS</option><option>day</option><option>hr</option></select></div><div class="field"><label>Rate</label><input data-k="rate" type="number" min="0" step="any" required></div></div><button type="button" class="small remove">Remove</button>';box.querySelector(".remove").onclick=()=>box.remove();document.getElementById("costRows").append(box)}
 document.getElementById("addRow").onclick=addCostRow;addCostRow();
-document.getElementById("costForm").addEventListener("submit",async e=>{e.preventDefault();try{const items=[...document.querySelectorAll("#costRows .item")].map(box=>Object.fromEntries([...box.querySelectorAll("[data-k]")].map(x=>[x.dataset.k,x.dataset.k==="description"||x.dataset.k==="unit"?x.value:Number(x.value)])));const f=formObject(e.currentTarget);const d=await api("/api/premium/cost-estimates/calculate","POST",{items,currency:f.currency,tax_percent:Number(f.tax_percent),request_key:key()});const out=document.getElementById("costResult");out.hidden=false;out.textContent=JSON.stringify(d,null,2);
+document.getElementById("costForm").addEventListener("submit",async e=>{e.preventDefault();latestCostCsv=null;document.getElementById("exportCostCsv").hidden=true;try{const items=[...document.querySelectorAll("#costRows .item")].map(box=>Object.fromEntries([...box.querySelectorAll("[data-k]")].map(x=>[x.dataset.k,x.dataset.k==="description"||x.dataset.k==="unit"?x.value:Number(x.value)])));const f=formObject(e.currentTarget);const d=await api("/api/premium/cost-estimates/calculate","POST",{items,currency:f.currency,tax_percent:Number(f.tax_percent),request_key:key()});const out=document.getElementById("costResult");out.hidden=false;out.textContent=JSON.stringify(d,null,2);
  latestCostCsv=[["Description","Quantity","Unit","Rate","Amount"],...d.items.map(x=>[x.description,x.quantity,x.unit,x.rate,x.amount]),[],["Currency",d.currency],["Subtotal",d.subtotal],["Tax percent",d.tax_percent],["Tax amount",d.tax_amount],["Grand total",d.grand_total]];
  document.getElementById("exportCostCsv").hidden=false}catch(err){showError(err)}});
 
