@@ -7,7 +7,9 @@ on:
       - "worker/**"
       - "tests/premium_tools.test.mjs"
       - "tests/premium_business.test.mjs"
+      - "tests/premium_output_export.test.mjs"
       - "tests/premium_boq_api.test.mjs"
+      - "tests/premium_output_export.test.mjs"
       - "tests/premium_project_crud.test.mjs"
       - "tests/premium_project_tasks.test.mjs"
       - "tests/premium_team.test.mjs"
@@ -29,6 +31,7 @@ on:
     paths:
       - "worker/**"
       - "tests/premium_business.test.mjs"
+      - "tests/premium_output_export.test.mjs"
       - "tests/premium_project_crud.test.mjs"
       - "tests/premium_project_tasks.test.mjs"
       - "tests/premium_team.test.mjs"
@@ -74,6 +77,8 @@ jobs:
         run: node --test tests/premium_tools.test.mjs
       - name: Test Premium report and cost workflows
         run: node --test tests/premium_business.test.mjs
+      - name: Test Premium output and export workflows
+        run: node --test tests/premium_output_export.test.mjs
       - name: Test Premium Project Management CRUD API
         run: node --test tests/premium_project_crud.test.mjs
       - name: Test Premium project task scheduling API
