@@ -260,7 +260,7 @@ document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()
 function formObject(form){return Object.fromEntries(new FormData(form).entries())}
 function escapeCsvCell(value){
  const text=String(value??"");
- const safeText=/^[\\u0000-\\u0020]*[=+\\-@]/.test(text)?"'"+text:text;
+ const safeText=/^[\u0000-\u0020]*[=+\-@]/.test(text)?"'"+text:text;
  return '"'+safeText.replaceAll('"','""')+'"';
 }
 function downloadCsv(filename,rows){
