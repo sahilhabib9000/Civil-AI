@@ -65,7 +65,7 @@ test("CSV cells neutralize formula prefixes and escape quotes", () => {
   assert.ok(helper, "CSV escaping helper should exist");
   const escapeCsvCell = new Function(helper[0] + "; return escapeCsvCell;")();
   for (const prefix of ["=", "+", "-", "@", "\t=", "\r+", "\n-", "  @"]) {
-    assert.equal(escapeCsvCell(prefix + "1+1"), "'" + '"' + prefix + "1+1" + '"');
+    assert.equal(escapeCsvCell(prefix + "1+1"), '"' + "'" + prefix + "1+1" + '"');
   }
   assert.equal(escapeCsvCell('A "quoted", item'), '"A ""quoted"", item"');
   assert.equal(escapeCsvCell("ordinary text"), '"ordinary text"');
@@ -84,8 +84,8 @@ test("Cost Estimate CSV exports all calculated totals and key limitations", () =
 
 test("Cost Estimate hides and clears stale displayed output before a new request", () => {
   const cost = handlerBetween('document.getElementById("costForm").addEventListener', 'async function loadTeam');
-  assert.match(cost, /const out=document\\.getElementById\\("costResult"\\);out\\.hidden=true;out\\.textContent=""/);
-  assert.match(cost, /out\\.hidden=false;out\\.textContent=JSON\\.stringify\\(d,null,2\\)/);
+  assert.match(cost, /const out=document\.getElementById\("costResult"\);out\.hidden=true;out\.textContent=""/);
+  assert.match(cost, /out\.hidden=false;out\.textContent=JSON\.stringify\(d,null,2\)/);
 });
 
 test("Cost Estimate does not advertise a PDF/print action", () => {
