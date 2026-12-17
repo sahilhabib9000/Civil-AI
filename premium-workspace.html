@@ -258,9 +258,13 @@ document.getElementById("refreshUsage")?.addEventListener("click",refreshUsage);
 const key=()=>crypto.randomUUID().replaceAll("-","");
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-selected",String(x===b)));document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id===b.dataset.tab));if(b.dataset.tab==="projects")loadProjects();if(b.dataset.tab==="team")loadTeam()}));
 function formObject(form){return Object.fromEntries(new FormData(form).entries())}
+function escapeCsvCell(value){
+ const text=String(value??"");
+ const safeText=/^[\\u0000-\\u0020]*[=+\\-@]/.test(text)?"'"+text:text;
+ return '"'+safeText.replaceAll('"','""')+'"';
+}
 function downloadCsv(filename,rows){
- const escapeCell=value=>{const text=String(value??"");return '"'+text.replaceAll('"','""')+'"';};
- const csv="\uFEFF"+rows.map(row=>row.map(escapeCell).join(",")).join("\r\n");
+ const csv="\uFEFF"+rows.map(row=>row.map(escapeCsvCell).join(",")).join("\r\n");
  const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
  const url=URL.createObjectURL(blob),link=document.createElement("a");
  link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url)
