@@ -61,11 +61,11 @@ test("report PDF action is hidden until a fresh report succeeds", () => {
 
 
 test("CSV cells neutralize formula prefixes and escape quotes", () => {
-  const helper = html.match(/function escapeCsvCell\\(value\\)\\{[\\s\\S]*?\\}/);
+  const helper = html.match(/function escapeCsvCell\(value\)\{[\s\S]*?\}/);
   assert.ok(helper, "CSV escaping helper should exist");
   const escapeCsvCell = new Function(helper[0] + "; return escapeCsvCell;")();
-  for (const prefix of ["=", "+", "-", "@", "\\t=", "\\r+", "\\n-", "  @"]) {
-    assert.equal(escapeCsvCell(prefix + "1+1"), '"\\'' + prefix + '1+1"');
+  for (const prefix of ["=", "+", "-", "@", "\t=", "\r+", "\n-", "  @"]) {
+    assert.equal(escapeCsvCell(prefix + "1+1"), "'" + '"' + prefix + "1+1" + '"');
   }
   assert.equal(escapeCsvCell('A "quoted", item'), '"A ""quoted"", item"');
   assert.equal(escapeCsvCell("ordinary text"), '"ordinary text"');
