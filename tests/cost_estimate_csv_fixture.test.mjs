@@ -22,3 +22,13 @@ test("isolated real-browser CSV fixture uses the exact production CSV helper", (
   assert.doesNotMatch(fixture, /fetch\s*\(/, "fixture must not call any API");
   assert.doesNotMatch(fixture, /\/api\//, "fixture must not call Premium API routes");
 });
+
+test("browser fixture exercises the exact production Cost Estimate payload-to-CSV mapping", () => {
+  const mapping = app.match(/function buildCostEstimateCsvRows\(d\)\{[\s\S]*?\n\}/);
+  assert.ok(mapping, "production Cost Estimate mapping helper should exist");
+  assert.ok(fixture.includes(mapping[0]), "browser fixture must use the exact production mapping helper");
+  assert.match(fixture, /buildCostEstimateCsvRows\(\{/);
+  assert.match(fixture, /grand_total:67271\.8/);
+  assert.doesNotMatch(fixture, /fetch\s*\(/, "fixture must not call any API");
+  assert.doesNotMatch(fixture, /\/api\//, "fixture must not call Premium API routes");
+});
