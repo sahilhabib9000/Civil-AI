@@ -132,11 +132,11 @@ test("BOQ generation completes, reserves quota once, persists output and replays
 
 test("CSV export neutralizes spreadsheet formula prefixes and preserves ordinary values", async () => {
   const html = await readFile(new URL("../premium-workspace.html", import.meta.url), "utf8");
-  const match = html.match(/function escapeCsvCell\\(value\\)\\s*\\{[\\s\\S]*?\\n\\}/);
+  const match = html.match(/function escapeCsvCell\(value\)\s*\{[\s\S]*?\n\}/);
   assert.ok(match, "shared CSV cell escaper must exist in Premium Workspace");
-  const escapeCsvCell = vm.runInNewContext("(" + match[0] + "; escapeCsvCell)");
+  const escapeCsvCell = vm.runInNewContext(match[0] + "\nescapeCsvCell");
   for (const prefix of ["=", "+", "-", "@", "\\t=", "\\r=", "\\n="]) {
-    assert.equal(escapeCsvCell(prefix + "1+1").startsWith('"\\''), true, "unsafe prefix " + JSON.stringify(prefix));
+    assert.equal(escapeCsvCell(prefix + "1+1").startsWith("\"'"), true, "unsafe prefix " + JSON.stringify(prefix));
   }
   assert.equal(escapeCsvCell("Concrete, M25"), '"Concrete, M25"');
   assert.equal(escapeCsvCell('Quoted "value"'), '"Quoted ""value"""');
