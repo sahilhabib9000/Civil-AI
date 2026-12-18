@@ -393,6 +393,14 @@ document.getElementById("mixForm").addEventListener("submit",async e=>{
 });
 
 let takeoffPdfDocument=null,takeoffPdfWorker=null,takeoffOcrRunning=false;
+const takeoffPdfInput=document.getElementById("takeoffPdf");
+takeoffPdfInput.addEventListener("change",()=>{
+ const selected=takeoffPdfInput.files&&takeoffPdfInput.files[0];
+ document.getElementById("takeoffOcrPagesResult").textContent="";
+ document.getElementById("takeoffOcrStatus").textContent=selected
+  ?"PDF selected: "+selected.name+". Ready to render and extract text locally."
+  :"No PDF selected. The file will be processed locally in your browser.";
+});
 function loadTakeoffLibrary(src,globalName){
  if(window[globalName])return Promise.resolve(window[globalName]);
  return new Promise((resolve,reject)=>{const script=document.createElement("script");script.src=src;script.async=true;script.onload=()=>window[globalName]?resolve(window[globalName]):reject(new Error(globalName+" library did not initialize."));script.onerror=()=>reject(new Error("Could not load "+globalName+" from its CDN. Check your internet connection and retry."));document.head.append(script)});
@@ -435,7 +443,7 @@ document.getElementById("runTakeoffOcr").addEventListener("click",async()=>{
   }
   status.textContent="OCR finished for "+pagesToRun+" page(s). Review and edit each draft. No dimensions or quantities were calculated.";
  }catch(error){status.textContent="PDF/OCR stopped: "+(error.message||String(error));showError(error)}
- finally{if(takeoffPdfWorker){try{await takeoffPdfWorker.terminate()}catch{}takeoffPdfWorker=null}takeoffOcrRunning=false;button.disabled=false}
+ finally{if(takeoffPdfWorker){try{await takeoffPdfWorker.terminate()}catch{}takeoffPdfWorker=null}if(takeoffPdfDocument){try{await takeoffPdfDocument.destroy()}catch{}takeoffPdfDocument=null}takeoffOcrRunning=false;button.disabled=false}
 });
 const takeoffMeasurements=[];
 function renderTakeoffItems(){
