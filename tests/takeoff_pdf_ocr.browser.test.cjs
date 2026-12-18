@@ -120,3 +120,30 @@ test("PDF/OCR requires a PDF file and does not start OCR for a non-PDF", async (
   assert.equal(await page.locator("#takeoffOcrPagesResult section").count(), 0);
   await page.close();
 });
+
+
+test("PDF/OCR requires a selected file and leaves the action available", async () => {
+  const page = await openTakeoffPage(2);
+  await page.locator("#runTakeoffOcr").click();
+  await page.getByText("Select a PDF drawing first.", { exact: false }).waitFor();
+  assert.equal(await page.locator("#runTakeoffOcr").isDisabled(), false);
+  await page.close();
+});
+
+test("PDF/OCR rejects files larger than 20 MB before loading libraries", async () => {
+  const page = await openTakeoffPage(2);
+  let libraryRequests = 0;
+  page.on("request", request => {
+    if (request.url().includes("pdf.min.js") || request.url().includes("tesseract.min.js")) libraryRequests++;
+  });
+  await page.locator("#takeoffPdf").setInputFiles({
+    name: "oversized.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.alloc(20 * 1024 * 1024 + 1, 0)
+  });
+  await page.locator("#runTakeoffOcr").click();
+  await page.getByText("PDF is larger than 20 MB. Please use a smaller or split PDF.", { exact: false }).waitFor();
+  assert.equal(libraryRequests, 0);
+  assert.equal(await page.locator("#runTakeoffOcr").isDisabled(), false);
+  await page.close();
+});
