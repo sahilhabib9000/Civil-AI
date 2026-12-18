@@ -39,6 +39,9 @@ function escapeCsvCell(value){
  const safeText=/^[\u0000-\u0020]*[=+\-@]/.test(text)?"'"+text:text;
  return '"'+safeText.replaceAll('"','""')+'"';
 }
+function buildCostEstimateCsvRows(d){
+ return [["Description","Quantity","Unit","Rate","Amount"],...d.items.map(x=>[x.description,x.quantity,x.unit,x.rate,x.amount]),[],["Currency",d.currency],["Subtotal",d.subtotal],["Tax percent",d.tax_percent],["Tax amount",d.tax_amount],["Grand total",d.grand_total],["Method",d.method],["Limitations",d.limitation]];
+}
 function downloadCsv(filename,rows){
  const csv="\uFEFF"+rows.map(row=>row.map(escapeCsvCell).join(",")).join("\r\n");
  const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
@@ -46,14 +49,16 @@ function downloadCsv(filename,rows){
  link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url)
 }
 document.getElementById("downloadCsv").addEventListener("click",()=>{
- const rows=[
-  ["Description","Quantity","Unit","Rate","Amount"],
-  ["Concrete",2,"m3",25000,50000],
-  ["Steel",100,"kg",70,7000],
-  ["User item","=1+1","item",0,0],
-  ["Quoted, sample item",'A "quoted" item',"nos",10,10],
-  ["Grand total",67260,"","",""]
- ];
+ const rows=buildCostEstimateCsvRows({
+  items:[
+   {description:"Concrete",quantity:2,unit:"m3",rate:25000,amount:50000},
+   {description:"Steel",quantity:100,unit:"kg",rate:70,amount:7000},
+   {description:"User item",quantity:1,unit:"item",rate:0,amount:0},
+   {description:'Quoted, sample item',quantity:1,unit:"nos",rate:10,amount:10}
+  ],
+  currency:"INR",subtotal:57010,tax_percent:18,tax_amount:10261.8,
+  grand_total:67271.8,method:"synthetic test",limitation:"Illustrative only"
+ });
  downloadCsv("civil-ai-cost-estimate-browser-test.csv",rows);
  document.getElementById("status").textContent="Browser download requested. Check your Downloads folder for civil-ai-cost-estimate-browser-test.csv.";
 });
