@@ -267,7 +267,62 @@ async function subscriptionStatus(env, origin, user) {
   const row = await env.DB.prepare(
     "SELECT provider_subscription_id, plan_id, status, created_at, current_start, current_end, cancel_at_cycle_end FROM razorpay_subscriptions WHERE user_id = ? ORDER BY created_at DESC LIMIT 1"
   ).bind(user.id).first();
-  if (!row) return json({ subscription: null }, 200, origin);
+  if (!row) {
+    return json({
+      subscription: null,
+      provider: { checked: false, mode: "test", reason: "no_local_subscription_record" },
+      read_only: true
+    }, 200, origin);
+  }
+
+  // Provider-side verification is deliberately GET-only. This endpoint never
+  // creates, authorizes, cancels, renews, or writes subscription/payment state.
+  let provider = {
+    checked: false,
+    mode: "test",
+    verified: false,
+    status: null,
+    current_start: null,
+    current_end: null,
+    paid_count: null,
+    total_count: null,
+    reason: "test_mode_credentials_unavailable"
+  };
+  if (credentials(env)) {
+    try {
+      const remote = await razorpay(
+        env,
+        "/subscriptions/" + encodeURIComponent(row.provider_subscription_id),
+        { method: "GET" }
+      );
+      provider = {
+        checked: true,
+        mode: "test",
+        verified: remote?.id === row.provider_subscription_id,
+        status: typeof remote?.status === "string" ? remote.status : null,
+        current_start: Number(remote?.current_start) || null,
+        current_end: Number(remote?.current_end) || null,
+        paid_count: Number.isFinite(Number(remote?.paid_count)) ? Number(remote.paid_count) : null,
+        total_count: Number.isFinite(Number(remote?.total_count)) ? Number(remote.total_count) : null,
+        reason: remote?.id === row.provider_subscription_id ? null : "provider_subscription_id_mismatch"
+      };
+    } catch (error) {
+      provider = {
+        checked: true,
+        mode: "test",
+        verified: false,
+        status: null,
+        current_start: null,
+        current_end: null,
+        paid_count: null,
+        total_count: null,
+        reason: Number.isInteger(error?.providerStatus)
+          ? "provider_request_rejected"
+          : "provider_unavailable"
+      };
+    }
+  }
+
   return json({
     subscription: {
       id: row.provider_subscription_id,
@@ -278,7 +333,9 @@ async function subscriptionStatus(env, origin, user) {
       current_start: row.current_start,
       current_end: row.current_end,
       cancel_at_cycle_end: Number(row.cancel_at_cycle_end) === 1
-    }
+    },
+    provider,
+    read_only: true
   }, 200, origin);
 }
 
