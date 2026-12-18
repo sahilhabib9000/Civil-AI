@@ -35,9 +35,11 @@ class LifecycleDb {
 function event(type,{id,created_at,status="active",cancelAtCycleEnd=false,payment}={}){
  return {id,created_at,event:type,payload:{subscription:{entity:{id:"sub_test_1",status,current_start:1800000000,current_end:1802592000,cancel_at_cycle_end:cancelAtCycleEnd}},...(payment?{payment:{entity:payment}}:{})}};
 }
+const capturedPayment=(id)=>({id,status:"captured",subscription_id:"sub_test_1",amount:59900,currency:"INR"});
+
 test("scheduled cancellation preserves an already-paid entitlement until its recorded expiry",async()=>{
  const db=new LifecycleDb();
- await handleSubscriptionWebhookEvent(db,event("subscription.charged",{id:"evt_paid",created_at:1800000000,payment:{id:"pay_paid",status:"captured",subscription_id:"sub_test_1",amount:59900,currency:"INR"}}));
+ await handleSubscriptionWebhookEvent(db,event("subscription.charged",{id:"evt_paid",created_at:1800000000,payment:capturedPayment("pay_paid")}));
  assert.equal(db.entitlements.size,1);
  const paidEntitlement=db.entitlements.get("pay_paid");
  assert.equal(paidEntitlement.expires_at,1802592000);
@@ -63,8 +65,23 @@ test("cancellation event alone cannot grant Premium entitlement",async()=>{
 test("a stale captured-charge webhook cannot resurrect a cancelled subscription",async()=>{
  const db=new LifecycleDb();
  await handleSubscriptionWebhookEvent(db,event("subscription.cancelled",{id:"evt_cancel_first",created_at:1800000500,status:"cancelled",cancelAtCycleEnd:true}));
- const stale=await handleSubscriptionWebhookEvent(db,event("subscription.charged",{id:"evt_old_charge",created_at:1800000499,payment:{id:"pay_stale",status:"captured",subscription_id:"sub_test_1",amount:59900,currency:"INR"}}));
- assert.equal(stale.ignored,true);
- assert.equal(stale.reason,"stale_event");
- assert.equal(db.entitlements.size,0);
+ const stale=await handleSubscriptionWebhookEvent(db,event("subscription.charged",{id:"evt_old_charge",created_at:1800000499,payment:capturedPayment("pay_stale")}));
+ assert.equal(stale.ignored,true); assert.equal(stale.reason,"stale_event"); assert.equal(db.entitlements.size,0);
+});
+test("a failed renewal marks the subscription halted without granting another entitlement",async()=>{
+ const db=new LifecycleDb();
+ await handleSubscriptionWebhookEvent(db,event("subscription.charged",{id:"evt_initial_charge",created_at:1800000000,payment:capturedPayment("pay_initial")}));
+ const initialExpiry=db.entitlements.get("pay_initial").expires_at;
+ const result=await handleSubscriptionWebhookEvent(db,event("subscription.halted",{id:"evt_renewal_halted",created_at:1802592100,status:"halted"}));
+ assert.equal(result.status,"halted"); assert.equal(db.updated.status,"halted");
+ assert.equal(db.entitlements.size,1);
+ assert.equal(db.entitlements.get("pay_initial").expires_at,initialExpiry);
+});
+test("a later verified captured renewal creates a separate entitlement",async()=>{
+ const db=new LifecycleDb();
+ await handleSubscriptionWebhookEvent(db,event("subscription.halted",{id:"evt_halted_first",created_at:1802592000,status:"halted"}));
+ const result=await handleSubscriptionWebhookEvent(db,event("subscription.charged",{id:"evt_renewal_paid",created_at:1802592100,payment:capturedPayment("pay_renewal")}));
+ assert.equal(result.status,"active");
+ assert.equal(db.entitlements.size,1);
+ assert.equal(db.entitlements.has("pay_renewal"),true);
 });
