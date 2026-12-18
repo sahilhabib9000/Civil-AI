@@ -47,11 +47,17 @@ function safeEqual(a, b) {
   return diff === 0;
 }
 
-function credentials(env) {
+export function getRazorpaySubscriptionTestCredentials(env) {
   const keyId = typeof env?.RAZORPAY_KEY_ID === "string" ? env.RAZORPAY_KEY_ID.trim() : "";
   const keySecret = typeof env?.RAZORPAY_KEY_SECRET === "string" ? env.RAZORPAY_KEY_SECRET.trim() : "";
+  // Recurring billing remains deliberately Test Mode only until a separate
+  // production-readiness review explicitly authorizes a live-mode rollout.
   if (!/^rzp_test_[A-Za-z0-9]+$/.test(keyId) || !keySecret) return null;
   return { keyId, keySecret };
+}
+
+function credentials(env) {
+  return getRazorpaySubscriptionTestCredentials(env);
 }
 
 async function razorpay(env, path, options = {}) {
