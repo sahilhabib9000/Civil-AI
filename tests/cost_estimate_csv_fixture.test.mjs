@@ -6,7 +6,7 @@ const app = await readFile(new URL("../premium-workspace.html", import.meta.url)
 const fixture = await readFile(new URL("../cost-estimate-csv-browser-test.html", import.meta.url), "utf8");
 
 function extractHelper(source) {
-  const escape = source.match(/function escapeCsvCell\\(value\\)\\{[\\s\\S]*?\\n\\}/);
+  const escape = source.match(/function escapeCsvCell\(value\)\{[\s\S]*?\n\}/);
   const download = source.match(/function downloadCsv\\(filename,rows\\)\\{[\\s\\S]*?\\n\\}/);
   assert.ok(escape, "CSV escaping helper should exist");
   assert.ok(download, "CSV download helper should exist");
