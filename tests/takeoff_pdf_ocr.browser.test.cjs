@@ -15,6 +15,7 @@ window.pdfjsLib = {
   GlobalWorkerOptions: {},
   getDocument: () => ({ promise: Promise.resolve({
     numPages: window.__fakePdfPages || 2,
+    destroy: async () => { window.__pdfDocumentDestroyed = true; },
     getPage: async (pageNo) => ({
       getViewport: () => ({ width: 640, height: 480 }),
       render: () => ({ promise: Promise.resolve() })
@@ -51,7 +52,7 @@ test.after(async () => {
 
 async function openTakeoffPage(fakePages = 2) {
   const page = await browser.newPage();
-  await page.addInitScript(pages => { window.__fakePdfPages = pages; }, fakePages);
+  await page.addInitScript(pages => { window.__fakePdfPages = pages; window.__pdfDocumentDestroyed = false; }, fakePages);
   await page.route("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js", route =>
     route.fulfill({ status: 200, contentType: "application/javascript", body: pdfStub }));
   await page.route("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js", route =>
@@ -83,6 +84,7 @@ test("PDF/OCR browser flow renders each selected page and exposes editable OCR d
   assert.equal(await page.locator("#takeoffItems").innerText(), "No measurements added yet.");
   assert.deepEqual(postRequests, [], "PDF bytes and OCR text must not be posted to the CIVIL AI API");
   assert.equal(await page.locator("#runTakeoffOcr").isDisabled(), false);
+  assert.equal(await page.evaluate(() => window.__pdfDocumentDestroyed), true, "PDF document resources should be released after OCR");
   await page.close();
 });
 
@@ -145,5 +147,18 @@ test("PDF/OCR rejects files larger than 20 MB before loading libraries", async (
   await page.getByText("PDF is larger than 20 MB. Please use a smaller or split PDF.", { exact: false }).waitFor();
   assert.equal(libraryRequests, 0);
   assert.equal(await page.locator("#runTakeoffOcr").isDisabled(), false);
+  await page.close();
+});
+
+
+test("PDF/OCR clears the previous draft when a different file is selected", async () => {
+  const page = await openTakeoffPage(2);
+  await page.locator("#takeoffPdf").setInputFiles(pdfFile("first-drawing.pdf"));
+  await page.locator("#runTakeoffOcr").click();
+  await page.getByText("OCR finished for 2 page(s)", { exact: false }).waitFor();
+  assert.equal(await page.locator("#takeoffOcrPagesResult section").count(), 2);
+  await page.locator("#takeoffPdf").setInputFiles(pdfFile("second-drawing.pdf"));
+  assert.equal(await page.locator("#takeoffOcrPagesResult section").count(), 0);
+  await page.getByText("PDF selected: second-drawing.pdf", { exact: false }).waitFor();
   await page.close();
 });
