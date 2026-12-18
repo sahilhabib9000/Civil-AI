@@ -6,11 +6,11 @@ const app = await readFile(new URL("../premium-workspace.html", import.meta.url)
 const fixture = await readFile(new URL("../cost-estimate-csv-browser-test.html", import.meta.url), "utf8");
 
 function extractHelper(source) {
-  const start = source.indexOf("function escapeCsvCell(value)");
-  const end = source.indexOf("\nlet latestBoqCsv", start);
-  assert.notEqual(start, -1, "CSV helper should exist");
-  assert.notEqual(end, -1, "CSV helper section should have a clear end");
-  return source.slice(start, end).trim();
+  const escape = source.match(/function escapeCsvCell\\(value\\)\\{[\\s\\S]*?\\n\\}/);
+  const download = source.match(/function downloadCsv\\(filename,rows\\)\\{[\\s\\S]*?\\n\\}/);
+  assert.ok(escape, "CSV escaping helper should exist");
+  assert.ok(download, "CSV download helper should exist");
+  return escape[0] + "\\n" + download[0];
 }
 
 test("isolated real-browser CSV fixture uses the exact production CSV helper", () => {
