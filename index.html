@@ -254,6 +254,19 @@
 @media(max-width:850px){.build-caption{top:13%;left:24px}.hero-copy{bottom:14%;width:88%}.build-controls{bottom:20px}}
 @media(max-width:560px){.build-caption{top:11%;left:18px;right:18px;padding:12px 14px}.build-caption strong{font-size:21px}.hero-copy{left:20px;bottom:14%;width:calc(100% - 40px)}.hero h1{font-size:49px}.hero-copy p{font-size:12px;max-width:340px}.hero-actions .button{padding:12px 13px;font-size:9px}.build-controls{left:18px;bottom:16px;width:calc(100% - 36px);padding:10px 11px;font-size:7px;gap:8px}}
 </style>
+
+<style id="civil-archviz-dusk-refresh">
+/* PDF visual guide: dusk ArchViz palette, cinematic depth and readable dark hero overlay */
+.hero{background:#29313b}
+.hero:before{z-index:3!important;background:linear-gradient(90deg,rgba(8,13,18,.82) 0%,rgba(8,13,18,.48) 37%,rgba(8,13,18,.08) 76%),linear-gradient(0deg,rgba(7,11,15,.66),transparent 52%),linear-gradient(180deg,rgba(13,18,26,.16),transparent 35%)}
+.build-visual{background:radial-gradient(ellipse at 72% 30%,#d4a77f 0%,#6e6970 27%,#29313b 72%)}
+.build-visual:after{background:linear-gradient(90deg,rgba(8,13,18,.35),transparent 72%),linear-gradient(0deg,rgba(8,13,18,.24),transparent 46%)}
+.build-controls{background:rgba(12,18,22,.62);border:1px solid rgba(239,207,171,.32);padding:13px 16px;backdrop-filter:blur(12px);border-radius:2px}
+.build-controls input{accent-color:#d6a16e}
+.build-caption strong{max-width:560px;text-shadow:0 3px 24px rgba(0,0,0,.75)}
+.hero-copy{background:linear-gradient(90deg,rgba(9,14,18,.42),transparent);padding:18px 22px 22px;margin-left:-22px}
+@media(max-width:560px){.hero-copy{padding:12px 14px 16px;margin-left:-14px}.build-controls{padding:10px 11px}}
+</style>
 </head>
 <body>
 <header class="site-header"><a class="logo" href="#">CIVIL<span>.</span>AI</a><nav class="site-nav" aria-label="Main navigation"><a href="#tools">Platform</a><a href="#tools">Free Tools</a><a href="#plans">Plans</a><a href="#about">About</a><a href="account.html">Account</a><a class="nav-cta" href="premium-workspace.html">Enter Workspace ↗</a></nav></header>
@@ -1379,11 +1392,11 @@ document.addEventListener("input", function(event) {
  const canvas=document.getElementById('construction3d'),slider=document.getElementById('buildScrubber');
  const title=document.getElementById('buildStageName'),meta=document.getElementById('buildStageMeta');
  if(!canvas||!window.THREE)return;
- const T=window.THREE,scene=new T.Scene();scene.background=null;scene.fog=null;
+ const T=window.THREE,scene=new T.Scene();scene.background=new T.Color(0x29313b);scene.fog=new T.Fog(0x29313b,58,118);
  const camera=new T.PerspectiveCamera(38,1,.1,220);camera.position.set(28,26,34);camera.lookAt(0,8.5,0);
- const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;renderer.physicallyCorrectLights=true;
- scene.add(new T.HemisphereLight(0xe8f0ed,0x59634f,2.1));
- const sun=new T.DirectionalLight(0xffe0b8,3.1);sun.position.set(-12,22,13);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;scene.add(sun);
+ const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.physicallyCorrectLights=true;
+ scene.add(new T.HemisphereLight(0xb7c1cc,0x51463b,1.35));
+ const sun=new T.DirectionalLight(0xffc58e,2.45);sun.position.set(-12,22,13);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;scene.add(sun);
  const mat=(color,rough=.78,metal=0)=>new T.MeshStandardMaterial({color,roughness:rough,metalness:metal});
  const concrete=mat(0x999b96,.96),concreteSide=mat(0x6e7471,.98),column=mat(0xaeb0aa,.94),wall=mat(0xc9c4b8,.9),wood=mat(0x674832,.94),roof=mat(0x303b40,.72),accent=mat(0x29383b,.62,.22),rebar=mat(0x555d5b,.48,.72),formwork=mat(0x79583c,.94),gravel=mat(0x716b5e,1),glass=new T.MeshPhysicalMaterial({color:0x78979a,roughness:.2,metalness:.22,transparent:true,opacity:.78,clearcoat:.7,clearcoatRoughness:.2});
  const group=new T.Group();scene.add(group);
@@ -1442,7 +1455,7 @@ document.addEventListener("input", function(event) {
  for(let x=-5.2;x<=5.2;x+=1.3)box(parts.roof,.12,1.0,2.4,x,19.35,-1.8,wood);
 
  // Construction site ground, haul road and safety perimeter
- const siteMat=mat(0x887b66,1),roadMat=mat(0x555957,1),yellow=mat(0xe3ad35,.58),darkMetal=mat(0x343b3b,.62,.35),rubber=mat(0x202323,1),steelMat=mat(0x9aa19d,.42,.58),glassCab=new T.MeshStandardMaterial({color:0x8ba8aa,roughness:.2,metalness:.12,transparent:true,opacity:.58});
+ const siteMat=mat(0x776b5d,1),roadMat=mat(0x41484a,.94),yellow=mat(0xc18a39,.72),darkMetal=mat(0x343b3b,.62,.35),rubber=mat(0x202323,1),steelMat=mat(0x9aa19d,.42,.58),glassCab=new T.MeshStandardMaterial({color:0x8ba8aa,roughness:.2,metalness:.12,transparent:true,opacity:.58});
  box(group,58,.28,44,0,-.24,0,siteMat,false);
  box(group,50,.045,5,0,-.075,11.8,roadMat,false);
  // Earth shoulders and loose soil mounds removed for a clean, level site presentation.
@@ -1516,9 +1529,9 @@ document.addEventListener("input", function(event) {
    const cone=new T.Mesh(new T.ConeGeometry(.22,.7,12),yellow);cone.position.set(x,.35,z);group.add(cone);
  }
  // Slow crane slewing gives the site a live-work feel without distracting from the building
- const stageNames=[['Excavated construction site','SITE READY · 00%'],['Isolated footings and grade beams','FOUNDATION · 18%'],['Open RCC beam-column frame','STRUCTURE · 42%'],['Commercial facade and walls','FACADE · 64%'],['Glazing, roof and crown','FINISHING · 84%'],['Completed commercial building','COMPLETED · 100%']];
+ const stageNames=[['Bare land — site study','BARE LAND · 00%'],['Excavation and isolated footings','FOOTINGS · 18%'],['Reinforced concrete frame and grade beams','STRUCTURE · 42%'],['Walls, envelope and glazing','ENVELOPE & GLAZING · 64%'],['Finished building and site handover','FINISHED · 100%']];
  const order=['foundation','frame','walls','glazing','roof'];
- function setProgress(p){p=Math.max(0,Math.min(100,p));const ranges=[[0,18],[18,42],[42,64],[64,82],[82,100]];order.forEach((key,i)=>{const [a,b]=ranges[i];const t=Math.max(0,Math.min(1,(p-a)/(b-a)));parts[key].visible=t>0;parts[key].scale.set(1,Math.max(.001,t),1);parts[key].position.y=(1-t)*-1.5});let idx=0;for(let i=0;i<stageNames.length;i++)if(p>=[0,18,42,64,84,100][i])idx=i;title.textContent=stageNames[idx][0];meta.textContent=String(Math.round(p)).padStart(2,'0')+'% · '+stageNames[idx][1].split(' · ')[0];if(slider&&document.activeElement!==slider)slider.value=String(Math.round(p));return p}
+ function setProgress(p){p=Math.max(0,Math.min(100,p));const ranges=[[0,18],[18,42],[42,64],[64,82],[82,100]];order.forEach((key,i)=>{const [a,b]=ranges[i];const t=Math.max(0,Math.min(1,(p-a)/(b-a)));parts[key].visible=t>0;parts[key].scale.set(1,Math.max(.001,t),1);parts[key].position.y=(1-t)*-1.5});let idx=0;for(let i=0;i<stageNames.length;i++)if(p>=[0,18,42,64,84][i])idx=i;title.textContent=stageNames[idx][0];meta.textContent=String(Math.round(p)).padStart(2,'0')+'% · '+stageNames[idx][1].split(' · ')[0];if(slider&&document.activeElement!==slider)slider.value=String(Math.round(p));return p}
  let manual=false,progress=0,start=performance.now(),duration=19000;
  slider?.addEventListener('input',()=>{manual=true;progress=setProgress(Number(slider.value))});
  const resize=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};new ResizeObserver(resize).observe(canvas);resize();
