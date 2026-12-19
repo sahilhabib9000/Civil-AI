@@ -185,6 +185,15 @@ button{border-radius:3px;background:#a85f3d}
 <div class="item"><strong>Trial 2</strong><div class="field"><label for="mixTrialSlump2">Measured slump (mm)</label><input id="mixTrialSlump2" type="number" min="0" max="300" step="any"></div><div class="field"><label for="mixTrialBleed2">Bleeding observed?</label><select id="mixTrialBleed2"><option value="">Not recorded</option><option value="false">No</option><option value="true">Yes</option></select></div><div class="field"><label for="mixTrialSeg2">Segregation observed?</label><select id="mixTrialSeg2"><option value="">Not recorded</option><option value="false">No</option><option value="true">Yes</option></select></div></div>
 <div class="item"><strong>Trial 3</strong><div class="field"><label for="mixTrialSlump3">Measured slump (mm)</label><input id="mixTrialSlump3" type="number" min="0" max="300" step="any"></div><div class="field"><label for="mixTrialBleed3">Bleeding observed?</label><select id="mixTrialBleed3"><option value="">Not recorded</option><option value="false">No</option><option value="true">Yes</option></select></div><div class="field"><label for="mixTrialSeg3">Segregation observed?</label><select id="mixTrialSeg3"><option value="">Not recorded</option><option value="false">No</option><option value="true">Yes</option></select></div></div>
 <div class="item"><strong>Trial 4</strong><div class="field"><label for="mixTrialSlump4">Measured slump (mm)</label><input id="mixTrialSlump4" type="number" min="0" max="300" step="any"></div><div class="field"><label for="mixTrialBleed4">Bleeding observed?</label><select id="mixTrialBleed4"><option value="">Not recorded</option><option value="false">No</option><option value="true">Yes</option></select></div><div class="field"><label for="mixTrialSeg4">Segregation observed?</label><select id="mixTrialSeg4"><option value="">Not recorded</option><option value="false">No</option><option value="true">Yes</option></select></div></div></div>
+<h3>Material-matched trial ratio assessment (optional)</h3>
+<p class="muted">Enter at least three actual 28-day trial results made with the same material combination. This provides a preliminary interpolation only; it does not replace trial confirmation.</p>
+<div class="field"><label>Material combination reference (same for all rows)</label><input id="mixMaterialSignature" maxlength="120" placeholder="Material batch/source reference"></div>
+<div class="grid">
+<div class="item"><strong>Material trial 1</strong><div class="field"><label for="mixRatio1">Water/binder ratio</label><input id="mixRatio1" type="number" min="0.25" max="0.80" step="0.01"></div><div class="field"><label for="mixTrialStrength1">28-day mean strength (MPa)</label><input id="mixTrialStrength1" type="number" min="1" max="150" step="any"></div></div>
+<div class="item"><strong>Material trial 2</strong><div class="field"><label for="mixRatio2">Water/binder ratio</label><input id="mixRatio2" type="number" min="0.25" max="0.80" step="0.01"></div><div class="field"><label for="mixTrialStrength2">28-day mean strength (MPa)</label><input id="mixTrialStrength2" type="number" min="1" max="150" step="any"></div></div>
+<div class="item"><strong>Material trial 3</strong><div class="field"><label for="mixRatio3">Water/binder ratio</label><input id="mixRatio3" type="number" min="0.25" max="0.80" step="0.01"></div><div class="field"><label for="mixTrialStrength3">28-day mean strength (MPa)</label><input id="mixTrialStrength3" type="number" min="1" max="150" step="any"></div></div>
+<div class="item"><strong>Material trial 4</strong><div class="field"><label for="mixRatio4">Water/binder ratio</label><input id="mixRatio4" type="number" min="0.25" max="0.80" step="0.01"></div><div class="field"><label for="mixTrialStrength4">28-day mean strength (MPa)</label><input id="mixTrialStrength4" type="number" min="1" max="150" step="any"></div></div>
+</div>
 <h3>Laboratory compressive-strength results (optional)</h3>
 <p class="muted">Enter the measured mean strength and lab report reference for each age tested. A report reference is stored as user-entered text; CIVIL AI does not authenticate the laboratory report.</p>
 <div class="grid"><div class="item"><strong>3-day test</strong><div class="field"><label for="mixStrength3">Mean compressive strength (MPa)</label><input id="mixStrength3" type="number" min="1" max="150" step="any"></div><div class="field"><label for="mixReport3">Lab report reference</label><input id="mixReport3" maxlength="120" placeholder="Lab report ID"></div></div>
@@ -390,6 +399,16 @@ document.getElementById("mixForm").addEventListener("submit",async e=>{
    if(strength!==""||reference!==""){
     if(strength===""||reference.length<3)throw new Error("Enter both mean strength and a lab report reference for the "+age+"-day result.");
     data.strength_tests.push({age_days:age,mean_strength_mpa:Number(strength),lab_report_reference:reference});
+   }
+  }
+  const materialSignature=document.getElementById("mixMaterialSignature").value.trim();
+  data.material_trial_records=[];
+  for(let n=1;n<=4;n++){
+   const ratio=document.getElementById("mixRatio"+n).value.trim();
+   const strength=document.getElementById("mixTrialStrength"+n).value.trim();
+   if(ratio!==""||strength!==""){
+    if(ratio===""||strength===""||materialSignature.length<2)throw new Error("Complete ratio, 28-day strength and material reference for each material trial.");
+    data.material_trial_records.push({water_binder_ratio:Number(ratio),mean_strength_mpa:Number(strength),age_days:28,material_signature:materialSignature});
    }
   }
   const result=await api("/api/premium/mix-design/calculate","POST",{...data,request_key:key()});
