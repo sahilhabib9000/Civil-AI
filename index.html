@@ -278,27 +278,63 @@
 .hero-copy{background:linear-gradient(90deg,rgba(24,39,40,.30),transparent)!important}
 @media(max-width:560px){.hero:before{background:linear-gradient(90deg,rgba(18,35,39,.48),rgba(18,35,39,.12)),linear-gradient(0deg,rgba(14,25,27,.38),transparent 55%)!important}}
 </style>
+<style>
+/* CIVIL AI photo-real before/after hero comparison */
+.ba-hero{height:min(900px,100svh);min-height:720px;position:relative;display:block;overflow:hidden;background:#d9e5e9;color:#fff}
+.ba-hero:before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(90deg,rgba(12,19,22,.72) 0%,rgba(12,19,22,.40) 34%,rgba(12,19,22,.04) 72%),linear-gradient(0deg,rgba(8,15,18,.34),transparent 36%)}
+.ba-stage{position:absolute;inset:0;overflow:hidden;isolation:isolate}
+.ba-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 55%;user-select:none;-webkit-user-drag:none}
+.ba-before{filter:saturate(.9) brightness(.92)}
+.ba-after-wrap{position:absolute;inset:0 auto 0 0;width:52%;overflow:hidden;z-index:1;border-right:0}
+.ba-after{width:100vw;max-width:none;object-position:center 55%;filter:saturate(1.02)}
+.ba-shade{position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(0deg,rgba(9,15,18,.22),transparent 35%)}
+.ba-label{position:absolute;z-index:4;top:18%;padding:10px 16px;border-radius:30px;background:rgba(18,28,33,.72);color:#fff;font-size:11px;font-weight:800;letter-spacing:.12em;backdrop-filter:blur(8px)}
+.ba-label-before{left:clamp(24px,6vw,90px)}
+.ba-label-after{right:clamp(24px,6vw,90px)}
+.ba-divider{position:absolute;z-index:5;top:0;bottom:0;left:52%;width:2px;background:#fff;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;pointer-events:none;box-shadow:0 0 16px rgba(0,0,0,.25)}
+.ba-divider span{position:absolute;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:#fff;color:#20272a;font-size:21px;font-weight:700;line-height:1}
+.ba-divider span:first-child{transform:translateX(-13px)}
+.ba-divider span:last-child{transform:translateX(13px)}
+.ba-range{position:absolute;z-index:6;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.ba-range:focus-visible{opacity:1;outline:3px solid #d59b32;outline-offset:-6px}
+.ba-copy{position:absolute;z-index:4;left:clamp(24px,6vw,90px);top:50%;bottom:auto;transform:translateY(-43%);width:min(600px,48%);padding:0;text-shadow:0 2px 22px rgba(0,0,0,.48)}
+.ba-copy .hero-kicker{color:#ffe0a7;letter-spacing:.18em}
+.ba-copy h1{font-family:Inter,Arial,sans-serif;font-weight:800;font-style:normal;font-size:clamp(48px,6.2vw,88px);line-height:.98;letter-spacing:-.065em;margin:20px 0}
+.ba-copy h1 span{font-style:normal;color:#e7b44f}
+.ba-copy p{font-size:clamp(14px,1.35vw,17px);line-height:1.65;max-width:470px;color:#fff}
+.ba-copy .button{border-radius:30px;letter-spacing:.02em;text-transform:none;padding:15px 22px}
+.ba-copy .button-light{background:#d59b32;color:#171b1d}
+.ba-copy .button-glass{background:rgba(255,255,255,.12);backdrop-filter:blur(8px)}
+.ba-hint{position:absolute;z-index:4;bottom:28px;left:50%;transform:translateX(-50%);font-size:9px;letter-spacing:.18em;color:#fff;text-shadow:0 1px 8px #000;white-space:nowrap}
+@media(max-width:850px){.ba-hero{min-height:760px;height:88svh}.ba-copy{width:min(580px,70%);top:48%}.ba-label{top:12%}.ba-image{object-position:58% center}.ba-after{object-position:58% center}}
+@media(max-width:560px){.ba-hero{min-height:760px;height:90svh}.ba-hero:before{background:linear-gradient(90deg,rgba(10,17,20,.65),rgba(10,17,20,.12)),linear-gradient(0deg,rgba(8,15,18,.42),transparent 42%)}.ba-copy{left:22px;top:52%;width:88%;transform:translateY(-35%)}.ba-copy h1{font-size:clamp(43px,12vw,60px)}.ba-copy p{font-size:13px;max-width:330px}.ba-label{top:9%;font-size:8px;padding:8px 10px}.ba-label-before{left:16px}.ba-label-after{right:16px}.ba-hint{bottom:18px;font-size:7px}.ba-image,.ba-after{object-position:62% center}}
+</style>
 </head>
 <body>
 <header class="site-header"><a class="logo" href="#">CIVIL<span>.</span>AI</a><nav class="site-nav" aria-label="Main navigation"><a href="#tools">Platform</a><a href="#tools">Free Tools</a><a href="#plans">Plans</a><a href="#about">About</a><a href="account.html">Account</a><a class="nav-cta" href="premium-workspace.html">Enter Workspace ↗</a></nav></header>
 <main>
-<section class="hero">
-<div class="build-visual" aria-label="A modern multi-storey commercial building being constructed on a live site">
-  <div class="construction-photo-backdrop" role="img" aria-label="Residential building construction site photograph"></div>
-  <canvas id="construction3d" aria-label="Solid modern commercial building model showing the reinforced concrete frame, facade, glazing and roof as it is constructed"></canvas>
-  <div class="build-grain"></div>
-  <div class="build-caption"><span>ONE PROJECT · ONE CONTINUOUS 3D MODEL</span><strong id="buildStageName">A clear plot. A new project begins.</strong><small id="buildStageMeta">00% · BARE LAND</small></div>
-  <div class="build-controls"><span>BARE LAND</span><input id="buildScrubber" type="range" min="0" max="100" value="0" aria-label="Preview construction stages"><span>FINISHED</span></div>
-</div>
-  <div class="hero-copy">
+<section class="hero ba-hero" aria-label="CIVIL AI construction before and after showcase">
+  <div class="ba-stage" id="baStage">
+    <img class="ba-image ba-before" src="https://jsrinfracity.com/Content/assest/img/s1.jpg" alt="Bare construction site before the building is completed">
+    <div class="ba-after-wrap" id="baAfterWrap">
+      <img class="ba-image ba-after" src="https://images.pexels.com/photos/13053873/pexels-photo-13053873.jpeg?auto=compress&cs=tinysrgb&w=2400" alt="Completed modern building">
+    </div>
+    <div class="ba-shade"></div>
+    <span class="ba-label ba-label-before">BARE LAND</span>
+    <span class="ba-label ba-label-after">FINISHED BUILDING</span>
+    <div class="ba-divider" id="baDivider" aria-hidden="true"><span>‹</span><span>›</span></div>
+    <input class="ba-range" id="baRange" type="range" min="0" max="100" value="52" aria-label="Drag to compare bare land and finished building">
+  </div>
+  <div class="hero-copy ba-copy">
     <span class="hero-kicker">INTELLIGENT CIVIL ENGINEERING PLATFORM</span>
-    <h1>Engineering,<br><span>reimagined.</span></h1>
-    <p>From engineering calculations to intelligent project workflows, bring your entire civil engineering process into one powerful workspace.</p>
+    <h1>From bare land<br><span>to built better.</span></h1>
+    <p>Plan, calculate and manage civil engineering work with one intelligent platform—built around practical tools and standard-based workflows.</p>
     <div class="hero-actions">
-      <a class="button button-light" href="#tools">Explore Platform</a>
+      <a class="button button-light" href="#tools">Explore Free Tools</a>
       <a class="button button-glass" href="premium-workspace.html">Enter Workspace ↗</a>
     </div>
   </div>
+  <div class="ba-hint">DRAG THE HANDLE TO COMPARE</div>
 </section>
 <section class="tools-scene engineering-showcase" id="tools">
   <div class="showcase-heading"><div><small>04 / OPEN ACCESS · ALWAYS FREE</small><h2>Everyday engineering.<br><em>Built in 3D.</em></h2></div><p>Explore each free tool through a live, animated engineering model. Open a calculator or ask the AI assistant—no registration required.</p></div>
@@ -1397,7 +1433,7 @@ document.addEventListener("input", function(event) {
 });
 </script>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+
 <script>
 (()=> {
  const canvas=document.getElementById('construction3d'),slider=document.getElementById('buildScrubber');
@@ -1558,5 +1594,8 @@ for(const [x,z,s] of [[-25,-15,1.4],[-20,-18,1.1],[-15,-20,1.25],[-8,-21,1],[0,-
  const resize=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};new ResizeObserver(resize).observe(canvas);resize();
  function animate(now){requestAnimationFrame(animate);if(!manual){const t=Math.min(1,(now-start)/duration);progress=setProgress(t*100)}renderer.render(scene,camera)}requestAnimationFrame(animate);
 })();
-</script></body>
+</script><script>
+(()=>{const range=document.getElementById("baRange"),after=document.getElementById("baAfterWrap"),divider=document.getElementById("baDivider");if(!range||!after||!divider)return;const update=()=>{const v=Math.max(0,Math.min(100,Number(range.value)));after.style.width=v+"%";divider.style.left=v+"%";};range.addEventListener("input",update);update();})();
+</script>
+</body>
 </html>
