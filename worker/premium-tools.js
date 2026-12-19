@@ -1,4 +1,6 @@
 import { calculateIS10262Mix } from "./is10262.js";
+import { selectIS456DurabilityLimits } from "./is456-durability.js";
+import { deriveWaterBinderRatioFromTrials } from "./mix-design-material-trials.js";
 /**
  * Limited-scope, server-side Premium engineering tools.
  * These endpoints are quota-metered and deliberately disclose their scope.
@@ -239,8 +241,37 @@ export async function handlePremiumToolRequest(request, env, user, helpers) {
   if (!validRequestKey(body?.request_key)) {
     return jsonResponse({ error: "A valid request_key (16–80 letters, numbers, _ or -) is required." }, 400, origin);
   }
-  const calculated = route.label === "takeoff" ? calculateTakeoff(body) :
-    route.label === "mix-design" ? calculateIS10262Mix(body) : analyzeSimplySupportedBeam(body);
+  let calculated;
+  if (route.label === "takeoff") calculated = calculateTakeoff(body);
+  else if (route.label === "mix-design") {
+    const selected = selectIS456DurabilityLimits({
+      exposure_class: body.exposure_class,
+      structural_type: body.structural_type,
+      nominal_max_aggregate_mm: body.nominal_max_aggregate_mm
+    });
+    if (selected.error) return jsonResponse({ error: selected.error }, 400, origin);
+    const hasSCM = Number(body.fly_ash_replacement_percent || 0) +
+      Number(body.ggbS_replacement_percent || 0) +
+      Number(body.silica_fume_replacement_percent || 0) > 0;
+    const durability = { ...(body.durability || {}) };
+    if (!hasSCM) {
+      durability.max_water_binder_ratio = Math.min(Number(durability.max_water_binder_ratio), selected.maximum_free_water_cement_ratio);
+      durability.min_binder_kg_m3 = Math.max(Number(durability.min_binder_kg_m3), selected.minimum_cement_content_kg_m3);
+    }
+    calculated = calculateIS10262Mix({ ...body, durability });
+    if (!calculated.error) {
+      calculated.is456_selected_durability = selected;
+      calculated.is456_application_note = hasSCM
+        ? "IS 456 exposure limits are displayed, but Table 5 free water/cement and minimum cement content have not been converted into SCM water/binder limits. Manually supplied project-specific binder limits remain active."
+        : "For cement-only mixes, selected IS 456 maximum free water/cement ratio and minimum cement content were applied as calculation limits.";
+      if (Array.isArray(body.material_trial_records) && body.material_trial_records.length) {
+        calculated.material_trial_ratio_assessment = deriveWaterBinderRatioFromTrials({
+          target_mean_strength_mpa: calculated.target_mean_strength_mpa,
+          trials: body.material_trial_records
+        });
+      }
+    }
+  } else calculated = analyzeSimplySupportedBeam(body);
   if (calculated.error) return jsonResponse({ error: calculated.error }, 400, origin);
   const quotaOwnerId = user.quota_owner_id || user.id;
   const planId = await activePlan(env.DB, quotaOwnerId);
