@@ -141,6 +141,12 @@ button{border-radius:3px;background:#a85f3d}
 <div class="field"><label>Fine aggregate grading zone</label><select name="fine_aggregate_zone"><option>I</option><option selected>II</option><option>III</option><option>IV</option></select></div>
 <div class="field"><label>Engineer-selected water/binder ratio</label><input name="water_binder_ratio" type="number" min="0.30" max="0.70" step="0.01" required></div>
 </div>
+<h3>IS 456 exposure selection</h3>
+<div class="grid">
+<div class="field"><label>Exposure class (select from project conditions)</label><select name="exposure_class" required><option value="mild">Mild</option><option value="moderate" selected>Moderate</option><option value="severe">Severe</option><option value="very_severe">Very severe</option><option value="extreme">Extreme</option></select></div>
+<div class="field"><label>Concrete structural type</label><select name="structural_type" required><option value="plain">Plain concrete</option><option value="reinforced" selected>Reinforced concrete (RCC)</option></select></div>
+</div>
+<p class="notice">Choose exposure using the actual project environment and controlled IS 456 copy. The selector does not infer exposure from location. For SCM mixes, IS 456 free water/cement and minimum cement content are not automatically treated as water/binder limits.</p>
 <h3>IS 456 durability limits (project-specific)</h3>
 <div class="grid">
 <div class="field"><label>Maximum water/binder ratio</label><input name="max_water_binder_ratio" type="number" min="0.30" max="0.80" step="0.01" required></div>
@@ -358,7 +364,7 @@ document.getElementById("mixForm").addEventListener("submit",async e=>{
  try{
   const raw=formObject(form),data={};
   for(const [name,value] of Object.entries(raw)){
-   if(name==="grade"||name==="aggregate_shape"||name==="fine_aggregate_zone")data[name]=value;
+   if(["grade","aggregate_shape","fine_aggregate_zone","exposure_class","structural_type"].includes(name))data[name]=value;
    else if(value.trim()!=="")data[name]=Number(value);
   }
   data.durability={
@@ -387,7 +393,9 @@ document.getElementById("mixForm").addEventListener("submit",async e=>{
    }
   }
   const result=await api("/api/premium/mix-design/calculate","POST",{...data,request_key:key()});
-  out.hidden=false;out.textContent=JSON.stringify(result,null,2);
+  out.hidden=false;
+   const exposure=result.is456_selected_durability;
+   out.textContent=(exposure?"IS 456 selected limits: "+exposure.exposure_class+" / "+exposure.structural_type+" · minimum cement "+exposure.minimum_cement_content_kg_m3+" kg/m³ · max free w/c "+exposure.maximum_free_water_cement_ratio+" · minimum grade "+(exposure.minimum_grade||"not specified")+"\\n"+(result.is456_application_note||"")+"\\n\\n":"")+JSON.stringify(result,null,2);
  }catch(err){out.hidden=false;out.textContent="Mix design could not be calculated: "+(err.message||String(err));}
  finally{submit.disabled=false}
 });
