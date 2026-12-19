@@ -27,10 +27,18 @@ export function deriveWaterBinderRatioFromTrials({ target_mean_strength_mpa, tri
       return { error: "Trial strengths must show a consistent decreasing trend as water/binder ratio increases; review the test data instead of forcing a curve." };
     }
   }
-  const lower = rows.find(t => t.strength >= target && rows[rows.indexOf(t)+1]?.strength <= target);
-  if (!lower) return { error: "Target strength is outside the measured trial range; no extrapolation is permitted. Run additional trials." };
-  const upper = rows[rows.indexOf(lower)+1];
-  const ratio = lower.ratio + (target-lower.strength) * (upper.ratio-lower.ratio) / (upper.strength-lower.strength);
+  const exact = rows.find(t => t.strength === target);
+  let ratio;
+  if (exact) ratio = exact.ratio;
+  else {
+    let lowerIndex = -1;
+    for (let i = 0; i < rows.length - 1; i++) {
+      if (rows[i].strength > target && rows[i + 1].strength < target) { lowerIndex = i; break; }
+    }
+    if (lowerIndex < 0) return { error: "Target strength is outside the measured trial range; no extrapolation is permitted. Run additional trials." };
+    const lower = rows[lowerIndex], upper = rows[lowerIndex + 1];
+    ratio = lower.ratio + (target-lower.strength) * (upper.ratio-lower.ratio) / (upper.strength-lower.strength);
+  }
   return {
     water_binder_ratio: Number(ratio.toFixed(3)),
     method: "linear_interpolation_between_adjacent_same-material_28_day_trials",
