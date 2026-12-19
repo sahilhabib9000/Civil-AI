@@ -254,6 +254,11 @@ export async function handlePremiumToolRequest(request, env, user, helpers) {
       Number(body.ggbS_replacement_percent || 0) +
       Number(body.silica_fume_replacement_percent || 0) > 0;
     const durability = { ...(body.durability || {}) };
+    const gradeNumber = Number(String(body.grade || "").replace(/^M/i, ""));
+    const minimumGrade = selected.minimum_grade ? Number(selected.minimum_grade.slice(1)) : null;
+    if (minimumGrade !== null && gradeNumber < minimumGrade) {
+      return jsonResponse({ error: "Selected IS 456 exposure class requires at least " + selected.minimum_grade + " for this concrete type." }, 400, origin);
+    }
     if (!hasSCM) {
       durability.max_water_binder_ratio = Math.min(Number(durability.max_water_binder_ratio), selected.maximum_free_water_cement_ratio);
       durability.min_binder_kg_m3 = Math.max(Number(durability.min_binder_kg_m3), selected.minimum_cement_content_kg_m3);
