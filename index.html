@@ -256,15 +256,15 @@
 </style>
 
 <style id="civil-archviz-dusk-refresh">
-/* PDF visual guide: dusk ArchViz palette, cinematic depth and readable dark hero overlay */
-.hero{background:#29313b}
-.hero:before{z-index:3!important;background:linear-gradient(90deg,rgba(8,13,18,.82) 0%,rgba(8,13,18,.48) 37%,rgba(8,13,18,.08) 76%),linear-gradient(0deg,rgba(7,11,15,.66),transparent 52%),linear-gradient(180deg,rgba(13,18,26,.16),transparent 35%)}
-.build-visual{background:radial-gradient(ellipse at 72% 30%,#d4a77f 0%,#6e6970 27%,#29313b 72%)}
-.build-visual:after{background:linear-gradient(90deg,rgba(8,13,18,.35),transparent 72%),linear-gradient(0deg,rgba(8,13,18,.24),transparent 46%)}
-.build-controls{background:rgba(12,18,22,.62);border:1px solid rgba(239,207,171,.32);padding:13px 16px;backdrop-filter:blur(12px);border-radius:2px}
-.build-controls input{accent-color:#d6a16e}
-.build-caption strong{max-width:560px;text-shadow:0 3px 24px rgba(0,0,0,.75)}
-.hero-copy{background:linear-gradient(90deg,rgba(9,14,18,.42),transparent);padding:18px 22px 22px;margin-left:-22px}
+/* Keep the original CIVIL.AI composition and warm architectural identity; improve realism only. */
+.hero{background:linear-gradient(180deg,#9fc5dc 0%,#d9e0df 42%,#c9c2ad 43%,#b6a68e 100%)}
+.hero:before{z-index:3!important;background:linear-gradient(90deg,rgba(24,31,30,.42) 0%,rgba(24,31,30,.20) 38%,rgba(24,31,30,0) 72%),linear-gradient(0deg,rgba(24,31,30,.12),transparent 42%)}
+.build-visual{background:linear-gradient(180deg,#9fc5dc 0%,#d9e0df 42%,#c9c2ad 43%,#b6a68e 100%)}
+.build-visual:after{background:linear-gradient(90deg,rgba(24,31,30,.22),transparent 58%);z-index:2}
+.build-controls{background:rgba(247,244,235,.88);border:1px solid rgba(78,76,65,.22);color:#344247;backdrop-filter:blur(10px)}
+.build-controls input{accent-color:#b8794f}
+.build-caption strong{max-width:560px;text-shadow:0 2px 14px rgba(15,23,25,.36)}
+.hero-copy{background:linear-gradient(90deg,rgba(246,243,235,.14),transparent);padding:18px 22px 22px;margin-left:-22px}
 @media(max-width:560px){.hero-copy{padding:12px 14px 16px;margin-left:-14px}.build-controls{padding:10px 11px}}
 </style>
 </head>
@@ -1392,11 +1392,11 @@ document.addEventListener("input", function(event) {
  const canvas=document.getElementById('construction3d'),slider=document.getElementById('buildScrubber');
  const title=document.getElementById('buildStageName'),meta=document.getElementById('buildStageMeta');
  if(!canvas||!window.THREE)return;
- const T=window.THREE,scene=new T.Scene();scene.background=new T.Color(0xa9c9dc);scene.fog=new T.Fog(0xa9c9dc,72,145);
+ const T=window.THREE,scene=new T.Scene();scene.background=new T.Color(0xa8cce2);scene.fog=new T.Fog(0xa8cce2,88,165);
  const camera=new T.PerspectiveCamera(38,1,.1,220);camera.position.set(28,26,34);camera.lookAt(0,8.5,0);
- const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;renderer.physicallyCorrectLights=true;
- scene.add(new T.HemisphereLight(0xeaf4ff,0x71634f,2.25));
- const sun=new T.DirectionalLight(0xffedcf,3.0);sun.position.set(-12,22,13);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;scene.add(sun);
+ const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.physicallyCorrectLights=true;
+ scene.add(new T.HemisphereLight(0xf0f7ff,0x77664f,2.05));
+ const sun=new T.DirectionalLight(0xfff1d9,2.65);sun.position.set(-12,22,13);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;scene.add(sun);
  const mat=(color,rough=.78,metal=0)=>new T.MeshStandardMaterial({color,roughness:rough,metalness:metal});
  const concrete=mat(0x999b96,.96),concreteSide=mat(0x6e7471,.98),column=mat(0xaeb0aa,.94),wall=mat(0xc9c4b8,.9),wood=mat(0x674832,.94),roof=mat(0x303b40,.72),accent=mat(0x29383b,.62,.22),rebar=mat(0x555d5b,.48,.72),formwork=mat(0x79583c,.94),gravel=mat(0x716b5e,1),glass=new T.MeshPhysicalMaterial({color:0x78979a,roughness:.2,metalness:.22,transparent:true,opacity:.78,clearcoat:.7,clearcoatRoughness:.2});
  const group=new T.Group();scene.add(group);
@@ -1454,6 +1454,20 @@ document.addEventListener("input", function(event) {
  box(parts.roof,12.5,.42,8.8,0,18.75,0,roof);
  for(let x=-5.2;x<=5.2;x+=1.3)box(parts.roof,.12,1.0,2.4,x,19.35,-1.8,wood);
 
+ // Distant real-world landscape: irregular tree line behind the site boundary.
+ const foliageMats=[mat(0x456b43,.98),mat(0x587a4a,.98),mat(0x6b8752,.98),mat(0x3d6040,.98)];
+ const trunkMat=mat(0x66513b,1);
+ const treeSpecs=[[-25,-22,4.2],[-20,-24,5.0],[-15,-23,3.8],[-9,-25,5.4],[-2,-24,4.4],[5,-25,5.1],[12,-23,4.0],[19,-24,5.3],[25,-21,4.2]];
+ for(let ti=0;ti<treeSpecs.length;ti++){
+   const [tx,tz,th]=treeSpecs[ti],tree=new T.Group();tree.position.set(tx,0,tz);group.add(tree);
+   const trunkH=th*.48;
+   const trunk=new T.Mesh(new T.CylinderGeometry(.16,.25,trunkH,10),trunkMat);trunk.position.y=trunkH/2;trunk.castShadow=true;tree.add(trunk);
+   const crownY=trunkH+th*.28,leafMat=foliageMats[ti%foliageMats.length];
+   const crownParts=[[0,crownY,0,.95],[-.48,crownY-.12,.12,.7],[.42,crownY+.08,-.18,.78],[.08,crownY+.48,.12,.72]];
+   for(const [lx,ly,lz,scale] of crownParts){const crown=new T.Mesh(new T.IcosahedronGeometry(scale,2),leafMat);crown.position.set(lx,ly,lz);crown.scale.set(1.05,.92,.98);crown.castShadow=true;tree.add(crown);}
+ }
+ // Low planted boundary shrubs soften the horizon without changing the original plot composition.
+ for(let bx=-26;bx<=26;bx+=2.2){const shrub=new T.Mesh(new T.SphereGeometry(.62,12,8),foliageMats[(Math.round(bx)+30)%foliageMats.length]);shrub.position.set(bx,.42,-19.3);shrub.scale.set(1.5,.78,.85);shrub.receiveShadow=true;group.add(shrub);}
  // Construction site ground, haul road and safety perimeter
  const siteMat=mat(0x776b5d,1),roadMat=mat(0x41484a,.94),yellow=mat(0xc18a39,.72),darkMetal=mat(0x343b3b,.62,.35),rubber=mat(0x202323,1),steelMat=mat(0x9aa19d,.42,.58),glassCab=new T.MeshStandardMaterial({color:0x8ba8aa,roughness:.2,metalness:.12,transparent:true,opacity:.58});
  box(group,58,.28,44,0,-.24,0,siteMat,false);
