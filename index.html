@@ -34,18 +34,18 @@
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
 
 /* CINEMATIC CONSTRUCTION EXPERIENCE */
-.hero{height:min(960px,100svh);min-height:760px;background:#101820}
-.hero:before{z-index:2;background:linear-gradient(90deg,rgba(8,14,19,.86),rgba(8,14,19,.32) 52%,rgba(8,14,19,.05)),linear-gradient(0deg,rgba(7,12,16,.8),transparent 45%)}
-.build-visual{position:absolute;inset:0 0 0 20%;overflow:hidden;background:#17232a}
-.build-stage{position:absolute;inset:0;background-size:cover;background-position:center;transform:scale(1.04);animation:stageReveal 18s infinite;filter:saturate(.9) contrast(1.04)}
+.hero{height:min(960px,100svh);min-height:760px;background:linear-gradient(180deg,#9fc4d8 0%,#d9d9c9 44%,#8c927b 100%)}
+.hero:before{z-index:2;background:linear-gradient(90deg,rgba(16,24,24,.48),rgba(16,24,24,.16) 42%,rgba(16,24,24,0) 76%),linear-gradient(0deg,rgba(16,24,24,.22),transparent 34%)}
+.build-visual{position:absolute;inset:0 0 0 20%;overflow:hidden;background:linear-gradient(180deg,#91b9d1 0%,#d7d5c5 49%,#637a55 50%,#9a8a70 100%)}
+.build-stage{position:absolute;inset:0;background-size:cover;background-position:center;transform:scale(1.04);animation:stageReveal 18s infinite;filter:saturate(1.02) contrast(1.01) brightness(1.13)}
 .stage-ground{background-image:url('https://jsrinfracity.com/Content/assest/img/s1.jpg');background-position:center 56%;animation-delay:0s}
-.stage-structure{background-image:url('https://images.pexels.com/photos/35120035/pexels-photo-35120035.jpeg?auto=compress&cs=tinysrgb&w=2400');background-position:center 48%;filter:saturate(.72) contrast(1.12);opacity:0;animation-name:stageMiddle}
+.stage-structure{background-image:url('https://images.pexels.com/photos/35120035/pexels-photo-35120035.jpeg?auto=compress&cs=tinysrgb&w=2400');background-position:center 48%;filter:saturate(1.02) contrast(1.02) brightness(1.12);opacity:0;animation-name:stageMiddle}
 .stage-finished{background-image:url('https://images.pexels.com/photos/13053873/pexels-photo-13053873.jpeg?auto=compress&cs=tinysrgb&w=2400');background-position:center 54%;opacity:0;animation-name:stageFinal}
 @keyframes stageReveal{0%,28%{opacity:1;transform:scale(1.04)}34%,100%{opacity:0;transform:scale(1.1)}}
 @keyframes stageMiddle{0%,28%{opacity:0}34%,58%{opacity:1}66%,100%{opacity:0}}
 @keyframes stageFinal{0%,58%{opacity:0}66%,94%{opacity:1}100%{opacity:0}}
-.build-grain{position:absolute;inset:0;z-index:1;background:linear-gradient(0deg,rgba(5,10,14,.48),transparent 55%),linear-gradient(90deg,rgba(8,14,19,.34),transparent 70%);pointer-events:none}
-.build-caption{position:absolute;z-index:3;right:clamp(22px,6vw,90px);bottom:clamp(100px,14vh,150px);display:grid;gap:10px;color:#fff;text-shadow:0 2px 20px #000}
+.build-grain{position:absolute;inset:0;z-index:1;background:linear-gradient(0deg,rgba(12,18,16,.16),transparent 42%),linear-gradient(90deg,rgba(12,18,16,.16),transparent 62%);pointer-events:none}
+.build-caption{position:absolute;z-index:3;right:clamp(22px,6vw,90px);bottom:clamp(100px,14vh,150px);display:grid;gap:10px;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.62)}
 .build-caption span,.build-caption small{font-size:9px;letter-spacing:.2em;color:#f0c08e}
 .build-caption strong{font:400 clamp(24px,3.2vw,44px) Georgia,serif}
 .hero-copy{z-index:4;max-width:740px}
@@ -1392,11 +1392,11 @@ document.addEventListener("input", function(event) {
  const canvas=document.getElementById('construction3d'),slider=document.getElementById('buildScrubber');
  const title=document.getElementById('buildStageName'),meta=document.getElementById('buildStageMeta');
  if(!canvas||!window.THREE)return;
- const T=window.THREE,scene=new T.Scene();scene.background=new T.Color(0x29313b);scene.fog=new T.Fog(0x29313b,58,118);
+ const T=window.THREE,scene=new T.Scene();scene.background=new T.Color(0xa9c9dc);scene.fog=new T.Fog(0xa9c9dc,72,145);
  const camera=new T.PerspectiveCamera(38,1,.1,220);camera.position.set(28,26,34);camera.lookAt(0,8.5,0);
- const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.physicallyCorrectLights=true;
- scene.add(new T.HemisphereLight(0xb7c1cc,0x51463b,1.35));
- const sun=new T.DirectionalLight(0xffc58e,2.45);sun.position.set(-12,22,13);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;scene.add(sun);
+ const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;renderer.physicallyCorrectLights=true;
+ scene.add(new T.HemisphereLight(0xeaf4ff,0x71634f,2.25));
+ const sun=new T.DirectionalLight(0xffedcf,3.0);sun.position.set(-12,22,13);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;scene.add(sun);
  const mat=(color,rough=.78,metal=0)=>new T.MeshStandardMaterial({color,roughness:rough,metalness:metal});
  const concrete=mat(0x999b96,.96),concreteSide=mat(0x6e7471,.98),column=mat(0xaeb0aa,.94),wall=mat(0xc9c4b8,.9),wood=mat(0x674832,.94),roof=mat(0x303b40,.72),accent=mat(0x29383b,.62,.22),rebar=mat(0x555d5b,.48,.72),formwork=mat(0x79583c,.94),gravel=mat(0x716b5e,1),glass=new T.MeshPhysicalMaterial({color:0x78979a,roughness:.2,metalness:.22,transparent:true,opacity:.78,clearcoat:.7,clearcoatRoughness:.2});
  const group=new T.Group();scene.add(group);
