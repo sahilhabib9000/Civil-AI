@@ -57,6 +57,26 @@ test("beam analysis rejects loads outside the span", () => {
 
 
 import { calculateIS10262Mix } from "../worker/is10262.js";
+import { selectIS456DurabilityLimits } from "../worker/is456-durability.js";
+import { deriveWaterBinderRatioFromTrials } from "../worker/mix-design-material-trials.js";
+
+test("IS 456 exposure selector applies aggregate adjustment and minimum grade", () => {
+  const result = selectIS456DurabilityLimits({ exposure_class: "severe", structural_type: "reinforced", nominal_max_aggregate_mm: 10 });
+  assert.equal(result.minimum_cement_content_kg_m3, 360);
+  assert.equal(result.maximum_free_water_cement_ratio, 0.45);
+  assert.equal(result.minimum_grade, "M30");
+  assert.ok(selectIS456DurabilityLimits({ exposure_class: "unknown", structural_type: "plain", nominal_max_aggregate_mm: 20 }).error);
+});
+
+test("material trial interpolation handles exact target and refuses extrapolation", () => {
+  const trials = [
+    { water_binder_ratio: 0.40, mean_strength_mpa: 40, age_days: 28, material_signature: "batch-a" },
+    { water_binder_ratio: 0.45, mean_strength_mpa: 35, age_days: 28, material_signature: "batch-a" },
+    { water_binder_ratio: 0.50, mean_strength_mpa: 30, age_days: 28, material_signature: "batch-a" }
+  ];
+  assert.equal(deriveWaterBinderRatioFromTrials({ target_mean_strength_mpa: 35, trials }).water_binder_ratio, 0.45);
+  assert.ok(deriveWaterBinderRatioFromTrials({ target_mean_strength_mpa: 45, trials }).error);
+});
 
 const validISMix = {
   grade: "M25", batch_volume_m3: 1, slump_mm: 100,
@@ -234,6 +254,8 @@ test("IS 10262 Premium API completes, reserves quota, persists output and replay
   const requestBody = {
     ...validISMix,
     request_key: "mix-design-api-request-0001",
+    exposure_class: "mild",
+    structural_type: "reinforced",
     trial_records: [1, 2, 3].map(trial_number => ({
       trial_number, slump_mm: 100, bleeding_observed: false, segregation_observed: false
     })),
