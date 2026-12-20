@@ -1654,20 +1654,28 @@ document.addEventListener("input", function(event) {
    const cone=new T.Mesh(new T.ConeGeometry(.22,.7,12),yellow);cone.position.set(x,.35,z);group.add(cone);
  }
  // Slow crane slewing gives the site a live-work feel without distracting from the building
- const stageNames=[['A clear plot. A new project begins.','00% · FOUNDATION'],['Vision, built.','20–45% · TWIN 14-STOREY TOWERS'],['Precision. At every level.','45–65% · CAD STRUCTURE'],['Every angle. Every detail.','65–85% · FLOOR PLAN'],['Great buildings begin with clarity. They last because of care.','85–100% · EDITORIAL']];
- const towerSets=[parts];
- function setOpacity(set,opacity){for(const key of ['frame','walls','glazing','roof'])set[key].traverse(o=>{if(o.isMesh&&o.material){o.material.transparent=opacity<.999;o.material.opacity=opacity;o.material.depthWrite=opacity>.95}})}
- function fadeGroup(root,opacity){root.traverse(o=>{if(o.isMesh&&o.material){o.material.transparent=opacity<.999;o.material.opacity=opacity;o.material.depthWrite=opacity>.95}})}
- function setProgress(p){p=Math.max(0,Math.min(100,p));const foundationT=Math.max(0,Math.min(1,p/20)),buildT=Math.max(0,Math.min(1,(p-20)/25));
- towerSets.forEach(set=>{set.foundation.visible=foundationT>0;set.foundation.scale.y=Math.max(.001,foundationT);for(const key of ['frame','walls','glazing','roof']){set[key].visible=buildT>0;set[key].scale.y=Math.max(.001,buildT);set[key].position.y=(1-buildT)*-2.2;setOpacity({[key]:set[key]},p<45?1:Math.max(0,1-(p-45)/20))}});
- const wireT=Math.max(0,Math.min(1,(p-45)/20));wireGroup.visible=wireT>0;wireMaterial.opacity=wireT;const planT=Math.max(0,Math.min(1,(p-65)/20));planGroup.visible=planT>0;planGroup.scale.setScalar(Math.max(.001,planT));
- const ending=Math.max(0,Math.min(1,(p-85)/15));group.visible=p<100;fadeGroup(group,1-ending);wireGroup.visible=wireT>0&&p<85;planGroup.visible=planT>0&&p<85;skyDome.visible=p<88;horizon.visible=p<88;
- if(p>=85){scene.background=new T.Color(0x0b131e);renderer.setClearColor(0x0b131e,1);canvas.style.background='#0b131e'}else{scene.background=null;renderer.setClearColor(0x000000,0);canvas.style.background='transparent'}
- const idx=p<20?0:p<45?1:p<65?2:p<85?3:4;title.textContent=stageNames[idx][0];meta.textContent=stageNames[idx][1];if(slider&&document.activeElement!==slider)slider.value=String(Math.round(p));return p}
+ const stageNames=[['A clear plot. A new project begins.','Every vision starts with a foundation.'],['Vision, built.','Engineering, reimagined.'],['Precision. At every level.','From structure to signature.'],['Every angle. Every detail.','Architectural floor plan · top-down view'],['Great buildings begin with clarity. They last because of care.','CIVIL.AI · ENGINEERING, REIMAGINED']];
+ const floorLevels=[3.35,6.75,10.15,13.55,16.95,20.35,23.75,27.15,30.55];
+ const originalCameraPosition=new T.Vector3(40,34,48),overheadCameraPosition=new T.Vector3(0,78,.01);
+ const originalCameraTarget=new T.Vector3(0,15,0),overheadCameraTarget=new T.Vector3(0,32.8,0);
+ const originalCameraUp=new T.Vector3(0,1,0),overheadCameraUp=new T.Vector3(0,0,-1);
+ const animatedMeshes=[];for(const key of ['frame','walls','glazing','roof'])parts[key].traverse(o=>{if(o.isMesh){const y=o.position.y;let level=0,dist=Infinity;floorLevels.forEach((v,i)=>{const d=Math.abs(v-y);if(d<dist){dist=d;level=i}});animatedMeshes.push({mesh:o,key,level:key==='roof'?9:level,baseY:o.position.y,baseScale:o.scale.y})}});
+ const materialCopies=new WeakMap();
+ function opacityMesh(mesh,opacity){if(!materialCopies.has(mesh)){const original=Array.isArray(mesh.material)?mesh.material.map(m=>m.clone()):mesh.material.clone();materialCopies.set(mesh,original);mesh.material=original}const list=Array.isArray(mesh.material)?mesh.material:[mesh.material];list.forEach(m=>{m.transparent=opacity<.999;m.opacity=opacity;m.depthWrite=opacity>.96});mesh.visible=opacity>.005}
+ function setProgress(p){p=Math.max(0,Math.min(100,p));
+ const foundationT=Math.max(0,Math.min(1,p/20));parts.foundation.visible=foundationT>.005;parts.foundation.scale.y=Math.max(.001,foundationT);
+ const buildT=Math.max(0,Math.min(1,(p-20)/25))*9;
+ animatedMeshes.forEach(({mesh,level,baseY,baseScale})=>{const reveal=Math.max(0,Math.min(1,buildT-level));mesh.visible=reveal>.005;mesh.scale.y=Math.max(.001,baseScale*reveal);mesh.position.y=baseY-(1-reveal)*1.65});
+ const wireT=Math.max(0,Math.min(1,(p-45)/20));animatedMeshes.forEach(({mesh})=>opacityMesh(mesh,1-wireT));wireGroup.visible=wireT>.005;wireMaterial.opacity=wireT;
+ const planT=Math.max(0,Math.min(1,(p-65)/20));parts.roof.traverse(o=>{if(o.isMesh)opacityMesh(o,1-planT)});planGroup.visible=planT>.005;planGroup.scale.setScalar(Math.max(.001,planT));
+ const endT=Math.max(0,Math.min(1,(p-85)/15));group.traverse(o=>{if(o.isMesh)opacityMesh(o,1-endT)});wireGroup.traverse(o=>{if(o.isLineSegments){o.material.transparent=true;o.material.opacity=wireT*(1-endT)}});planGroup.traverse(o=>{if(o.isMesh)opacityMesh(o,1-endT)});
+ const blue=new T.Color(0x0b131e),beige=new T.Color(0xefece6),navy=new T.Color(0x0b131e);const bgT=Math.max(0,Math.min(1,(p-45)/20)),endBgT=Math.max(0,Math.min(1,(p-85)/15));const bg=blue.clone().lerp(beige,bgT).lerp(navy,endBgT);skyDome.visible=p<45;horizon.visible=p<45;renderer.setClearColor(bg,1);scene.background=null;
+ const cameraT=Math.max(0,Math.min(1,(p-65)/20)),smooth=cameraT*cameraT*(3-2*cameraT);camera.position.lerpVectors(originalCameraPosition,overheadCameraPosition,smooth);camera.up.lerpVectors(originalCameraUp,overheadCameraUp,smooth).normalize();const target=originalCameraTarget.clone().lerp(overheadCameraTarget,smooth);if(p>=85){const zoom=1+endT*.55;camera.position.set(0,78*zoom,.01);target.set(0,32.8,0)}camera.lookAt(target);
+ const idx=p<20?0:p<45?1:p<65?2:p<85?3:4;title.textContent=stageNames[idx][0];const captionLabel=document.querySelector('.build-caption span');if(captionLabel)captionLabel.textContent=['STAGE 01 · FOUNDATION','STAGE 02 · BUILDING RISE','STAGE 03 · CAD WIREFRAME','STAGE 04 · FLOOR PLAN','STAGE 05 · EDITORIAL'][idx];meta.textContent=stageNames[idx][1];if(slider&&document.activeElement!==slider)slider.value=String(Math.round(p));return p}
  const resize=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};new ResizeObserver(resize).observe(canvas);resize();
- if(window.gsap&&window.ScrollTrigger){gsap.registerPlugin(ScrollTrigger);const proxy={value:0};const timeline=gsap.timeline({scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom bottom',scrub:1,invalidateOnRefresh:true},onUpdate:function(){const p=proxy.value;setProgress(p);const t=Math.max(0,Math.min(1,(p-65)/20)),smooth=t*t*(3-2*t);camera.up.set(0,0,-1);camera.position.set(0,78,0.01);camera.lookAt(0,32.8,0)}});timeline.to(proxy,{value:100,duration:1,ease:'none'})}
- else{const update=()=>{const hero=document.querySelector('.hero');if(!hero)return;const r=hero.getBoundingClientRect(),range=Math.max(1,hero.offsetHeight-innerHeight),p=Math.max(0,Math.min(100,(-r.top/range)*100));setProgress(p);const t=Math.max(0,Math.min(1,(p-65)/20));camera.up.set(0,0,-1);camera.position.set(0,78,0.01);camera.lookAt(0,32.8,0)};addEventListener('scroll',update,{passive:true});update()}
- slider?.addEventListener('input',()=>setProgress(Number(slider.value)));function animate(){requestAnimationFrame(animate);renderer.render(scene,camera)}requestAnimationFrame(animate);
+ if(window.gsap&&window.ScrollTrigger){gsap.registerPlugin(ScrollTrigger);const proxy={value:0};const timeline=gsap.timeline({scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom bottom',scrub:1,invalidateOnRefresh:true},onUpdate:function(){setProgress(proxy.value)}});timeline.to(proxy,{value:100,duration:1,ease:'none'})}
+ else{const update=()=>{const hero=document.querySelector('.hero');if(!hero)return;const r=hero.getBoundingClientRect(),range=Math.max(1,hero.offsetHeight-innerHeight);setProgress(Math.max(0,Math.min(100,(-r.top/range)*100)))};addEventListener('scroll',update,{passive:true});update()}
+ slider?.addEventListener('input',()=>setProgress(Number(slider.value)));setProgress(0);function animate(){requestAnimationFrame(animate);renderer.render(scene,camera)}requestAnimationFrame(animate);
 })();
 </script><style id="civil-ai-architectural-visual-refresh">
 /* Transparent hero lets the procedural ArchViz sky, skyline and active site render as one scene. */
@@ -1692,6 +1700,20 @@ document.addEventListener("input", function(event) {
 .hero-copy h1{font-size:clamp(48px,6vw,88px)!important}
 @media(max-width:850px){.build-caption{top:13%!important;left:22px!important;max-width:75vw!important}.hero-copy{left:22px!important;bottom:13vh!important;width:82vw!important}.hero-copy h1{font-size:clamp(42px,8vw,64px)!important}}
 @media(max-width:560px){.hero{height:500vh!important;min-height:500vh!important}.build-caption{top:12%!important;max-width:82vw!important;padding:14px!important}.build-caption strong{font-size:27px!important}.hero-copy{bottom:14vh!important;width:88vw!important}.hero-copy h1{font-size:45px!important}.build-controls{left:16px!important;right:16px!important;bottom:16px!important}}
+</style>
+<style id="civil-ai-pdf-single-building-final-layout">
+.hero{height:500vh!important;min-height:500vh!important;max-height:none!important;position:relative!important;display:block!important;overflow:visible!important;background:#0b131e!important;color:#fff!important}
+.hero:before{z-index:1!important;pointer-events:none!important;background:linear-gradient(90deg,rgba(8,14,19,.68),rgba(8,14,19,.12) 58%,transparent)!important}
+.build-visual{position:sticky!important;top:0!important;inset:auto!important;z-index:0!important;width:100%!important;height:100vh!important;min-height:100vh!important;overflow:hidden!important;background:#0b131e!important;isolation:isolate!important}
+#construction3d{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:0!important;display:block!important}
+.build-caption{position:absolute!important;z-index:5!important;left:clamp(24px,7vw,100px)!important;top:16%!important;right:auto!important;bottom:auto!important;max-width:min(560px,48vw)!important;padding:22px 26px!important;background:rgba(9,19,29,.46)!important;border-left:2px solid #d9a36d!important;backdrop-filter:blur(12px)!important}
+.build-caption strong{font:500 clamp(28px,4vw,56px)/1.04 Georgia,serif!important;color:#f6f1e8!important}
+.build-caption span,.build-caption small{color:#efbd8c!important}
+.build-controls{position:absolute!important;z-index:6!important;bottom:28px!important;left:clamp(24px,7vw,100px)!important;right:auto!important;width:min(560px,calc(100% - 48px))!important;padding:12px 16px!important;background:rgba(9,19,29,.62)!important;backdrop-filter:blur(12px)!important}
+.hero-copy{position:relative!important;z-index:4!important;left:auto!important;bottom:auto!important;margin-left:clamp(24px,7vw,100px)!important;margin-top:0!important;padding:0 24px 14vh 0!important;width:min(600px,48vw)!important;min-height:100vh!important;display:flex!important;flex-direction:column!important;justify-content:flex-end!important;background:transparent!important;backdrop-filter:none!important}
+.hero-copy h1{font-size:clamp(48px,6vw,88px)!important}
+@media(max-width:850px){.build-caption{top:13%!important;left:22px!important;max-width:75vw!important}.hero-copy{margin-left:22px!important;width:82vw!important;padding-bottom:13vh!important}.hero-copy h1{font-size:clamp(42px,8vw,64px)!important}}
+@media(max-width:560px){.build-caption{top:12%!important;max-width:82vw!important;padding:14px!important}.build-caption strong{font-size:27px!important}.hero-copy{width:88vw!important;min-height:100vh!important;padding-bottom:14vh!important}.hero-copy h1{font-size:45px!important}.build-controls{left:16px!important;bottom:16px!important;width:calc(100% - 32px)!important}}
 </style>
 </body>
 </html>
