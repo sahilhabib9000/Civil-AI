@@ -1421,7 +1421,7 @@ document.addEventListener("input", function(event) {
  const title=document.getElementById('buildStageName'),meta=document.getElementById('buildStageMeta');
  if(!canvas||!window.THREE)return;
  const T=window.THREE,scene=new T.Scene();scene.background=null;scene.fog=null;
- let camera=new T.PerspectiveCamera(38,1,.1,220);camera.position.set(28,26,34);camera.lookAt(0,8.5,0);
+ let camera=new T.PerspectiveCamera(42,1,.1,220);camera.position.set(28,26,34);camera.lookAt(0,15.5,0);
  const renderCamera=camera,planCamera=new T.OrthographicCamera(-12,12,8,-8,.1,120);planCamera.position.set(0,34,0);planCamera.up.set(0,0,-1);planCamera.lookAt(0,0,0);
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.physicallyCorrectLights=true;
  scene.add(new T.HemisphereLight(0xf5f7fa,0x786552,1.65));
@@ -1622,9 +1622,22 @@ document.addEventListener("input", function(event) {
  function animate(now){requestAnimationFrame(animate);if(!manual){const elapsed=now-start;if(elapsed<duration){progress=setProgress((elapsed/duration)*100);if(!pinnedView&&activeView!=='render')setViewMode('render',false)}else{progress=setProgress(100);if(!pinnedView){const phase=(elapsed-duration)%9000;const next=phase<3500?'render':phase<6000?'wireframe':'plan';if(activeView!==next)setViewMode(next,false)}}}renderer.render(scene,camera)}requestAnimationFrame(animate);
 })();
 </script><style id="civil-ai-architectural-visual-refresh">
-/* Keep the existing photographic site asset unobstructed and natural. */
+/* Natural daylight construction-site atmosphere; retain the existing ground photograph and 3D model. */
 .hero{background:#c6b9a5!important}
-.build-visual{background:#87969a!important;isolation:isolate}
+.build-visual{background:linear-gradient(180deg,#8dbbd8 0%,#b9d1d7 36%,#e2d8c7 62%,#a99a82 100%)!important;isolation:isolate}
+.construction-photo-backdrop{
+ display:block!important;position:absolute;z-index:0;inset:0;
+ background-image:
+  radial-gradient(ellipse 22% 8% at 73% 19%,rgba(255,255,255,.38),transparent 76%),
+  radial-gradient(ellipse 15% 6% at 48% 28%,rgba(255,255,255,.24),transparent 78%),
+  linear-gradient(180deg,rgba(145,190,216,.12) 0%,rgba(213,222,216,.08) 45%,rgba(130,111,86,.10) 100%),
+  url('./assets/civil-ai-realistic-surface.webp');
+ background-size:100% 100%,100% 100%,100% 100%,100% 58%;
+ background-position:center,center,center,bottom center;
+ background-repeat:no-repeat;
+ transform:none;
+}
+#construction3d{z-index:1!important;background:transparent!important}
 .build-visual:before,.build-visual:after{background:none!important}
 .build-grain{display:none!important}
 .build-view-controls{
