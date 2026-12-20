@@ -1422,7 +1422,7 @@ document.addEventListener("input", function(event) {
  const title=document.getElementById('buildStageName'),meta=document.getElementById('buildStageMeta');
  if(!canvas||!window.THREE)return;
  const T=window.THREE,scene=new T.Scene();scene.background=null;scene.fog=null;
- let camera=new T.PerspectiveCamera(38,1,.1,220);camera.position.set(48,42,42);camera.lookAt(12,15,0);
+ let camera=new T.PerspectiveCamera(38,1,.1,220);camera.position.set(41,42,42);camera.lookAt(5,15,0);
  const renderCamera=camera,planCamera=new T.OrthographicCamera(-12,12,8,-8,.1,120);planCamera.position.set(12,34,0);planCamera.up.set(0,0,-1);planCamera.lookAt(12,0,0);
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.physicallyCorrectLights=true;
  scene.add(new T.HemisphereLight(0xf5f7fa,0x786552,1.65));
