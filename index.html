@@ -1468,7 +1468,7 @@ document.addEventListener("input", function(event) {
    for(const x of xs)box(parts.frame,.38,.38,7.4,x,y,0,concrete);
  }
  // Commercial facade: solid side cores and repeated glazed front elevations
- for(const y of [3.35,6.75,10.15,13.55])box(parts.walls,11.05,.16,7.25,0,y-.20,0,concrete);
+ for(const y of floorYs)box(parts.walls,11.05,.16,7.25,0,y-.20,0,concrete);
  for(const y of [2.0,5.4,8.8,12.2,15.6,19.0,22.4,25.8,29.2]){
    // Open glazed curtain-wall frontage; structural RC frame remains visible behind the glass.
    box(parts.walls,.22,2.65,7.4,-5.45,y,0,wall);
