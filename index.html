@@ -1425,8 +1425,9 @@ document.addEventListener("input", function(event) {
  let camera=new T.PerspectiveCamera(38,1,.1,220);camera.position.set(28,26,34);camera.lookAt(0,8.5,0);
  const renderCamera=camera,planCamera=new T.OrthographicCamera(-12,12,8,-8,.1,120);planCamera.position.set(0,34,0);planCamera.up.set(0,0,-1);planCamera.lookAt(0,0,0);
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.physicallyCorrectLights=true;
- scene.add(new T.HemisphereLight(0xe8f5ff,0x766b56,2.0));
- const sun=new T.DirectionalLight(0xfff0d6,3.0);sun.position.set(-12,22,13);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;scene.add(sun);
+ scene.add(new T.HemisphereLight(0xf5f7fa,0x786552,1.65));
+ const fill=new T.DirectionalLight(0xc9e1f5,.85);fill.position.set(18,12,20);scene.add(fill);
+ const sun=new T.DirectionalLight(0xffe0b7,3.2);sun.position.set(-12,22,13);sun.castShadow=true;sun.shadow.bias=-0.00015;sun.shadow.radius=4;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;scene.add(sun);
  const mat=(color,rough=.78,metal=0)=>new T.MeshStandardMaterial({color,roughness:rough,metalness:metal});
  const concreteCanvas=document.createElement('canvas');concreteCanvas.width=concreteCanvas.height=128;
  const concreteCtx=concreteCanvas.getContext('2d');concreteCtx.fillStyle='#aaa9a2';concreteCtx.fillRect(0,0,128,128);
@@ -1469,29 +1470,34 @@ document.addEventListener("input", function(event) {
  // Commercial facade: solid side cores and repeated glazed front elevations
  for(const y of [3.35,6.75,10.15,13.55])box(parts.walls,11.05,.16,7.25,0,y-.20,0,concrete);
  for(const y of [2.0,5.4,8.8,12.2,15.6]){
-   box(parts.walls,11.2,2.65,.22,0,y,-3.82,wall);
+   box(parts.walls,11.2,2.65,.22,0,y,3.82,wall);
    box(parts.walls,.22,2.65,7.4,-5.45,y,0,wall);
    box(parts.walls,.22,2.65,7.4,5.45,y,0,wall);
  }
  // Full-height glazing bands, dark mullions and projecting floor-line fins
  for(const y of [2.05,5.45,8.85,12.25,15.65]){
-   box(parts.glazing,4.2,2.25,.09,-1.8,y,-3.68,glass);
-   box(parts.glazing,4.2,2.25,.09,3.0,y,-3.68,glass);
-   for(const x of [-3.9,-1.8,.3,1.0,3,5])box(parts.glazing,.07,2.3,.12,x,y,-3.59,accent,false);
-   box(parts.glazing,11.65,.12,.55,0,y-1.42,-3.98,accent,false);
+   // Projecting concrete balcony slabs and fine glass balustrades on the camera-facing elevation.
+   box(parts.glazing,11.45,.14,.72,0,y-1.40,4.34,concrete,false);
+   box(parts.glazing,11.35,.055,.055,0,y-.78,4.67,accent,false);
+   box(parts.glazing,11.2,.64,.035,0,y-1.12,4.64,glass,false);
+   for(let x=-5.35;x<=5.36;x+=.8)box(parts.glazing,.045,.68,.06,x,y-1.10,4.67,steelMat,false);
+   box(parts.glazing,4.2,2.25,.09,-1.8,y,3.96,glass);
+   box(parts.glazing,4.2,2.25,.09,3.0,y,3.96,glass);
+   for(const x of [-3.9,-1.8,.3,1.0,3,5])box(parts.glazing,.07,2.3,.12,x,y,4.04,accent,false);
+   box(parts.glazing,11.65,.12,.55,0,y-1.42,4.10,accent,false);
  }
  // Defined commercial entrance, corner feature and rooftop architectural crown
- box(parts.glazing,1.6,2.4,.16,0,2.0,-3.55,wood);
- box(parts.glazing,1.25,2.1,.08,0,2.0,-3.44,glass);
- box(parts.glazing,5.2,.18,1.35,-1.8,4.05,-4.45,concrete);
- box(parts.glazing,.08,1.0,.08,-4.4,4.55,-4.45,wood);
- box(parts.glazing,.08,1.0,.08,.8,4.55,-4.45,wood);
+ box(parts.glazing,1.6,2.4,.16,0,2.0,3.97,wood);
+ box(parts.glazing,1.25,2.1,.08,0,2.0,4.08,glass);
+ box(parts.glazing,5.2,.18,1.35,-1.8,4.05,4.45,concrete);
+ box(parts.glazing,.08,1.0,.08,-4.4,4.55,4.45,wood);
+ box(parts.glazing,.08,1.0,.08,.8,4.55,4.45,wood);
  // Flat roof with deep fascia and a clean modern pergola crown
  box(parts.roof,12.5,.42,8.8,0,18.75,0,roof);
  for(let x=-5.2;x<=5.2;x+=1.3)box(parts.roof,.12,1.0,2.4,x,19.35,-1.8,wood);
 
  // Construction site ground, haul road and safety perimeter
- const siteMat=new T.MeshStandardMaterial({color:0xffffff,roughness:1,transparent:true,opacity:.08,depthWrite:false}),roadMat=mat(0x41484a,.94),yellow=mat(0xc18a39,.72),darkMetal=mat(0x343b3b,.62,.35),rubber=mat(0x202323,1),steelMat=mat(0x9aa19d,.42,.58),glassCab=new T.MeshStandardMaterial({color:0x8ba8aa,roughness:.2,metalness:.12,transparent:true,opacity:.58});
+ const siteMat=new T.MeshStandardMaterial({color:0x887965,roughness:1,transparent:true,opacity:.16,depthWrite:false}),roadMat=mat(0x41484a,.94),yellow=mat(0xc18a39,.72),darkMetal=mat(0x343b3b,.62,.35),rubber=mat(0x202323,1),steelMat=mat(0x9aa19d,.42,.58),glassCab=new T.MeshStandardMaterial({color:0x8ba8aa,roughness:.2,metalness:.12,transparent:true,opacity:.58});
  box(group,58,.28,44,0,-.24,0,siteMat,false);
  // The photographic surface is the site environment; no procedural tree line.
  box(group,50,.045,5,0,-.075,11.8,roadMat,false);
@@ -1620,8 +1626,8 @@ document.addEventListener("input", function(event) {
 .hero{background:#c6b9a5!important}
 .build-visual{
  background-color:#aeb9bf!important;
- background-image:url('https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Backplates/construction_yard/jpg_pretty/DSC_0107.jpg')!important;
- background-size:cover!important;background-position:center 54%!important;
+ background-image:url('https://images.unsplash.com/photo-1609867271967-a82f85c48531?auto=format&fit=crop&w=2400&q=85')!important;
+ background-size:cover!important;background-position:center 52%!important;background-blend-mode:normal!important;filter:saturate(1.08) contrast(1.04);
 }
 .build-visual:after{
  background:linear-gradient(90deg,rgba(17,27,32,.62) 0%,rgba(17,27,32,.28) 38%,rgba(17,27,32,.04) 76%),linear-gradient(0deg,rgba(17,23,25,.32),transparent 34%)!important;
