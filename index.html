@@ -305,6 +305,7 @@
   <canvas id="construction3d" aria-label="Solid modern commercial building model showing the reinforced concrete frame, facade, glazing and roof as it is constructed"></canvas>
   <div class="build-grain"></div>
   <div class="build-caption"><span>ONE PROJECT · ONE CONTINUOUS 3D MODEL</span><strong id="buildStageName">A clear plot. A new project begins.</strong><small id="buildStageMeta">00% · BARE LAND</small></div>
+  <div class="build-view-controls" aria-label="Architectural view modes"><button type="button" data-view="render" class="active">3D RENDER</button><button type="button" data-view="wireframe">WIREFRAME</button><button type="button" data-view="plan">FLOOR PLAN</button></div>
   <div class="build-controls"><span>BARE LAND</span><input id="buildScrubber" type="range" min="0" max="100" value="0" aria-label="Preview construction stages"><span>FINISHED</span></div>
 </div>
   <div class="hero-copy">
@@ -1421,12 +1422,18 @@ document.addEventListener("input", function(event) {
  const title=document.getElementById('buildStageName'),meta=document.getElementById('buildStageMeta');
  if(!canvas||!window.THREE)return;
  const T=window.THREE,scene=new T.Scene();scene.background=null;scene.fog=null;
- const camera=new T.PerspectiveCamera(38,1,.1,220);camera.position.set(28,26,34);camera.lookAt(0,8.5,0);
+ let camera=new T.PerspectiveCamera(38,1,.1,220);camera.position.set(28,26,34);camera.lookAt(0,8.5,0);
+ const renderCamera=camera,planCamera=new T.OrthographicCamera(-12,12,8,-8,.1,120);planCamera.position.set(0,34,0);planCamera.up.set(0,0,-1);planCamera.lookAt(0,0,0);
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.physicallyCorrectLights=true;
  scene.add(new T.HemisphereLight(0xe8f5ff,0x766b56,2.0));
  const sun=new T.DirectionalLight(0xfff0d6,3.0);sun.position.set(-12,22,13);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;scene.add(sun);
  const mat=(color,rough=.78,metal=0)=>new T.MeshStandardMaterial({color,roughness:rough,metalness:metal});
- const concrete=mat(0x999b96,.96),concreteSide=mat(0x6e7471,.98),column=mat(0xaeb0aa,.94),wall=mat(0xc9c4b8,.9),wood=mat(0x674832,.94),roof=mat(0x303b40,.72),accent=mat(0x29383b,.62,.22),rebar=mat(0x555d5b,.48,.72),formwork=mat(0x79583c,.94),gravel=mat(0x716b5e,1),glass=new T.MeshPhysicalMaterial({color:0x78979a,roughness:.2,metalness:.22,transparent:true,opacity:.78,clearcoat:.7,clearcoatRoughness:.2});
+ const concreteCanvas=document.createElement('canvas');concreteCanvas.width=concreteCanvas.height=128;
+ const concreteCtx=concreteCanvas.getContext('2d');concreteCtx.fillStyle='#aaa9a2';concreteCtx.fillRect(0,0,128,128);
+ for(let i=0;i<2600;i++){const v=105+Math.floor(Math.random()*75);concreteCtx.fillStyle='rgba('+v+','+v+','+(v-3)+','+(0.025+Math.random()*.08)+')';const s=Math.random()*2.4+.3;concreteCtx.fillRect(Math.random()*128,Math.random()*128,s,s)}
+ const concreteTexture=new T.CanvasTexture(concreteCanvas);concreteTexture.wrapS=concreteTexture.wrapT=T.RepeatWrapping;concreteTexture.repeat.set(3,3);concreteTexture.colorSpace=T.SRGBColorSpace;
+ const concrete=new T.MeshStandardMaterial({color:0xc5c3bc,map:concreteTexture,roughness:.96,metalness:.01});
+ const concreteSide=mat(0x777a76,.98),column=mat(0xb6b6b0,.9),wall=mat(0xd0cbc0,.86),wood=mat(0x76543a,.93),roof=mat(0x26363d,.58,.18),accent=mat(0x29383b,.5,.3),rebar=mat(0x626b68,.38,.78),formwork=mat(0x79583c,.94),gravel=mat(0x716b5e,1),glass=new T.MeshPhysicalMaterial({color:0x86aeb8,roughness:.12,metalness:.28,transparent:true,opacity:.72,clearcoat:1,clearcoatRoughness:.08,reflectivity:.7});
  const group=new T.Group();scene.add(group);
  function box(parent,w,h,d,x,y,z,material,cast=true){const m=new T.Mesh(new T.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m}
  const parts={foundation:new T.Group(),frame:new T.Group(),walls:new T.Group(),glazing:new T.Group(),roof:new T.Group()};
@@ -1460,6 +1467,7 @@ document.addEventListener("input", function(event) {
    for(const x of xs)box(parts.frame,.38,.38,7.4,x,y,0,concrete);
  }
  // Commercial facade: solid side cores and repeated glazed front elevations
+ for(const y of [3.35,6.75,10.15,13.55])box(parts.walls,11.05,.16,7.25,0,y-.20,0,concrete);
  for(const y of [2.0,5.4,8.8,12.2,15.6]){
    box(parts.walls,11.2,2.65,.22,0,y,-3.82,wall);
    box(parts.walls,.22,2.65,7.4,-5.45,y,0,wall);
@@ -1560,11 +1568,85 @@ document.addEventListener("input", function(event) {
  // Slow crane slewing gives the site a live-work feel without distracting from the building
  const stageNames=[['Bare land — site study','BARE LAND · 00%'],['Excavation and isolated footings','FOOTINGS · 18%'],['Reinforced concrete frame and grade beams','STRUCTURE · 42%'],['Walls, envelope and glazing','ENVELOPE & GLAZING · 64%'],['Finished building and site handover','FINISHED · 100%']];
  const order=['foundation','frame','walls','glazing','roof'];
- function setProgress(p){p=Math.max(0,Math.min(100,p));const ranges=[[0,18],[18,42],[42,64],[64,82],[82,100]];order.forEach((key,i)=>{const [a,b]=ranges[i];const t=Math.max(0,Math.min(1,(p-a)/(b-a)));parts[key].visible=t>0;parts[key].scale.set(1,Math.max(.001,t),1);parts[key].position.y=(1-t)*-1.5});let idx=0;for(let i=0;i<stageNames.length;i++)if(p>=[0,18,42,64,84][i])idx=i;title.textContent=stageNames[idx][0];meta.textContent=String(Math.round(p)).padStart(2,'0')+'% · '+stageNames[idx][1].split(' · ')[0];if(slider&&document.activeElement!==slider)slider.value=String(Math.round(p));return p}
+ let activeView='render',pinnedView=false;
+ function setProgress(p){p=Math.max(0,Math.min(100,p));const ranges=[[0,18],[18,42],[42,64],[64,82],[82,100]];order.forEach((key,i)=>{const [a,b]=ranges[i];const t=Math.max(0,Math.min(1,(p-a)/(b-a)));parts[key].visible=t>0;parts[key].scale.set(1,Math.max(.001,t),1);parts[key].position.y=(1-t)*-1.5});let idx=0;for(let i=0;i<stageNames.length;i++)if(p>=[0,18,42,64,84][i])idx=i;if(activeView==='render'){title.textContent=stageNames[idx][0];meta.textContent=String(Math.round(p)).padStart(2,'0')+'% · '+stageNames[idx][1].split(' · ')[0]}if(slider&&document.activeElement!==slider)slider.value=String(Math.round(p));return p}
  let manual=false,progress=0,start=performance.now(),duration=19000;
- slider?.addEventListener('input',()=>{manual=true;progress=setProgress(Number(slider.value))});
- const resize=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};new ResizeObserver(resize).observe(canvas);resize();
- function animate(now){requestAnimationFrame(animate);if(!manual){const t=Math.min(1,(now-start)/duration);progress=setProgress(t*100)}renderer.render(scene,camera)}requestAnimationFrame(animate);
+ const visual=canvas.closest('.build-visual'),viewButtons=[...document.querySelectorAll('[data-view]')],wireMaterial=new T.MeshBasicMaterial({color:0x9bdcff,wireframe:true,transparent:true,opacity:.94});
+ const originalMaterials=new Map(),planGroup=new T.Group();scene.add(planGroup);
+ const planPaper=new T.Mesh(new T.PlaneGeometry(15,11),new T.MeshBasicMaterial({color:0xf3f0e8}));planPaper.rotation.x=-Math.PI/2;planPaper.position.y=-.08;planPaper.receiveShadow=true;planGroup.add(planPaper);
+ const planWall=new T.LineBasicMaterial({color:0x34464c}),planFine=new T.LineBasicMaterial({color:0x849297}),planAccent=new T.LineBasicMaterial({color:0x1d81bd});
+ function planLine(points,material=planWall){const g=new T.BufferGeometry().setFromPoints(points.map(([x,z])=>new T.Vector3(x,.015,z)));planGroup.add(new T.Line(g,material))}
+ planLine([[-5.6,-3.7],[5.6,-3.7],[5.6,3.7],[-5.6,3.7],[-5.6,-3.7]]);
+ planLine([[-3.7,-3.7],[-3.7,3.7]]);planLine([[0,-3.7],[0,3.7]]);planLine([[2.8,-3.7],[2.8,3.7]]);
+ planLine([[-5.6,-1.25],[5.6,-1.25]]);planLine([[-5.6,1.35],[5.6,1.35]]);
+ planLine([[-3.7,-1.25],[-1.9,-1.25],[-1.9,1.35],[0,1.35]],planFine);
+ planLine([[0,-1.25],[2.8,-1.25],[2.8,1.35],[5.6,1.35]],planFine);
+ planLine([[-1.9,-3.7],[-1.9,-1.25]]);planLine([[2.8,1.35],[2.8,3.7]]);
+ for(const x of xs)for(const z of zs){const c=new T.Mesh(new T.BoxGeometry(.34,.09,.34),new T.MeshBasicMaterial({color:0x53656b}));c.position.set(x,.035,z);planGroup.add(c)}
+ // Main entrance and central stair/lift core, matching the same rectangular structural grid.
+ planLine([[-1.0,-3.7],[-1.0,-1.25],[.9,-1.25],[.9,-3.7]],planAccent);
+ planLine([[-.7,-1.25],[-.7,1.35],[.7,1.35],[.7,-1.25]],planAccent);
+ planGroup.visible=false;
+ function setViewMode(mode,pin=true){
+   if(pin)pinnedView=true;
+   if(activeView==='wireframe')for(const [mesh,material] of originalMaterials)mesh.material=material;
+   activeView=mode;
+   visual?.classList.toggle('plan-mode',mode==='plan');
+   if(mode==='plan'){
+     group.visible=false;planGroup.visible=true;camera=planCamera;
+     title.textContent='Typical floor plan';meta.textContent='ARCHITECTURAL DRAWING · TOP VIEW';
+   }else{
+     camera=renderCamera;group.visible=true;planGroup.visible=false;
+     if(mode==='wireframe'){
+       for(const p of Object.values(parts)){p.visible=true;p.traverse(o=>{if(o.isMesh){if(!originalMaterials.has(o))originalMaterials.set(o,o.material);o.material=wireMaterial}})}
+       group.children.forEach((o,i)=>{if(i>=5)o.visible=false});
+       title.textContent='Structural wireframe';meta.textContent='SAME BUILDING MODEL · FRAME & GRID';
+     }else{
+       group.children.forEach((o,i)=>{if(i>=5)o.visible=true});
+       title.textContent=stageNames[4][0];meta.textContent='PHOTOREALISTIC 3D RENDER · COMPLETE';
+     }
+   }
+   viewButtons.forEach(b=>b.classList.toggle('active',b.dataset.view===mode));
+   resize();
+ }
+ slider?.addEventListener('input',()=>{manual=true;progress=setProgress(Number(slider.value));setViewMode('render',true)});
+ const resize=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);if(camera.isPerspectiveCamera){camera.aspect=w/h}else{const halfH=8.2,halfW=halfH*(w/h);camera.left=-halfW;camera.right=halfW;camera.top=halfH;camera.bottom=-halfH}camera.updateProjectionMatrix()};new ResizeObserver(resize).observe(canvas);resize();
+ viewButtons.forEach(b=>b.addEventListener('click',()=>setViewMode(b.dataset.view,true)));
+ setViewMode('render',false);setProgress(0);
+ function animate(now){requestAnimationFrame(animate);if(!manual){const elapsed=now-start;if(elapsed<duration){progress=setProgress((elapsed/duration)*100);if(!pinnedView&&activeView!=='render')setViewMode('render',false)}else{progress=setProgress(100);if(!pinnedView){const phase=(elapsed-duration)%9000;const next=phase<3500?'render':phase<6000?'wireframe':'plan';if(activeView!==next)setViewMode(next,false)}}}renderer.render(scene,camera)}requestAnimationFrame(animate);
 })();
-</script></body>
+</script><style id="civil-ai-architectural-visual-refresh">
+.hero{background:#c6b9a5!important}
+.build-visual{
+ background-color:#aeb9bf!important;
+ background-image:url('https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Backplates/construction_yard/jpg_pretty/DSC_0107.jpg')!important;
+ background-size:cover!important;background-position:center 54%!important;
+}
+.build-visual:after{
+ background:linear-gradient(90deg,rgba(17,27,32,.62) 0%,rgba(17,27,32,.28) 38%,rgba(17,27,32,.04) 76%),linear-gradient(0deg,rgba(17,23,25,.32),transparent 34%)!important;
+}
+.build-view-controls{
+ position:absolute;z-index:6;top:24px;right:clamp(22px,5vw,76px);
+ display:flex;gap:7px;padding:6px;border:1px solid rgba(255,255,255,.42);
+ border-radius:999px;background:rgba(14,25,30,.58);backdrop-filter:blur(14px);
+ box-shadow:0 8px 28px rgba(0,0,0,.18)
+}
+.build-view-controls button{
+ border:0;border-radius:999px;padding:9px 13px;background:transparent;color:#f7f4ed;
+ font:700 9px/1.1 Arial,sans-serif;letter-spacing:.12em;cursor:pointer;
+}
+.build-view-controls button.active{background:#f2e9d8;color:#24363b;box-shadow:0 2px 9px rgba(0,0,0,.15)}
+.build-view-controls button:focus-visible{outline:2px solid #f0b879;outline-offset:3px}
+.build-visual.plan-mode{background:#f3f0e8!important;background-image:none!important}
+.build-visual.plan-mode:after{display:none!important}
+.build-visual.plan-mode .build-caption{color:#273a40;text-shadow:none}
+.build-visual.plan-mode .build-caption span,.build-visual.plan-mode .build-caption small{color:#47718a}
+.build-visual.plan-mode .build-caption strong{color:#24383f}
+@media(max-width:650px){
+ .build-view-controls{top:12px;right:12px;left:12px;justify-content:center;gap:3px}
+ .build-view-controls button{padding:8px 10px;font-size:8px}
+ .build-caption{top:17%!important}
+}
+</style>
+</body>
 </html>
