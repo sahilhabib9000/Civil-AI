@@ -299,7 +299,7 @@
 body{background:var(--lux-bg)!important;color:var(--lux-text)!important;font-family:Inter,"Space Grotesk",Arial,sans-serif!important}
 .site-header{position:absolute!important;background:linear-gradient(180deg,rgba(11,19,21,.82),transparent)!important;border-bottom:1px solid rgba(255,255,255,.1)!important}
 .logo span,.site-nav a:hover{color:var(--lux-accent)!important}
-.architectural-sequence{height:400vh!important;min-height:400vh!important;max-height:none!important;display:block!important;position:relative!important;overflow:visible!important;background:var(--lux-bg)!important}
+.architectural-sequence{height:300vh!important;min-height:300vh!important;max-height:none!important;display:block!important;position:relative!important;overflow:visible!important;background:var(--lux-bg)!important}
 .sequence-sticky{height:100vh;min-height:620px;position:sticky;top:0;overflow:hidden;background:var(--lux-bg);isolation:isolate}
 #architecturalCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .sequence-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(7,14,16,.76),rgba(7,14,16,.34) 45%,rgba(7,14,16,.08) 100%),linear-gradient(0deg,rgba(7,14,16,.55),transparent 28%,rgba(7,14,16,.2))}
@@ -340,24 +340,31 @@ body{background:var(--lux-bg)!important;color:var(--lux-text)!important;font-fam
 .sequence-copy{z-index:4!important}
 .sequence-topline,.sequence-footer{z-index:5!important}
 #architecturalCanvas{z-index:0!important;background:#d9d8d0!important}
+</style><style id="civil-ai-three-stage-journey">
+.architectural-sequence{height:300vh!important;min-height:300vh!important}
+.lux-contact-form{display:grid;grid-template-columns:1fr 1fr;gap:24px 30px;max-width:850px;margin-top:46px}
+.lux-contact-form label{display:grid;gap:10px;color:var(--lux-accent);font-size:10px;letter-spacing:.14em;text-transform:uppercase}
+.lux-contact-form input,.lux-contact-form textarea{width:100%;box-sizing:border-box;border:0;border-bottom:1px solid rgba(255,255,255,.28);background:transparent;padding:13px 0;color:#f3f0e9;font:14px Inter,Arial,sans-serif;outline:none;resize:vertical}
+.lux-contact-form input:focus,.lux-contact-form textarea:focus{border-color:var(--lux-accent)}
+.lux-contact-form button{justify-self:start;border:1px solid var(--lux-accent);background:transparent;color:#fff;padding:16px 22px;letter-spacing:.1em;text-transform:uppercase;font-size:10px;cursor:pointer}
+.process-steps{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:760px){.lux-contact-form{grid-template-columns:1fr}.process-steps{grid-template-columns:1fr}}
 </style></head>
 <body>
 <header class="site-header"><a class="logo" href="#">CIVIL<span>.</span>AI</a><nav class="site-nav" aria-label="Main navigation"><a href="#services">Services</a><a href="#free-tools">Free Tools</a><a href="#process">Process</a><a href="#contact">Contact</a><a href="account.html">Account</a><a class="nav-cta" href="premium-workspace.html">Enter Workspace ↗</a></nav></header>
 <main>
-<section class="hero architectural-sequence" id="home" aria-label="CIVIL AI architectural visual sequence">
-  <div class="sequence-sticky">
-    <canvas id="architecturalCanvas" aria-label="Four architectural visual states transitioning as you scroll"></canvas>
-    <div class="sequence-shade"></div>
-    <div class="sequence-topline"><span>CIVIL AI</span><span>ENGINEERING · ARCHITECTURE · INTELLIGENCE</span></div>
-    <div class="sequence-copy">
-      <div class="sequence-stage is-active" data-stage="0"><span class="eyebrow">01 / THE VISION</span><h1>Vision,<br><em>built.</em></h1><p>Engineering clarity from the first line to the final detail.</p><a class="sequence-link" href="#services">Discover CIVIL AI <span>↗</span></a></div>
-      <div class="sequence-stage" data-stage="1"><span class="eyebrow">02 / THE STRUCTURE</span><h1>From structure<br>to <em>signature.</em></h1><p>One connected view of form, structure and execution.</p></div>
-      <div class="sequence-stage" data-stage="2"><span class="eyebrow">03 / THE PERSPECTIVE</span><h1>Every angle.<br><em>Every detail.</em></h1><p>Explore the design from the frame to the full site.</p></div>
-      <div class="sequence-stage" data-stage="3"><span class="eyebrow">04 / THE PLAN</span><h1>Designed with<br><em>intention.</em></h1><p>Precision begins with a clear plan.</p></div>
-    </div>
-    <div class="sequence-footer"><span>SCROLL TO EXPLORE</span><span class="sequence-progress"><i id="sequenceProgress"></i></span><span id="sequenceCounter">01 — 04</span></div>
-  </div>
-</section>
+<section class="hero architectural-sequence" id="home" aria-label="CIVIL AI architectural building journey">
+<div class="sequence-sticky">
+<canvas id="architecturalCanvas" aria-label="Single building construction site, structural wireframe and top-down floor plan renders"></canvas>
+<div class="sequence-shade"></div>
+<div class="sequence-topline"><span>CIVIL AI</span><span>ENGINEERING · ARCHITECTURE · INTELLIGENCE</span></div>
+<div class="sequence-copy">
+<div class="sequence-stage is-active" data-stage="0"><span class="eyebrow">01 / LIVE CONSTRUCTION SITE</span><h1>Vision,<br><em>built.</em></h1><p>Smart AI for modern construction.</p><a class="sequence-link" href="#services">Discover CIVIL AI <span>↗</span></a></div>
+<div class="sequence-stage" data-stage="1"><span class="eyebrow">02 / STRUCTURE · BIM</span><h1>From structure<br>to <em>signature.</em></h1><p>One building. Every structural detail, clearly revealed.</p></div>
+<div class="sequence-stage" data-stage="2"><span class="eyebrow">03 / TOP-DOWN FLOOR PLAN</span><h1>Every angle.<br><em>Every detail.</em></h1><p>From the complete structure to the plan within.</p></div>
+</div>
+<div class="sequence-footer"><span>SCROLL TO EXPLORE</span><span class="sequence-progress"><i id="sequenceProgress"></i></span><span id="sequenceCounter">01 — 03</span></div>
+</div></section>
 <section class="lux-section services-section" id="services">
   <div class="lux-kicker">01 / WHAT WE DO</div><div class="lux-heading"><h2>Engineering,<br><em>made intelligent.</em></h2><p>Tools and workflows that bring civil engineering decisions into one clear, connected workspace.</p></div>
   <div class="lux-list"><a href="#tools"><span>01</span><strong>Engineering intelligence</strong><small>Calculations, guidance and technical workflows</small><b>↗</b></a><a href="#premium-tools"><span>02</span><strong>Project delivery</strong><small>BOQ, reports, takeoff and project tools</small><b>↗</b></a><a href="#plans"><span>03</span><strong>Connected workspace</strong><small>Plan, manage and move projects forward</small><b>↗</b></a></div>
@@ -368,10 +375,10 @@ body{background:var(--lux-bg)!important;color:var(--lux-text)!important;font-fam
 </section>
 <section class="lux-section process-section" id="process">
   <div class="lux-kicker">03 / THE PROCESS</div><div class="lux-heading"><h2>From first thought<br>to <em>built reality.</em></h2><p>A focused process for better engineering decisions at every stage.</p></div>
-  <div class="process-steps"><article><span>01</span><h3>Define</h3><p>Set project requirements, inputs and design intent.</p></article><article><span>02</span><h3>Develop</h3><p>Use connected tools to calculate, review and coordinate.</p></article><article><span>03</span><h3>Deliver</h3><p>Bring outputs and project information together.</p></article></div>
+  <div class="process-steps"><article><span>01</span><h3>Understand</h3><p>Clarify your project, site conditions and engineering goals.</p></article><article><span>02</span><h3>Design</h3><p>Develop the design with connected engineering tools.</p></article><article><span>03</span><h3>Build</h3><p>Coordinate quantities, structure and project delivery.</p></article><article><span>04</span><h3>Handover</h3><p>Bring the completed project information together.</p></article></div>
 </section>
 <section class="lux-section contact-section" id="contact">
-  <div class="lux-kicker">04 / NEXT STEPS</div><div class="contact-line"><h2>Build with<br><em>confidence.</em></h2><a href="premium-workspace.html">Enter CIVIL AI <span>↗</span></a></div><p>One intelligent workspace for the work that moves projects forward.</p>
+  <div class="lux-kicker">04 / START A PROJECT</div><div class="contact-line"><h2>What would you<br><em>like to build?</em></h2><a href="premium-workspace.html">Enter CIVIL AI <span>↗</span></a></div><p>Tell us about your next project and the engineering support you need.</p><form class="lux-contact-form" action="mailto:hello@civil-ai.pages.dev" method="post" enctype="text/plain"><label>Name<input name="name" autocomplete="name" required></label><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Project type<input name="project" placeholder="Residential, commercial, infrastructure..."></label><label>What would you like to build?<textarea name="message" rows="4" required></textarea></label><button type="submit">Send project enquiry ↗</button></form>
 </section>
 <section class="tools-scene engineering-showcase" id="tools">
   <div class="showcase-heading"><div><small>04 / OPEN ACCESS · ALWAYS FREE</small><h2>Everyday engineering.<br><em>Built in 3D.</em></h2></div><p>Explore each free tool through a live, animated engineering model. Open a calculator or ask the AI assistant—no registration required.</p></div>
@@ -1479,23 +1486,21 @@ document.addEventListener("input", function(event) {
  if(!canvas)return;
  const ctx=canvas.getContext('2d',{alpha:false});
  const ARCHITECTURAL_STATES=[
-  {label:'Photorealistic Building on Construction Site',url:'https://multi-ingenierie.ma/images/realisation-1.jpg'},
-  {label:'Architectural Wireframe / CAD View',url:'https://images.squarespace-cdn.com/content/v1/5d7a6696c113fa5724da9040/1593697906371-6052RH4V91ESTXX45V8C/4353_20070_SE%2BCorner%2Bneon.jpg'},
-  {label:'Top-down Aerial View',url:'https://cdn.raywhite.co.id/2026/02/06/518405-185887408__1770353329-70602-WhatsAppImage2026-01-27at14.57.07-794.jpeg'},
-  {label:'Clean 2D Floor Plan',url:'https://www.archweb.com/wp-content/uploads/edd/2025/06/Edificio-a-torre-archweb-06.jpg'}
+  {label:'One photorealistic building on a complete construction site with crane, site boundary and materials',url:'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=2400&q=90'},
+  {label:'The same single building in structural wireframe / BIM / CAD view',url:'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=2400&q=90'},
+  {label:'Top-down architectural floor plan of the same single building',url:'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=2400&q=90'}
  ];
- // External placeholder renders are deliberately replaceable. Do not set crossOrigin:
- // the canvas only displays these images and never reads pixels back.
+ // Replace each URL with a matching render of the same single building and site.
  const images=ARCHITECTURAL_STATES.map(state=>{const img=new Image();img.decoding='async';img.loading='eager';img.src=state.url;return img});
  const stages=[...document.querySelectorAll('.sequence-stage')],progress=document.getElementById('sequenceProgress'),counter=document.getElementById('sequenceCounter');
  let width=0,height=0,dpr=1,current=0;
  const resize=()=>{const rect=canvas.getBoundingClientRect();dpr=Math.min(window.devicePixelRatio||1,2);width=rect.width;height=rect.height;canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw(current)};
  function drawCover(img,alpha,label){if(img&&img.complete&&img.naturalWidth){const scale=Math.max(width/img.naturalWidth,height/img.naturalHeight),w=img.naturalWidth*scale,h=img.naturalHeight*scale;ctx.globalAlpha=alpha;ctx.drawImage(img,(width-w)/2,(height-h)/2,w,h);ctx.globalAlpha=1;return true}if(alpha>.35){ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle='#d9d8d0';ctx.fillRect(0,0,width,height);ctx.fillStyle='#263238';ctx.font='600 13px Inter,Arial,sans-serif';ctx.fillText('ARCHITECTURAL VISUAL',Math.max(28,width*.08),height*.78);ctx.font='12px Inter,Arial,sans-serif';ctx.fillText(label||'Replace this image URL with your render',Math.max(28,width*.08),height*.78+25);ctx.restore()}return false}
- function draw(value){current=Math.max(0,Math.min(3,value));ctx.clearRect(0,0,width,height);ctx.fillStyle='#d9d8d0';ctx.fillRect(0,0,width,height);const index=Math.min(3,Math.floor(current)),mix=index===3?0:current-index;drawCover(images[index],1,ARCHITECTURAL_STATES[index].label);if(index<3&&mix>.001)drawCover(images[index+1],mix,ARCHITECTURAL_STATES[index+1].label);stages.forEach((stage,i)=>{const active=i===Math.round(current);stage.classList.toggle('is-active',active);stage.style.opacity=active?'1':'0';stage.style.transform=active?'translateY(0)':'translateY(18px)'});if(progress)progress.style.transform='scaleX('+((current+1)/4)+')';if(counter)counter.textContent=String(Math.min(4,Math.round(current)+1)).padStart(2,'0')+' — 04'}
+ function draw(value){current=Math.max(0,Math.min(2,value));ctx.clearRect(0,0,width,height);ctx.fillStyle='#d9d8d0';ctx.fillRect(0,0,width,height);const index=Math.min(2,Math.floor(current)),mix=index===2?0:current-index;drawCover(images[index],1,ARCHITECTURAL_STATES[index].label);if(index<2&&mix>.001)drawCover(images[index+1],mix,ARCHITECTURAL_STATES[index+1].label);stages.forEach((stage,i)=>{const active=i===Math.round(current);stage.classList.toggle('is-active',active);stage.style.opacity=active?'1':'0';stage.style.transform=active?'translateY(0)':'translateY(18px)'});if(progress)progress.style.transform='scaleX('+((current+1)/3)+')';if(counter)counter.textContent=String(Math.min(3,Math.round(current)+1)).padStart(2,'0')+' — 03'}
  images.forEach(img=>{img.addEventListener('load',()=>draw(current));img.addEventListener('error',()=>draw(current))});
  if(window.ResizeObserver)new ResizeObserver(resize).observe(canvas);else window.addEventListener('resize',resize);resize();
- if(window.gsap&&window.ScrollTrigger){gsap.registerPlugin(ScrollTrigger);const playhead={frame:0};gsap.to(playhead,{frame:3,ease:'none',onUpdate:()=>draw(playhead.frame),scrollTrigger:{trigger:'.architectural-sequence',start:'top top',end:'bottom bottom',scrub:1,invalidateOnRefresh:true}})}
- else{const update=()=>{const hero=document.querySelector('.architectural-sequence'),rect=hero.getBoundingClientRect(),range=Math.max(1,hero.offsetHeight-innerHeight);draw(Math.max(0,Math.min(3,(-rect.top/range)*3)))};window.addEventListener('scroll',update,{passive:true});update()}
+ if(window.gsap&&window.ScrollTrigger){gsap.registerPlugin(ScrollTrigger);const playhead={frame:0};gsap.to(playhead,{frame:2,ease:'none',onUpdate:()=>draw(playhead.frame),scrollTrigger:{trigger:'.architectural-sequence',start:'top top',end:'bottom bottom',scrub:1,invalidateOnRefresh:true}})}
+ else{const update=()=>{const hero=document.querySelector('.architectural-sequence'),rect=hero.getBoundingClientRect(),range=Math.max(1,hero.offsetHeight-innerHeight);draw(Math.max(0,Math.min(2,(-rect.top/range)*2)))};window.addEventListener('scroll',update,{passive:true});update()}
 })();
 </script>
 
