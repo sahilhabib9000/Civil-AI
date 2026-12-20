@@ -1419,14 +1419,48 @@ document.addEventListener("input", function(event) {
  const canvas=document.getElementById('construction3d'),slider=document.getElementById('buildScrubber');
  const title=document.getElementById('buildStageName'),meta=document.getElementById('buildStageMeta');
  if(!canvas||!window.THREE)return;
- const T=window.THREE,scene=new T.Scene();scene.background=null;scene.fog=null;
+ const T=window.THREE,scene=new T.Scene();scene.background=null;scene.fog=new T.Fog(0x9b9a91,92,190);
  let camera=new T.PerspectiveCamera(50,1,.1,320);camera.position.set(40,34,48);camera.lookAt(0,15,0);
  const renderCamera=camera,planCamera=new T.OrthographicCamera(-12,12,8,-8,.1,120);planCamera.position.set(0,34,0);planCamera.up.set(0,0,-1);planCamera.lookAt(0,0,0);
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.physicallyCorrectLights=true;
  scene.add(new T.HemisphereLight(0xf5f7fa,0x786552,1.65));
  const fill=new T.DirectionalLight(0xc9e1f5,.85);fill.position.set(18,12,20);scene.add(fill);
- const sun=new T.DirectionalLight(0xffe0b7,3.2);sun.position.set(-12,22,13);sun.castShadow=true;sun.shadow.bias=-0.00015;sun.shadow.radius=4;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;scene.add(sun);
+ const sun=new T.DirectionalLight(0xffd39c,3.0);sun.position.set(-38,30,18);sun.castShadow=true;sun.shadow.bias=-0.00015;sun.shadow.radius=4;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;scene.add(sun);
  const mat=(color,rough=.78,metal=0)=>new T.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+ // Cinematic ArchViz sky: warm low sun, layered blue-hour clouds and a distant urban/tree horizon.
+ const skyCanvas=document.createElement('canvas');skyCanvas.width=2048;skyCanvas.height=1024;
+ const skyCtx=skyCanvas.getContext('2d');
+ const skyGrad=skyCtx.createLinearGradient(0,0,0,1024);
+ skyGrad.addColorStop(0,'#344d68');skyGrad.addColorStop(.36,'#6e8797');skyGrad.addColorStop(.68,'#c2a58e');skyGrad.addColorStop(.86,'#e2a56f');skyGrad.addColorStop(1,'#78675c');
+ skyCtx.fillStyle=skyGrad;skyCtx.fillRect(0,0,2048,1024);
+ const sunGlow=skyCtx.createRadialGradient(360,700,8,360,700,560);
+ sunGlow.addColorStop(0,'rgba(255,218,157,.92)');sunGlow.addColorStop(.18,'rgba(247,178,112,.38)');sunGlow.addColorStop(1,'rgba(247,178,112,0)');
+ skyCtx.fillStyle=sunGlow;skyCtx.fillRect(0,0,2048,1024);
+ for(let c=0;c<34;c++){
+   const x=(c*173+((c%4)*61))%2048,y=170+(c%7)*72,rx=90+(c%5)*36,ry=15+(c%3)*13;
+   const cloud=skyCtx.createRadialGradient(x,y,4,x,y,rx);
+   cloud.addColorStop(0,'rgba(255,229,202,.24)');cloud.addColorStop(.55,'rgba(221,220,213,.11)');cloud.addColorStop(1,'rgba(220,220,220,0)');
+   skyCtx.fillStyle=cloud;skyCtx.save();skyCtx.translate(x,y);skyCtx.scale(1,ry/rx);skyCtx.beginPath();skyCtx.arc(0,0,rx,0,Math.PI*2);skyCtx.fill();skyCtx.restore();
+ }
+ const skyTex=new T.CanvasTexture(skyCanvas);skyTex.colorSpace=T.SRGBColorSpace;
+ const skyDome=new T.Mesh(new T.SphereGeometry(175,48,32),new T.MeshBasicMaterial({map:skyTex,side:T.BackSide,depthWrite:false}));
+ skyDome.renderOrder=-10;scene.add(skyDome);
+ // Far skyline and mature tree belt sit behind the perimeter fence; the foreground remains a working dirt site.
+ const horizonCanvas=document.createElement('canvas');horizonCanvas.width=2048;horizonCanvas.height=512;
+ const hz=horizonCanvas.getContext('2d');
+ const haze=hz.createLinearGradient(0,250,0,512);haze.addColorStop(0,'rgba(103,112,105,0)');haze.addColorStop(.55,'rgba(73,83,75,.30)');haze.addColorStop(1,'rgba(43,53,47,.78)');
+ hz.fillStyle=haze;hz.fillRect(0,245,2048,267);
+ for(let k=0;k<30;k++){const x=k*73+((k%3)*11),w=24+(k%5)*12,h=55+(k%7)*18;hz.fillStyle='rgba(68,77,78,'+(.32+(k%4)*.07)+')';hz.fillRect(x,360-h,w,h);hz.fillStyle='rgba(224,207,178,.22)';for(let yy=370-h;yy<355;yy+=13)for(let xx=x+5;xx<x+w-3;xx+=9)hz.fillRect(xx,yy,3,4)}
+ // Irregular soft tree crowns create a distant green horizon, not a grassy plot or hill.
+ for(let k=0;k<92;k++){
+   const x=k*22+(k%4)*5,base=390+(k%5)*8,r=15+(k%6)*5;
+   hz.fillStyle='rgba('+(42+k%18)+','+(65+k%22)+','+(43+k%12)+','+(.58+(k%3)*.08)+')';
+   hz.beginPath();hz.moveTo(x,base);hz.quadraticCurveTo(x-r*1.4,base-r*.9,x-r*.55,base-r*1.35);hz.quadraticCurveTo(x-r*.1,base-r*2.0,x+r*.45,base-r*1.35);hz.quadraticCurveTo(x+r*1.6,base-r*.9,x+r,base);hz.closePath();hz.fill();
+   hz.fillStyle='rgba(65,52,40,.55)';hz.fillRect(x-2,base-3,4,18);
+ }
+ const horizonTex=new T.CanvasTexture(horizonCanvas);horizonTex.colorSpace=T.SRGBColorSpace;
+ const horizon=new T.Mesh(new T.PlaneGeometry(132,24),new T.MeshBasicMaterial({map:horizonTex,transparent:true,depthWrite:false}));
+ horizon.position.set(-1,12.8,-40.8);horizon.renderOrder=-5;scene.add(horizon);
  const concreteCanvas=document.createElement('canvas');concreteCanvas.width=concreteCanvas.height=128;
  const concreteCtx=concreteCanvas.getContext('2d');concreteCtx.fillStyle='#aaa9a2';concreteCtx.fillRect(0,0,128,128);
  for(let i=0;i<2600;i++){const v=105+Math.floor(Math.random()*75);concreteCtx.fillStyle='rgba('+v+','+v+','+(v-3)+','+(0.025+Math.random()*.08)+')';const s=Math.random()*2.4+.3;concreteCtx.fillRect(Math.random()*128,Math.random()*128,s,s)}
@@ -1498,6 +1532,8 @@ document.addEventListener("input", function(event) {
  const soilCanvas=document.createElement('canvas');soilCanvas.width=soilCanvas.height=256;
  const soilCtx=soilCanvas.getContext('2d');soilCtx.fillStyle='#927b5e';soilCtx.fillRect(0,0,256,256);
  for(let i=0;i<10500;i++){const shade=75+Math.floor(Math.random()*90),alpha=.035+Math.random()*.12;soilCtx.fillStyle='rgba('+shade+','+(shade-9)+','+(shade-20)+','+alpha+')';const r=Math.random()*3+.35;soilCtx.beginPath();soilCtx.ellipse(Math.random()*256,Math.random()*256,r*1.8,r,Math.random()*Math.PI,0,Math.PI*2);soilCtx.fill()}
+ // Subtle irregular tyre ruts and compacted haul-road marks across the soil, not a smooth isolated plot.
+ soilCtx.lineCap='round';for(let t=0;t<7;t++){soilCtx.strokeStyle='rgba(55,43,31,'+(.10+t*.012)+')';soilCtx.lineWidth=2.2;soilCtx.beginPath();soilCtx.moveTo(-40,44+t*12);soilCtx.bezierCurveTo(52,18+t*12,128,100+t*8,300,72+t*13);soilCtx.stroke()}
  const soilTexture=new T.CanvasTexture(soilCanvas);soilTexture.wrapS=soilTexture.wrapT=T.RepeatWrapping;soilTexture.repeat.set(5,4);soilTexture.colorSpace=T.SRGBColorSpace;
  const siteMat=new T.MeshStandardMaterial({color:0xb0a087,map:soilTexture,roughness:1}),roadMat=mat(0x41484a,.94),yellow=mat(0xc18a39,.72),darkMetal=mat(0x343b3b,.62,.35),rubber=mat(0x202323,1),steelMat=mat(0x9aa19d,.42,.58),glassCab=new T.MeshStandardMaterial({color:0x8ba8aa,roughness:.2,metalness:.12,transparent:true,opacity:.58});
  box(group,110,.28,90,0,-.24,0,siteMat,false);
@@ -1526,6 +1562,13 @@ document.addEventListener("input", function(event) {
  }
  for(let n=0;n<6;n++)for(let k=0;k<3;k++)box(group,4.2,.14,.18,-35+n*.18,.18+k*.16,3+n*.48,formwork,false);
  for(let n=0;n<7;n++)box(group,3.2,.18,.22,34+n*.10,.18,-8+n*.48,formwork,false);
+ // Stacked precast concrete drainage pipes and tied rebar bundles at the left site edge.
+ const pipeMat=mat(0x8b8b83,.9),pipeInner=mat(0x353a39,.98);
+ for(let row=0;row<2;row++)for(let n=0;n<4-row;n++){
+   const pipe=new T.Mesh(new T.CylinderGeometry(.72,.72,2.25,28,1,true),pipeMat);
+   pipe.rotation.z=Math.PI/2;pipe.position.set(-31+n*1.55+row*.78,.78+row*1.18,7.8);pipe.castShadow=true;pipe.receiveShadow=true;group.add(pipe);
+   const rim=new T.Mesh(new T.TorusGeometry(.72,.075,8,28),pipeMat);rim.rotation.y=Math.PI/2;rim.position.set(-32.14+n*1.55+row*.78,.78+row*1.18,7.8);group.add(rim);
+ }
  // Timber formwork stacks and bundled reinforcement bars at the work-zone edge
  for(let n=0;n<5;n++)for(let k=0;k<4;k++)box(group,3.8,.12,.16,-15+n*.18,.18+k*.16,-1.5+n*.55,formwork,false);
  for(let n=0;n<8;n++){
@@ -1610,14 +1653,9 @@ document.addEventListener("input", function(event) {
  function animate(now){requestAnimationFrame(animate);if(!manual){const elapsed=now-start;progress=setProgress(Math.min(100,(elapsed/duration)*100))}renderer.render(scene,camera)}requestAnimationFrame(animate);
 })();
 </script><style id="civil-ai-architectural-visual-refresh">
-/* Real construction site backdrop: visible site boundary, cranes, equipment and layered daylight. */
-.hero{background:#9aaeb6!important}
-.build-visual{
- background:
-  radial-gradient(ellipse 65% 24% at 50% 42%,rgba(220,213,195,.38),transparent 78%),
-  linear-gradient(180deg,#7896a6 0%,#a9bdc3 30%,#c8c9c1 54%,#b4a58e 100%)!important;
- isolation:isolate;
-}
+/* Transparent hero lets the procedural ArchViz sky, skyline and active site render as one scene. */
+.hero{background:#6f8491!important}
+.build-visual{background:linear-gradient(180deg,#3e5a73 0%,#b7a18b 58%,#8b7963 100%)!important;isolation:isolate}
 .construction-photo-backdrop{display:none!important}
 #construction3d{z-index:1!important;background:transparent!important}
 .build-visual:before,.build-visual:after{background:none!important}
