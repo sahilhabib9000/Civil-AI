@@ -1421,7 +1421,7 @@ document.addEventListener("input", function(event) {
  const title=document.getElementById('buildStageName'),meta=document.getElementById('buildStageMeta');
  if(!canvas||!window.THREE)return;
  const T=window.THREE,scene=new T.Scene();scene.background=null;scene.fog=null;
- let camera=new T.PerspectiveCamera(45,1,.1,260);camera.position.set(31.6,31.2,40.8);camera.lookAt(-2,16.5,0);
+ let camera=new T.PerspectiveCamera(52,1,.1,260);camera.position.set(34,33,42);camera.lookAt(0,16,0);
  const renderCamera=camera,planCamera=new T.OrthographicCamera(-12,12,8,-8,.1,120);planCamera.position.set(0,34,0);planCamera.up.set(0,0,-1);planCamera.lookAt(0,0,0);
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.physicallyCorrectLights=true;
  scene.add(new T.HemisphereLight(0xf5f7fa,0x786552,1.65));
@@ -1644,25 +1644,16 @@ document.addEventListener("input", function(event) {
  function animate(now){requestAnimationFrame(animate);if(!manual){const elapsed=now-start;if(elapsed<duration){progress=setProgress((elapsed/duration)*100);if(!pinnedView&&activeView!=='render')setViewMode('render',false)}else{progress=setProgress(100);if(!pinnedView){const phase=(elapsed-duration)%9000;const next=phase<3500?'render':phase<6000?'wireframe':'plan';if(activeView!==next)setViewMode(next,false)}}}renderer.render(scene,camera)}requestAnimationFrame(animate);
 })();
 </script><style id="civil-ai-architectural-visual-refresh">
-/* Natural outdoor construction-site environment and balanced full-building framing. */
-.hero{background:#9db9b8!important}
-.build-visual{
- background:
-  radial-gradient(ellipse 18% 7% at 72% 17%,rgba(255,255,255,.58),transparent 78%),
-  radial-gradient(ellipse 13% 6% at 48% 24%,rgba(255,255,255,.42),transparent 80%),
-  radial-gradient(ellipse 24% 9% at 88% 31%,rgba(255,255,255,.28),transparent 82%),
-  linear-gradient(180deg,#78afd2 0%,#a9c9d5 37%,#d9d8c9 66%,#9c8a6f 100%)!important;
- isolation:isolate
-}
+/* Real outdoor landscape, natural daylight, and full-building camera framing. */
+.hero{background:#8fa9a0!important}
+.build-visual{background:#8fa9a0!important;isolation:isolate}
 .construction-photo-backdrop{
  display:block!important;position:absolute;z-index:0;inset:0;
  background-image:
-  radial-gradient(ellipse 22% 8% at 73% 19%,rgba(255,255,255,.38),transparent 76%),
-  radial-gradient(ellipse 15% 6% at 48% 28%,rgba(255,255,255,.24),transparent 78%),
-  linear-gradient(180deg,rgba(145,190,216,.12) 0%,rgba(213,222,216,.08) 45%,rgba(130,111,86,.10) 100%),
-  url('./assets/civil-ai-realistic-surface.webp');
- background-size:100% 100%,100% 100%,100% 100%,100% 58%;
- background-position:center,center,center,bottom center;
+  linear-gradient(0deg,rgba(112,83,53,.82) 0%,rgba(123,102,70,.36) 28%,rgba(117,145,139,.05) 52%,rgba(26,65,78,.12) 100%),
+  url('https://images.unsplash.com/photo-1776965914164-3aec022dd9a3?auto=format&fit=crop&fm=jpg&q=82&w=2400');
+ background-size:100% 100%,cover;
+ background-position:center,center 46%;
  background-repeat:no-repeat;
  transform:none;
 }
