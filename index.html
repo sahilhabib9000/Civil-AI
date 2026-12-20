@@ -1504,25 +1504,32 @@ document.addEventListener("input", function(event) {
  box(group,58,.28,44,0,-.24,0,siteMat,false);
  // Natural site surface with soil variation and a clear work pad; keep the building footprint unobstructed.
  box(group,50,.045,5,0,-.075,11.8,roadMat,false);
- // Natural tree belt at the far site boundary: irregular trunks, branches and layered foliage, never under the building.
- const barkMats=[mat(0x554333,1),mat(0x6b5138,1)],leafMats=[mat(0x38583d,1),mat(0x496b45,1),mat(0x607b4c,1),mat(0x304d38,1)];
- function makeCanopy(radius,material){
-   const geo=new T.SphereGeometry(radius,14,10),pos=geo.attributes.position;
-   for(let i=0;i<pos.count;i++){const n=1+(Math.random()-.5)*.16;pos.setXYZ(i,pos.getX(i)*n,pos.getY(i)*n,pos.getZ(i)*n)}
-   geo.computeVertexNormals();return new T.Mesh(geo,material);
+ // Extended active construction surroundings: unfinished concrete frames, scaffold bays,
+ // temporary site cabins and stacked materials. No hills, vegetation or grass borders.
+ const distantConcrete=mat(0x777b78,.96),scaffoldMetal=mat(0x59666a,.72,.38),siteCabin=mat(0xb8b5a8,.82),siteBlue=mat(0x526c78,.75);
+ function addScaffoldBay(x,z,w,h){
+   for(const xx of [x-w/2,x+w/2])box(group,.10,h,.10,xx,h/2,z,scaffoldMetal,false);
+   for(let y=1.1;y<h;y+=1.35){box(group,w,.075,.09,x,y,z,scaffoldMetal,false);for(const xx of [x-w/2,x+w/2]){const brace=box(group,.055,1.45,.055,xx,y+.65,z,scaffoldMetal,false);brace.rotation.z=xx<x?-0.55:0.55}}
  }
- function makeTree(x,z,height,spread){
-   const tree=new T.Group();tree.position.set(x,0,z);group.add(tree);
-   const trunkH=height*.48,trunk=new T.Mesh(new T.CylinderGeometry(.16*spread,.28*spread,trunkH,9),barkMats[Math.floor(Math.random()*barkMats.length)]);
-   trunk.position.y=trunkH/2;trunk.castShadow=true;tree.add(trunk);
-   for(let b=0;b<4;b++){const a=b*Math.PI/2+.4,len=height*(.16+Math.random()*.08),branch=new T.Mesh(new T.CylinderGeometry(.045*spread,.09*spread,len,7),barkMats[0]);branch.position.set(Math.cos(a)*spread*.42,trunkH*.72+len*.28,Math.sin(a)*spread*.42);branch.rotation.z=-Math.cos(a)*.55;branch.rotation.x=Math.sin(a)*.55;tree.add(branch)}
-   const crownY=trunkH+height*.23;
-   for(let c=0;c<7;c++){const a=c*Math.PI*2/7,rad=spread*(.32+Math.random()*.22),blob=makeCanopy(spread*(.48+Math.random()*.16),leafMats[Math.floor(Math.random()*leafMats.length)]);blob.position.set(Math.cos(a)*rad,crownY+(Math.random()-.5)*height*.18,Math.sin(a)*rad);blob.scale.set(1,.82+Math.random()*.35,.92+Math.random()*.22);blob.castShadow=true;tree.add(blob)}
-   const crown=makeCanopy(spread*.56,leafMats[Math.floor(Math.random()*leafMats.length)]);crown.position.set(0,crownY+height*.13,0);crown.scale.y=.92;tree.add(crown);
+ // Background unfinished low-rise structures establish a real working site, not a landscape.
+ for(const [x,z,w,h] of [[-25,-20,12,10],[-10,-24,10,7],[14,-23,13,9],[27,-16,8,6]]){
+   box(group,w,.32,7,x,.16,z,distantConcrete,false);
+   for(let y=1.7;y<h;y+=3.1){
+     for(const xx of [x-w/2,x+w/2])for(const zz of [z-3.2,z+3.2])box(group,.28,3.1,.28,xx,y,zz,distantConcrete,false);
+     box(group,w,.28,.3,x,y+1.45,z-3.2,distantConcrete,false);
+     box(group,w,.28,.3,x,y+1.45,z+3.2,distantConcrete,false);
+   }
+   for(let bay=-w/2+1.2;bay<w/2;bay+=2.4)addScaffoldBay(x+bay,z-3.55,2.1,Math.min(h,6.5));
  }
- for(let i=0;i<17;i++){const x=-29+i*3.6,z=-21.5+(i%3)*.65;makeTree(x,z,6.5+(i%4)*.85,2.0+(i%3)*.35)}
- for(const side of [-1,1])for(let i=0;i<4;i++)makeTree(side*(27.5+(i%2)*.7),-10+i*6.5,6.2+(i%3)*.8,1.9+(i%2)*.35);
- // Earth shoulders and loose soil mounds removed for a clean, level site presentation.
+ // Temporary site office and material storage at the far edge, clear of the main building.
+ for(const [x,z,material] of [[-23,10,siteCabin],[22,14,siteBlue]]){
+   box(group,6,2.6,3.2,x,1.3,z,material,false);
+   for(let wx=-1.8;wx<=1.81;wx+=1.8)box(group,.75,.85,.06,x+wx,1.55,z+1.64,glassCab,false);
+   box(group,6.25,.16,3.45,x,2.68,z,darkMetal,false);
+ }
+ // Organized site materials and pallet stacks around the haul route.
+ for(let n=0;n<5;n++)box(group,3.8,.22,.22,-20+n*.12,.25,14+n*.55,formwork,false);
+ for(let n=0;n<4;n++)box(group,2.8,.18,.18,19+n*.12,.20,-5+n*.5,formwork,false);
  // Timber formwork stacks and bundled reinforcement bars at the work-zone edge
  for(let n=0;n<5;n++)for(let k=0;k<4;k++)box(group,3.8,.12,.16,-15+n*.18,.18+k*.16,-1.5+n*.55,formwork,false);
  for(let n=0;n<8;n++){
@@ -1644,19 +1651,17 @@ document.addEventListener("input", function(event) {
  function animate(now){requestAnimationFrame(animate);if(!manual){const elapsed=now-start;if(elapsed<duration){progress=setProgress((elapsed/duration)*100);if(!pinnedView&&activeView!=='render')setViewMode('render',false)}else{progress=setProgress(100);if(!pinnedView){const phase=(elapsed-duration)%9000;const next=phase<3500?'render':phase<6000?'wireframe':'plan';if(activeView!==next)setViewMode(next,false)}}}renderer.render(scene,camera)}requestAnimationFrame(animate);
 })();
 </script><style id="civil-ai-architectural-visual-refresh">
-/* Real outdoor landscape, natural daylight, and full-building camera framing. */
-.hero{background:#8fa9a0!important}
-.build-visual{background:#8fa9a0!important;isolation:isolate}
-.construction-photo-backdrop{
- display:block!important;position:absolute;z-index:0;inset:0;
- background-image:
-  linear-gradient(0deg,rgba(112,83,53,.82) 0%,rgba(123,102,70,.36) 28%,rgba(117,145,139,.05) 52%,rgba(26,65,78,.12) 100%),
-  url('https://images.unsplash.com/photo-1776965914164-3aec022dd9a3?auto=format&fit=crop&fm=jpg&q=82&w=2400');
- background-size:100% 100%,cover;
- background-position:center,center 46%;
- background-repeat:no-repeat;
- transform:none;
+/* Active construction-site environment: exposed soil, site structures and daylight sky.
+   Explicitly remove the mountain/grass landscape photo and all natural-landscape styling. */
+.hero{background:#aab7b9!important}
+.build-visual{
+ background:
+  radial-gradient(ellipse 48% 24% at 72% 13%,rgba(255,248,226,.48),transparent 76%),
+  radial-gradient(ellipse 38% 20% at 20% 8%,rgba(255,255,255,.30),transparent 78%),
+  linear-gradient(180deg,#8da9b6 0%,#c2ced0 42%,#d4d0c4 68%,#8d806d 100%)!important;
+ isolation:isolate;
 }
+.construction-photo-backdrop{display:none!important}
 #construction3d{z-index:1!important;background:transparent!important}
 .build-visual:before,.build-visual:after{background:none!important}
 .build-grain{display:none!important}
