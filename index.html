@@ -1422,7 +1422,7 @@ document.addEventListener("input", function(event) {
  const title=document.getElementById('buildStageName'),meta=document.getElementById('buildStageMeta');
  if(!canvas||!window.THREE)return;
  const T=window.THREE,scene=new T.Scene();scene.background=null;scene.fog=null;
- let camera=new T.PerspectiveCamera(38,1,.1,220);camera.position.set(28,26,34);camera.lookAt(0,8.5,0);
+ let camera=new T.PerspectiveCamera(38,1,.1,220);camera.position.set(36,42,42);camera.lookAt(0,15,0);
  const renderCamera=camera,planCamera=new T.OrthographicCamera(-12,12,8,-8,.1,120);planCamera.position.set(0,34,0);planCamera.up.set(0,0,-1);planCamera.lookAt(0,0,0);
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.physicallyCorrectLights=true;
  scene.add(new T.HemisphereLight(0xf5f7fa,0x786552,1.65));
@@ -1440,7 +1440,7 @@ document.addEventListener("input", function(event) {
  const parts={foundation:new T.Group(),frame:new T.Group(),walls:new T.Group(),glazing:new T.Group(),roof:new T.Group()};
  Object.values(parts).forEach(g=>group.add(g));
  // Realistic isolated RCC footings, pedestals and connecting grade beams — no solid raft hiding the structure
- const xs=[-5.4,-1.8,1.8,5.4],zs=[-3.7,0,3.7],floorYs=[3.35,6.75,10.15,13.55,16.95];
+ const xs=[-5.4,-1.8,1.8,5.4],zs=[-3.7,0,3.7],floorYs=[3.35,6.75,10.15,13.55,16.95,20.35,23.75,27.15,30.55];
  for(const x of xs)for(const z of zs){
    box(parts.foundation,1.85,.48,1.85,x,.24,z,concrete);
    box(parts.foundation,1.18,.16,1.18,x,.56,z,concreteSide);
@@ -1454,8 +1454,8 @@ document.addEventListener("input", function(event) {
  // Grade/tie beams connect the isolated footings; the soil and column grid remain visible
  for(const z of zs)for(let i=0;i<xs.length-1;i++)box(parts.foundation,3.6,.34,.38,(xs[i]+xs[i+1])/2,.78,z,concreteSide);
  for(const x of xs)for(let i=0;i<zs.length-1;i++)box(parts.foundation,.38,.34,3.7,x,.78,(zs[i]+zs[i+1])/2,concreteSide);
- // Five-storey open RCC beam-column frame: deliberately no floor slabs during frame erection
- for(const y of [1.65,5.05,8.45,11.85,15.25])for(const x of xs)for(const z of zs){
+ // Nine-storey open RCC beam-column frame: deliberately no floor slabs during frame erection
+ for(const y of [1.65,5.05,8.45,11.85,15.25,18.65,22.05,25.45,28.85])for(const x of xs)for(const z of zs){
    box(parts.frame,.38,3.45,.38,x,y+1.72,z,column);
    // subtle column form-tie marks and exposed reinforcement at the active top
    for(let k=0;k<4;k++){
@@ -1469,18 +1469,18 @@ document.addEventListener("input", function(event) {
  }
  // Commercial facade: solid side cores and repeated glazed front elevations
  for(const y of [3.35,6.75,10.15,13.55])box(parts.walls,11.05,.16,7.25,0,y-.20,0,concrete);
- for(const y of [2.0,5.4,8.8,12.2,15.6]){
+ for(const y of [2.0,5.4,8.8,12.2,15.6,19.0,22.4,25.8,29.2]){
    box(parts.walls,11.2,2.65,.22,0,y,3.82,wall);
    box(parts.walls,.22,2.65,7.4,-5.45,y,0,wall);
    box(parts.walls,.22,2.65,7.4,5.45,y,0,wall);
  }
  // Full-height glazing bands, dark mullions and projecting floor-line fins
- for(const y of [2.05,5.45,8.85,12.25,15.65]){
+ for(const y of [2.05,5.45,8.85,12.25,15.65,19.05,22.45,25.85,29.25]){
    // Projecting concrete balcony slabs and fine glass balustrades on the camera-facing elevation.
    box(parts.glazing,11.45,.14,.72,0,y-1.40,4.34,concrete,false);
    box(parts.glazing,11.35,.055,.055,0,y-.78,4.67,accent,false);
    box(parts.glazing,11.2,.64,.035,0,y-1.12,4.64,glass,false);
-   for(let x=-5.35;x<=5.36;x+=.8)box(parts.glazing,.045,.68,.06,x,y-1.10,4.67,steelMat,false);
+   for(let x=-5.35;x<=5.36;x+=.8)box(parts.glazing,.045,.68,.06,x,y-1.10,4.67,accent,false);
    box(parts.glazing,4.2,2.25,.09,-1.8,y,3.96,glass);
    box(parts.glazing,4.2,2.25,.09,3.0,y,3.96,glass);
    for(const x of [-3.9,-1.8,.3,1.0,3,5])box(parts.glazing,.07,2.3,.12,x,y,4.04,accent,false);
@@ -1493,8 +1493,8 @@ document.addEventListener("input", function(event) {
  box(parts.glazing,.08,1.0,.08,-4.4,4.55,4.45,wood);
  box(parts.glazing,.08,1.0,.08,.8,4.55,4.45,wood);
  // Flat roof with deep fascia and a clean modern pergola crown
- box(parts.roof,12.5,.42,8.8,0,18.75,0,roof);
- for(let x=-5.2;x<=5.2;x+=1.3)box(parts.roof,.12,1.0,2.4,x,19.35,-1.8,wood);
+ box(parts.roof,12.5,.42,8.8,0,32.35,0,roof);
+ for(let x=-5.2;x<=5.2;x+=1.3)box(parts.roof,.12,1.0,2.4,x,32.95,-1.8,wood);
 
  // Construction site ground, haul road and safety perimeter
  const siteMat=new T.MeshStandardMaterial({color:0x887965,roughness:1,transparent:true,opacity:.16,depthWrite:false}),roadMat=mat(0x41484a,.94),yellow=mat(0xc18a39,.72),darkMetal=mat(0x343b3b,.62,.35),rubber=mat(0x202323,1),steelMat=mat(0x9aa19d,.42,.58),glassCab=new T.MeshStandardMaterial({color:0x8ba8aa,roughness:.2,metalness:.12,transparent:true,opacity:.58});
@@ -1515,8 +1515,8 @@ document.addEventListener("input", function(event) {
  }
  // Tower crane at the rear-left edge: lattice mast, slewing deck, jib and hanging hook
  const crane=new T.Group();crane.position.set(-10.8,0,2.2);group.add(crane);
-  crane.scale.setScalar(.62); // Taller mast and wider camera framing keep the complete crane head and jib visible beside the taller building
- const craneMastH=30.5;
+  crane.scale.setScalar(.85); // Full-height tower crane proportioned to the nine-storey structure
+ const craneMastH=41;
  for(const x of [-.48,.48])for(const z of [-.48,.48]){
    box(crane,.13,craneMastH,.13,x,craneMastH/2,z,yellow);
  }
@@ -1627,7 +1627,7 @@ document.addEventListener("input", function(event) {
 .build-visual{
  background-color:#aeb9bf!important;
  background-image:url('https://images.unsplash.com/photo-1609867271967-a82f85c48531?auto=format&fit=crop&w=2400&q=85')!important;
- background-size:cover!important;background-position:center 52%!important;background-blend-mode:normal!important;filter:saturate(1.08) contrast(1.04);
+ background-size:cover!important;background-position:center 52%!important;background-blend-mode:normal!important;
 }
 .build-visual:after{
  background:linear-gradient(90deg,rgba(17,27,32,.62) 0%,rgba(17,27,32,.28) 38%,rgba(17,27,32,.04) 76%),linear-gradient(0deg,rgba(17,23,25,.32),transparent 34%)!important;
