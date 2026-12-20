@@ -1496,6 +1496,19 @@ document.addEventListener("input", function(event) {
  box(parts.roof,12.5,.42,8.8,0,32.35,0,roof);
  for(let x=-5.2;x<=5.2;x+=1.3)box(parts.roof,.12,1.0,2.4,x,32.95,-1.8,wood);
 
+ // Natural tree line around the site — procedural 3D foliage, kept behind the existing building.
+ const treeTrunk=mat(0x594b3b,.98),leafMats=[mat(0x526f4c,1),mat(0x66845a,1),mat(0x7c9164,1),mat(0x405e46,1)];
+ function addTree(x,z,scale,variant=0){
+   const tree=new T.Group();tree.position.set(x,0,z);tree.scale.setScalar(scale);group.add(tree);
+   const trunk=new T.Mesh(new T.CylinderGeometry(.16,.27,3.1,7),treeTrunk);trunk.position.y=1.55;trunk.castShadow=true;tree.add(trunk);
+   const foliage=leafMats[variant%leafMats.length];
+   if(variant%3===0){
+     for(let i=0;i<3;i++){const crown=new T.Mesh(new T.SphereGeometry(1.25-i*.12,10,8),foliage);crown.position.set((i-1)*.48,3.1+(i%2)*.55,0);crown.scale.set(1,.82,1);crown.castShadow=true;tree.add(crown)}
+   }else{
+     for(let i=0;i<4;i++){const crown=new T.Mesh(new T.ConeGeometry(1.25-i*.16,2.0,8),foliage);crown.position.y=2.55+i*.72;crown.castShadow=true;tree.add(crown)}
+   }
+ }
+ [[-25,-16,1.35,0],[-20,-21,1.1,1],[-15,-23,.9,2],[-8,-24,1.15,0],[1,-25,.95,1],[10,-23,1.25,2],[18,-20,1.1,3],[24,-14,1.35,0],[-25,5,.9,2],[25,6,1.0,1]].forEach(v=>addTree(...v));
  // Construction site ground, haul road and safety perimeter
  const siteMat=new T.MeshStandardMaterial({color:0x887965,roughness:1,transparent:true,opacity:.16,depthWrite:false}),roadMat=mat(0x41484a,.94),yellow=mat(0xc18a39,.72),darkMetal=mat(0x343b3b,.62,.35),rubber=mat(0x202323,1),steelMat=mat(0x9aa19d,.42,.58),glassCab=new T.MeshStandardMaterial({color:0x8ba8aa,roughness:.2,metalness:.12,transparent:true,opacity:.58});
  box(group,58,.28,44,0,-.24,0,siteMat,false);
@@ -1626,11 +1639,15 @@ document.addEventListener("input", function(event) {
 .hero{background:#c6b9a5!important}
 .build-visual{
  background-color:#aeb9bf!important;
- background-image:url('https://images.unsplash.com/photo-1609867271967-a82f85c48531?auto=format&fit=crop&w=2000&q=80')!important;
- background-size:cover!important;background-position:center 52%!important;background-blend-mode:normal!important;
+ background-image:linear-gradient(180deg,#9bb8c9 0%,#c9d5d5 34%,#e2d5bd 68%,#b4a58e 100%)!important;
+ background-size:cover!important;background-position:center!important;background-blend-mode:normal!important;
+}
+.build-visual:before{
+ content:"";position:absolute;z-index:0;inset:0;pointer-events:none;
+ background:radial-gradient(ellipse at 76% 20%,rgba(255,235,190,.72) 0%,rgba(255,225,175,.24) 12%,transparent 32%),linear-gradient(180deg,rgba(225,239,245,.10),transparent 48%);
 }
 .build-visual:after{
- background:linear-gradient(118deg,rgba(245,177,105,.16) 0%,rgba(248,214,172,.07) 44%,rgba(177,204,221,.04) 100%),linear-gradient(90deg,rgba(17,27,32,.58) 0%,rgba(17,27,32,.25) 38%,rgba(17,27,32,.03) 76%),linear-gradient(0deg,rgba(17,23,25,.30),transparent 34%)!important;
+ background:linear-gradient(90deg,rgba(17,27,32,.48) 0%,rgba(17,27,32,.19) 34%,rgba(17,27,32,.02) 72%),linear-gradient(0deg,rgba(17,23,25,.22),transparent 38%)!important;
 }
 .build-view-controls{
  position:absolute;z-index:6;top:92px;right:clamp(22px,5vw,76px);
