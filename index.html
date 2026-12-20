@@ -1435,7 +1435,10 @@ document.addEventListener("input", function(event) {
  const concreteTexture=new T.CanvasTexture(concreteCanvas);concreteTexture.wrapS=concreteTexture.wrapT=T.RepeatWrapping;concreteTexture.repeat.set(3,3);concreteTexture.colorSpace=T.SRGBColorSpace;
  const concrete=new T.MeshStandardMaterial({color:0xc5c3bc,map:concreteTexture,roughness:.96,metalness:.01});
  const concreteSide=mat(0x777a76,.98),column=mat(0xb6b6b0,.9),wall=mat(0xd0cbc0,.86),wood=mat(0x76543a,.93),roof=mat(0x26363d,.58,.18),accent=mat(0x29383b,.5,.3),rebar=mat(0x626b68,.38,.78),formwork=mat(0x79583c,.94),gravel=mat(0x716b5e,1),glass=new T.MeshPhysicalMaterial({color:0x86aeb8,roughness:.12,metalness:.28,transparent:true,opacity:.72,clearcoat:1,clearcoatRoughness:.08,reflectivity:.7});
- const group=new T.Group();scene.add(group);
+ const group=new T.Group();group.position.set(12,0,0);scene.add(group);
+ // Soft contact shadow anchors the single 3D building to the photographed site surface.
+ const buildingShadow=new T.Mesh(new T.CircleGeometry(9.2,64),new T.MeshBasicMaterial({color:0x2c2119,transparent:true,opacity:.22,depthWrite:false}));
+ buildingShadow.rotation.x=-Math.PI/2;buildingShadow.scale.set(1,.46,1);buildingShadow.position.set(12,-.075,0);scene.add(buildingShadow);
  function box(parent,w,h,d,x,y,z,material,cast=true){const m=new T.Mesh(new T.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m}
  const parts={foundation:new T.Group(),frame:new T.Group(),walls:new T.Group(),glazing:new T.Group(),roof:new T.Group()};
  Object.values(parts).forEach(g=>group.add(g));
@@ -1599,16 +1602,17 @@ document.addEventListener("input", function(event) {
    activeView=mode;
    visual?.classList.toggle('plan-mode',mode==='plan');
    if(mode==='plan'){
-     group.visible=false;planGroup.visible=true;camera=planCamera;
+     group.visible=false;buildingShadow.visible=false;planGroup.visible=true;camera=planCamera;
      title.textContent='Typical floor plan';meta.textContent='ARCHITECTURAL DRAWING · TOP VIEW';
    }else{
-     camera=renderCamera;group.visible=true;planGroup.visible=false;
+     camera=renderCamera;group.visible=true;buildingShadow.visible=mode==='render';planGroup.visible=false;
      if(mode==='wireframe'){
        for(const p of Object.values(parts)){p.visible=true;p.traverse(o=>{if(o.isMesh){if(!originalMaterials.has(o))originalMaterials.set(o,o.material);o.material=wireMaterial}})}
        group.children.forEach((o,i)=>{if(i>=5)o.visible=false});
        title.textContent='Structural wireframe';meta.textContent='SAME BUILDING MODEL · FRAME & GRID';
      }else{
-       group.children.forEach((o,i)=>{if(i>=5)o.visible=true});
+       // The photograph already contains the cranes, excavator and site materials. Hide the duplicate 3D site props so the building reads as one integrated scene.
+       group.children.forEach((o,i)=>{if(i>=5)o.visible=false});
        if(mode==='render')setProgress(progress);
        else{title.textContent=stageNames[4][0];meta.textContent='PHOTOREALISTIC 3D RENDER · COMPLETE'}
      }
@@ -1626,8 +1630,8 @@ document.addEventListener("input", function(event) {
 .hero{background:#c6b9a5!important}
 .build-visual{
  background-color:#aeb9bf!important;
- background-image:url('https://images.unsplash.com/photo-1609867271967-a82f85c48531?auto=format&fit=crop&w=2000&q=80')!important;
- background-size:cover!important;background-position:center 52%!important;background-blend-mode:normal!important;
+ background-image:url('./assets/civil-ai-open-construction-site.webp')!important;
+ background-size:cover!important;background-position:center 51%!important;background-blend-mode:normal!important;
 }
 .build-visual:after{
  background:linear-gradient(118deg,rgba(245,177,105,.16) 0%,rgba(248,214,172,.07) 44%,rgba(177,204,221,.04) 100%),linear-gradient(90deg,rgba(17,27,32,.58) 0%,rgba(17,27,32,.25) 38%,rgba(17,27,32,.03) 76%),linear-gradient(0deg,rgba(17,23,25,.30),transparent 34%)!important;
