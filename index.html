@@ -298,24 +298,27 @@
 <body>
 <header class="site-header"><a class="logo" href="#">CIVIL<span>.</span>AI</a><nav class="site-nav" aria-label="Main navigation"><a href="#tools">Platform</a><a href="#tools">Free Tools</a><a href="#plans">Plans</a><a href="#about">About</a><a href="account.html">Account</a><a class="nav-cta" href="premium-workspace.html">Enter Workspace ↗</a></nav></header>
 <main>
-<section class="hero">
-<div class="build-visual" aria-label="A modern multi-storey commercial building being constructed on a live site">
-  <div class="construction-photo-backdrop" role="img" aria-label="Residential building construction site photograph"></div>
-  <canvas id="construction3d" aria-label="Solid modern commercial building model showing the reinforced concrete frame, facade, glazing and roof as it is constructed"></canvas>
-  <div class="build-grain"></div>
-  <div class="build-caption"><span>ONE PROJECT · ONE CONTINUOUS 3D MODEL</span><strong id="buildStageName">A clear plot. A new project begins.</strong><small id="buildStageMeta">00% · BARE LAND</small></div>
-  <div class="build-controls"><span>BARE LAND</span><input id="buildScrubber" type="range" min="0" max="100" value="0" aria-label="Preview construction stages"><span>FINISHED</span></div>
-</div>
-  <div class="hero-copy">
-    <span class="hero-kicker">INTELLIGENT CIVIL ENGINEERING PLATFORM</span>
-    <h1>Engineering,<br><span>reimagined.</span></h1>
-    <p>From engineering calculations to intelligent project workflows, bring your entire civil engineering process into one powerful workspace.</p>
-    <div class="hero-actions">
-      <a class="button button-light" href="#tools">Explore Platform</a>
-      <a class="button button-glass" href="premium-workspace.html">Enter Workspace ↗</a>
+<section class="hero arch-hero" id="home" aria-label="CIVIL AI architectural vision">
+  <div class="arch-stage" aria-hidden="true">
+    <canvas id="architecturalCanvas" role="img" aria-label="Four architectural views transition as you scroll: construction site, CAD wireframe, aerial view and floor plan"></canvas>
+    <div class="arch-vignette"></div>
+    <div class="arch-grain"></div>
+  </div>
+  <div class="arch-scroll-content">
+    <div class="arch-copy-stack">
+      <article class="arch-copy is-active" data-stage="0"><span class="arch-eyebrow">CIVIL AI · INTELLIGENT ENGINEERING</span><h1>Vision,<br><em>built.</em></h1><p>From the first foundation to the final detail, bring every part of your civil engineering process into one intelligent workspace.</p><a class="arch-link" href="#services">Explore the platform <span>↗</span></a></article>
+      <article class="arch-copy" data-stage="1"><span class="arch-eyebrow">STRUCTURE · PRECISION · PERFORMANCE</span><h2>From structure<br>to signature.</h2><p>See the thinking behind every line, connection and structural decision.</p></article>
+      <article class="arch-copy" data-stage="2"><span class="arch-eyebrow">ONE PROJECT · EVERY ANGLE</span><h2>Every angle.<br>Every detail.</h2><p>Move from the construction site to an aerial perspective with one continuous visual story.</p></article>
+      <article class="arch-copy" data-stage="3"><span class="arch-eyebrow">DESIGN · DOCUMENTATION · DELIVERY</span><h2>Clarity in<br>every plan.</h2><p>Turn complex engineering information into a clear, coordinated project view.</p><a class="arch-link" href="#process">Discover the process <span>↗</span></a></article>
     </div>
+    <div class="arch-progress" aria-hidden="true"><span class="arch-progress-fill"></span><span class="arch-progress-label">01 / 04</span></div>
+    <span class="arch-scroll-hint">SCROLL TO EXPLORE <span>↓</span></span>
   </div>
 </section>
+<section class="arch-section" id="services"><div class="arch-section-inner"><span class="arch-eyebrow">01 — WHAT WE DO</span><h2>Engineering,<br><em>made clearer.</em></h2><p class="arch-section-lead">A connected set of tools for the decisions that shape better projects.</p><div class="arch-card-grid"><article><span>01</span><h3>Engineering intelligence</h3><p>Practical AI assistance grounded in civil engineering workflows and standards.</p></article><article><span>02</span><h3>Project documentation</h3><p>Move from quantities and estimates to structured project deliverables.</p></article><article><span>03</span><h3>Design coordination</h3><p>Bring calculations, drawings and project information into one workspace.</p></article></div></div></section>
+<section class="arch-section arch-section-alt" id="free-tools"><div class="arch-section-inner"><span class="arch-eyebrow">02 — OPEN ACCESS</span><h2>Start with the<br><em>essentials.</em></h2><p class="arch-section-lead">Useful civil engineering tools, ready when you need them.</p><a class="arch-outline-link" href="#tools">Explore free tools <span>↗</span></a></div></section>
+<section class="arch-section" id="process"><div class="arch-section-inner"><span class="arch-eyebrow">03 — THE PROCESS</span><h2>From first input<br><em>to final output.</em></h2><div class="arch-process"><div><span>01</span><h3>Define</h3><p>Set the project context and engineering inputs.</p></div><div><span>02</span><h3>Develop</h3><p>Work through calculations, quantities and design information.</p></div><div><span>03</span><h3>Deliver</h3><p>Organise outputs into a clear project workflow.</p></div></div></div></section>
+<section class="arch-section arch-contact" id="contact"><div class="arch-section-inner"><span class="arch-eyebrow">04 — NEXT STEPS</span><h2>Build with<br><em>confidence.</em></h2><p class="arch-section-lead">Bring your next civil engineering project into focus.</p><a class="arch-outline-link" href="premium-workspace.html">Enter CIVIL AI <span>↗</span></a></div></section>
 <section class="tools-scene engineering-showcase" id="tools">
   <div class="showcase-heading"><div><small>04 / OPEN ACCESS · ALWAYS FREE</small><h2>Everyday engineering.<br><em>Built in 3D.</em></h2></div><p>Explore each free tool through a live, animated engineering model. Open a calculator or ask the AI assistant—no registration required.</p></div>
   <div class="showcase-list">
@@ -1415,267 +1418,29 @@ document.addEventListener("input", function(event) {
 
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 (()=> {
- const canvas=document.getElementById('construction3d'),slider=document.getElementById('buildScrubber');
- const title=document.getElementById('buildStageName'),meta=document.getElementById('buildStageMeta');
- if(!canvas||!window.THREE)return;
- const T=window.THREE,scene=new T.Scene();scene.background=null;scene.fog=new T.Fog(0x9b9a91,92,190);
- let camera=new T.PerspectiveCamera(50,1,.1,320);camera.position.set(40,34,48);camera.lookAt(0,15,0);
- const renderCamera=camera,planCamera=new T.OrthographicCamera(-12,12,8,-8,.1,120);planCamera.position.set(0,34,0);planCamera.up.set(0,0,-1);planCamera.lookAt(0,0,0);
- const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.physicallyCorrectLights=true;
- scene.add(new T.HemisphereLight(0xf5f7fa,0x786552,1.65));
- const fill=new T.DirectionalLight(0xc9e1f5,.85);fill.position.set(18,12,20);scene.add(fill);
- const sun=new T.DirectionalLight(0xffd39c,3.0);sun.position.set(-38,30,18);sun.castShadow=true;sun.shadow.bias=-0.00015;sun.shadow.radius=4;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;scene.add(sun);
- const mat=(color,rough=.78,metal=0)=>new T.MeshStandardMaterial({color,roughness:rough,metalness:metal});
- // Cinematic ArchViz sky: warm low sun, layered blue-hour clouds and a distant urban/tree horizon.
- const skyCanvas=document.createElement('canvas');skyCanvas.width=2048;skyCanvas.height=1024;
- const skyCtx=skyCanvas.getContext('2d');
- const skyGrad=skyCtx.createLinearGradient(0,0,0,1024);
- skyGrad.addColorStop(0,'#344d68');skyGrad.addColorStop(.36,'#6e8797');skyGrad.addColorStop(.68,'#c2a58e');skyGrad.addColorStop(.86,'#e2a56f');skyGrad.addColorStop(1,'#78675c');
- skyCtx.fillStyle=skyGrad;skyCtx.fillRect(0,0,2048,1024);
- const sunGlow=skyCtx.createRadialGradient(360,700,8,360,700,560);
- sunGlow.addColorStop(0,'rgba(255,218,157,.92)');sunGlow.addColorStop(.18,'rgba(247,178,112,.38)');sunGlow.addColorStop(1,'rgba(247,178,112,0)');
- skyCtx.fillStyle=sunGlow;skyCtx.fillRect(0,0,2048,1024);
- for(let c=0;c<34;c++){
-   const x=(c*173+((c%4)*61))%2048,y=170+(c%7)*72,rx=90+(c%5)*36,ry=15+(c%3)*13;
-   const cloud=skyCtx.createRadialGradient(x,y,4,x,y,rx);
-   cloud.addColorStop(0,'rgba(255,229,202,.24)');cloud.addColorStop(.55,'rgba(221,220,213,.11)');cloud.addColorStop(1,'rgba(220,220,220,0)');
-   skyCtx.fillStyle=cloud;skyCtx.save();skyCtx.translate(x,y);skyCtx.scale(1,ry/rx);skyCtx.beginPath();skyCtx.arc(0,0,rx,0,Math.PI*2);skyCtx.fill();skyCtx.restore();
- }
- const skyTex=new T.CanvasTexture(skyCanvas);skyTex.colorSpace=T.SRGBColorSpace;
- const skyDome=new T.Mesh(new T.SphereGeometry(175,48,32),new T.MeshBasicMaterial({map:skyTex,side:T.BackSide,depthWrite:false}));
- skyDome.renderOrder=-10;scene.add(skyDome);
- // Far skyline and mature tree belt sit behind the perimeter fence; the foreground remains a working dirt site.
- const horizonCanvas=document.createElement('canvas');horizonCanvas.width=2048;horizonCanvas.height=512;
- const hz=horizonCanvas.getContext('2d');
- const haze=hz.createLinearGradient(0,250,0,512);haze.addColorStop(0,'rgba(103,112,105,0)');haze.addColorStop(.55,'rgba(73,83,75,.30)');haze.addColorStop(1,'rgba(43,53,47,.78)');
- hz.fillStyle=haze;hz.fillRect(0,245,2048,267);
- for(let k=0;k<30;k++){const x=k*73+((k%3)*11),w=24+(k%5)*12,h=55+(k%7)*18;hz.fillStyle='rgba(68,77,78,'+(.32+(k%4)*.07)+')';hz.fillRect(x,360-h,w,h);hz.fillStyle='rgba(224,207,178,.22)';for(let yy=370-h;yy<355;yy+=13)for(let xx=x+5;xx<x+w-3;xx+=9)hz.fillRect(xx,yy,3,4)}
- // Irregular soft tree crowns create a distant green horizon, not a grassy plot or hill.
- for(let k=0;k<92;k++){
-   const x=k*22+(k%4)*5,base=390+(k%5)*8,r=15+(k%6)*5;
-   hz.fillStyle='rgba('+(42+k%18)+','+(65+k%22)+','+(43+k%12)+','+(.58+(k%3)*.08)+')';
-   hz.beginPath();hz.moveTo(x,base);hz.quadraticCurveTo(x-r*1.4,base-r*.9,x-r*.55,base-r*1.35);hz.quadraticCurveTo(x-r*.1,base-r*2.0,x+r*.45,base-r*1.35);hz.quadraticCurveTo(x+r*1.6,base-r*.9,x+r,base);hz.closePath();hz.fill();
-   hz.fillStyle='rgba(65,52,40,.55)';hz.fillRect(x-2,base-3,4,18);
- }
- const horizonTex=new T.CanvasTexture(horizonCanvas);horizonTex.colorSpace=T.SRGBColorSpace;
- const horizon=new T.Mesh(new T.PlaneGeometry(132,24),new T.MeshBasicMaterial({map:horizonTex,transparent:true,depthWrite:false}));
- horizon.position.set(-1,12.8,-40.8);horizon.renderOrder=-5;scene.add(horizon);
- const concreteCanvas=document.createElement('canvas');concreteCanvas.width=concreteCanvas.height=128;
- const concreteCtx=concreteCanvas.getContext('2d');concreteCtx.fillStyle='#aaa9a2';concreteCtx.fillRect(0,0,128,128);
- for(let i=0;i<2600;i++){const v=105+Math.floor(Math.random()*75);concreteCtx.fillStyle='rgba('+v+','+v+','+(v-3)+','+(0.025+Math.random()*.08)+')';const s=Math.random()*2.4+.3;concreteCtx.fillRect(Math.random()*128,Math.random()*128,s,s)}
- const concreteTexture=new T.CanvasTexture(concreteCanvas);concreteTexture.wrapS=concreteTexture.wrapT=T.RepeatWrapping;concreteTexture.repeat.set(3,3);concreteTexture.colorSpace=T.SRGBColorSpace;
- const concrete=new T.MeshStandardMaterial({color:0xc5c3bc,map:concreteTexture,roughness:.96,metalness:.01});
- const concreteSide=mat(0x777a76,.98),column=mat(0xb6b6b0,.9),wall=mat(0xd0cbc0,.86),wood=mat(0x76543a,.93),roof=mat(0x26363d,.58,.18),accent=mat(0x29383b,.5,.3),rebar=mat(0x626b68,.38,.78),formwork=mat(0x79583c,.94),gravel=mat(0x716b5e,1),glass=new T.MeshPhysicalMaterial({color:0x86aeb8,roughness:.12,metalness:.28,transparent:true,opacity:.72,clearcoat:1,clearcoatRoughness:.08,reflectivity:.7});
- const group=new T.Group();scene.add(group);
- function box(parent,w,h,d,x,y,z,material,cast=true){const m=new T.Mesh(new T.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m}
- const parts={foundation:new T.Group(),frame:new T.Group(),walls:new T.Group(),glazing:new T.Group(),roof:new T.Group()};
- Object.values(parts).forEach(g=>group.add(g));
- // Realistic isolated RCC footings, pedestals and connecting grade beams — no solid raft hiding the structure
- const xs=[-5.4,-1.8,1.8,5.4],zs=[-3.7,0,3.7],floorYs=[3.35,6.75,10.15,13.55,16.95,20.35,23.75,27.15,30.55];
- for(const x of xs)for(const z of zs){
-   box(parts.foundation,1.85,.48,1.85,x,.24,z,concrete);
-   box(parts.foundation,1.18,.16,1.18,x,.56,z,concreteSide);
-   box(parts.foundation,.62,.72,.62,x,1.0,z,concrete);
-   // exposed starter bars rising from each pedestal
-   for(let bx of [-.19,.19])for(let bz of [-.19,.19]){
-     const bar=new T.Mesh(new T.CylinderGeometry(.035,.035,2.25,8),rebar);
-     bar.position.set(x+bx,2.42,z+bz);bar.castShadow=true;parts.foundation.add(bar);
-   }
- }
- // Grade/tie beams connect the isolated footings; the soil and column grid remain visible
- for(const z of zs)for(let i=0;i<xs.length-1;i++)box(parts.foundation,3.6,.34,.38,(xs[i]+xs[i+1])/2,.78,z,concreteSide);
- for(const x of xs)for(let i=0;i<zs.length-1;i++)box(parts.foundation,.38,.34,3.7,x,.78,(zs[i]+zs[i+1])/2,concreteSide);
- // Nine-storey open RCC beam-column frame: deliberately no floor slabs during frame erection
- for(const y of floorYs.map(v=>v-1.7))for(const x of xs)for(const z of zs){
-   box(parts.frame,.38,3.45,.38,x,y+1.72,z,column);
-   // subtle column form-tie marks and exposed reinforcement at the active top
-   for(let k=0;k<4;k++){
-     const tie=new T.Mesh(new T.TorusGeometry(.245,.018,5,16),rebar);
-     tie.rotation.x=Math.PI/2;tie.position.set(x,y+.35+k*.72,z);parts.frame.add(tie);
-   }
- }
- for(const y of floorYs){
-   for(const z of zs)box(parts.frame,11.2,.38,.38,0,y,z,concrete);
-   for(const x of xs)box(parts.frame,.38,.38,7.4,x,y,0,concrete);
- }
- // Commercial facade: solid side cores and repeated glazed front elevations
- for(const y of floorYs)box(parts.walls,11.05,.16,7.25,0,y-.20,0,concrete);
- for(const y of floorYs.map(v=>v-1.35)){
-   // Open glazed curtain-wall frontage; structural RC frame remains visible behind the glass.
-   box(parts.walls,.22,2.65,7.4,-5.45,y,0,wall);
-   box(parts.walls,.22,2.65,7.4,5.45,y,0,wall);
- }
- // Full-height glazing bands, dark mullions and projecting floor-line fins
- for(const y of floorYs.map(v=>v-1.3)){
-   // Projecting concrete balcony slabs and fine glass balustrades on the camera-facing elevation.
-   box(parts.glazing,11.45,.14,.72,0,y-1.40,4.34,concrete,false);
-   box(parts.glazing,11.35,.055,.055,0,y-.78,4.67,accent,false);
-   box(parts.glazing,11.2,.64,.035,0,y-1.12,4.64,glass,false);
-   for(let x=-5.35;x<=5.36;x+=.8)box(parts.glazing,.045,.68,.06,x,y-1.10,4.67,accent,false);
-   box(parts.glazing,4.2,2.25,.09,-1.8,y,3.96,glass);
-   box(parts.glazing,4.2,2.25,.09,3.0,y,3.96,glass);
-   for(const x of [-3.9,-1.8,.3,1.0,3,5])box(parts.glazing,.07,2.3,.12,x,y,4.04,accent,false);
-   box(parts.glazing,11.65,.12,.55,0,y-1.42,4.10,accent,false);
- }
- // Defined commercial entrance, corner feature and rooftop architectural crown
- box(parts.glazing,1.6,2.4,.16,0,2.0,3.97,wood);
- box(parts.glazing,1.25,2.1,.08,0,2.0,4.08,glass);
- box(parts.glazing,5.2,.18,1.35,-1.8,4.05,4.45,concrete);
- box(parts.glazing,.08,1.0,.08,-4.4,4.55,4.45,wood);
- box(parts.glazing,.08,1.0,.08,.8,4.55,4.45,wood);
- // Flat roof with deep fascia and a clean modern pergola crown
- box(parts.roof,12.5,.42,8.8,0,32.35,0,roof);
- for(let x=-5.2;x<=5.2;x+=1.3)box(parts.roof,.12,1.0,2.4,x,32.95,-1.8,wood);
- // The original single building remains the only tower; PDF stages control its presentation.
- const wireGroup=new T.Group();scene.add(wireGroup);const wireMaterial=new T.LineBasicMaterial({color:0x8edcff,transparent:true,opacity:0});
- for(const key of ['frame','walls','glazing','roof'])parts[key].traverse(o=>{if(o.isMesh){const e=new T.EdgesGeometry(o.geometry,18),l=new T.LineSegments(e,wireMaterial);l.position.copy(o.position);l.rotation.copy(o.rotation);l.scale.copy(o.scale);wireGroup.add(l)}});wireGroup.visible=false;
- // One matching architectural floor plan, aligned to the existing single building footprint.
- const planGroup=new T.Group();scene.add(planGroup);planGroup.position.set(0,32.8,0);planGroup.visible=false;
- const planWall=mat(0x273b43,.85),planAccent=mat(0xb47a4b,.8),planFloor=mat(0xe7e2d8,.95);
- function planBox(w,d,x,z,m=planWall,h=.10){box(planGroup,w,h,d,x,0,z,m,false)}
- planBox(12.5,8.8,0,0,planFloor,.06);
- planBox(12.5,.18,0,-4.3);planBox(12.5,.18,0,4.3);planBox(.18,8.6,-6.16,0);planBox(.18,8.6,6.16,0);
- planBox(.18,8.1,0,0,planAccent,.12);
- for(const z of [-2.65,2.65])planBox(12.1,.14,0,z);
- for(const x of [-3.8,0,3.8])planBox(.14,5.2,x,0);
- for(const x of [-4.7,-1,2.5,4.7])for(const z of [-3.5,3.5])planBox(.34,.34,x,z,planAccent,.24);
- for(let x=-5.7;x<=5.7;x+=1.9)planBox(.035,8.0,x,0,planAccent,.035);
- // Construction site ground, haul road and safety perimeter
- const soilCanvas=document.createElement('canvas');soilCanvas.width=soilCanvas.height=256;
- const soilCtx=soilCanvas.getContext('2d');soilCtx.fillStyle='#927b5e';soilCtx.fillRect(0,0,256,256);
- for(let i=0;i<10500;i++){const shade=75+Math.floor(Math.random()*90),alpha=.035+Math.random()*.12;soilCtx.fillStyle='rgba('+shade+','+(shade-9)+','+(shade-20)+','+alpha+')';const r=Math.random()*3+.35;soilCtx.beginPath();soilCtx.ellipse(Math.random()*256,Math.random()*256,r*1.8,r,Math.random()*Math.PI,0,Math.PI*2);soilCtx.fill()}
- // Subtle irregular tyre ruts and compacted haul-road marks across the soil, not a smooth isolated plot.
- soilCtx.lineCap='round';for(let t=0;t<7;t++){soilCtx.strokeStyle='rgba(55,43,31,'+(.10+t*.012)+')';soilCtx.lineWidth=2.2;soilCtx.beginPath();soilCtx.moveTo(-40,44+t*12);soilCtx.bezierCurveTo(52,18+t*12,128,100+t*8,300,72+t*13);soilCtx.stroke()}
- const soilTexture=new T.CanvasTexture(soilCanvas);soilTexture.wrapS=soilTexture.wrapT=T.RepeatWrapping;soilTexture.repeat.set(5,4);soilTexture.colorSpace=T.SRGBColorSpace;
- const siteMat=new T.MeshStandardMaterial({color:0xb0a087,map:soilTexture,roughness:1}),roadMat=mat(0x41484a,.94),yellow=mat(0xc18a39,.72),darkMetal=mat(0x343b3b,.62,.35),rubber=mat(0x202323,1),steelMat=mat(0x9aa19d,.42,.58),glassCab=new T.MeshStandardMaterial({color:0x8ba8aa,roughness:.2,metalness:.12,transparent:true,opacity:.58});
- box(group,110,.28,90,0,-.24,0,siteMat,false);
- // Natural site surface with soil variation and a clear work pad; keep the building footprint unobstructed.
- box(group,50,.045,5,0,-.075,11.8,roadMat,false);
- // Working construction site context: a level excavated work zone, perimeter hoarding,
- // material stacks and a temporary site office. No distant buildings, hills or grass.
- const siteCabin=mat(0xb8b5a8,.82),siteBlue=mat(0x526c78,.75),fenceMat=mat(0x777d7a,.88);
- // Long continuous hoarding and safety fencing define the real site boundary without
- // making a small isolated grass plot around the building.
- for(let x=-48;x<=48;x+=3.2){
-   box(group,.10,2.5,.10,x,1.25,-37,fenceMat,false);
-   box(group,3.2,1.85,.055,x,1.28,-37,siteBlue,false);
-   box(group,.12,2.5,.10,x,1.25,37,fenceMat,false);
-   box(group,3.2,1.85,.055,x,1.28,37,siteBlue,false);
- }
- for(let z=-34;z<=34;z+=3.2)for(const x of [-48,48]){
-   box(group,.10,2.5,.10,x,1.25,z,fenceMat,false);
-   box(group,.055,1.85,3.2,x,1.28,z,siteBlue,false);
- }
- // Temporary site offices and neatly stacked construction materials at the perimeter.
- for(const [x,z,material] of [[-30,18,siteCabin],[31,20,siteBlue]]){
-   box(group,7,2.8,3.6,x,1.4,z,material,false);
-   for(let wx=-2.1;wx<=2.11;wx+=2.1)box(group,.9,.9,.06,x+wx,1.7,z+1.84,glassCab,false);
-   box(group,7.25,.18,3.85,x,2.88,z,darkMetal,false);
- }
- for(let n=0;n<6;n++)for(let k=0;k<3;k++)box(group,4.2,.14,.18,-35+n*.18,.18+k*.16,3+n*.48,formwork,false);
- for(let n=0;n<7;n++)box(group,3.2,.18,.22,34+n*.10,.18,-8+n*.48,formwork,false);
- // Stacked precast concrete drainage pipes and tied rebar bundles at the left site edge.
- const pipeMat=mat(0x8b8b83,.9),pipeInner=mat(0x353a39,.98);
- for(let row=0;row<2;row++)for(let n=0;n<4-row;n++){
-   const pipe=new T.Mesh(new T.CylinderGeometry(.72,.72,2.25,28,1,true),pipeMat);
-   pipe.rotation.z=Math.PI/2;pipe.position.set(-31+n*1.55+row*.78,.78+row*1.18,7.8);pipe.castShadow=true;pipe.receiveShadow=true;group.add(pipe);
-   const rim=new T.Mesh(new T.TorusGeometry(.72,.075,8,28),pipeMat);rim.rotation.y=Math.PI/2;rim.position.set(-32.14+n*1.55+row*.78,.78+row*1.18,7.8);group.add(rim);
- }
- // Timber formwork stacks and bundled reinforcement bars at the work-zone edge
- for(let n=0;n<5;n++)for(let k=0;k<4;k++)box(group,3.8,.12,.16,-15+n*.18,.18+k*.16,-1.5+n*.55,formwork,false);
- for(let n=0;n<8;n++){
-   const rod=new T.Mesh(new T.CylinderGeometry(.035,.035,5.2,8),rebar);
-   rod.rotation.z=Math.PI/2;rod.position.set(-14+n*.13,.72,5.5);rod.castShadow=true;group.add(rod);
- }
- // Perimeter safety barriers with alternating warning rails
- for(let x=-46;x<=46;x+=2.3){
-   box(group,.12,1.05,.12,x,.52,-34,yellow,false);
-   box(group,2.3,.09,.1,x,.88,-34,formwork,false);
- }
- // Tower crane at the rear-left edge: lattice mast, slewing deck, jib and hanging hook
- const crane=new T.Group();crane.position.set(-14.5,0,9.0);group.add(crane);
- crane.scale.setScalar(.92); // Full-size tower crane, placed forward-left so the mast and jib stay visible
- const craneMastH=39;
- for(const x of [-.48,.48])for(const z of [-.48,.48]){
-   box(crane,.13,craneMastH,.13,x,craneMastH/2,z,yellow);
- }
- for(let y=0.7;y<craneMastH;y+=1.25){
-   for(const z of [-.48,.48])box(crane,.075,.075,.96,0,y,z,steelMat);
-   for(const x of [-.48,.48])box(crane,.96,.075,.075,x,y,0,steelMat);
-   for(const side of [-1,1]){
-     const d1=box(crane,.07,1.28,.07,side*.48,y+.62,0,yellow);d1.rotation.z=side*.72;
-     const d2=box(crane,.07,1.28,.07,side*.48,y+.62,0,yellow);d2.rotation.z=-side*.72;
-   }
- }
- box(crane,1.5,.5,1.5,0,craneMastH+.28,0,darkMetal);
- box(crane,2.0,.55,1.0,0,craneMastH+.78,0,yellow);
- box(crane,15,.28,.42,4.2,craneMastH+1.15,0,yellow);
- box(crane,6,.24,.38,-4.0,craneMastH+1.12,0,steelMat);
- for(let x=-2.4;x<=10.4;x+=1.5)box(crane,.08,.55,.08,x,craneMastH+1.53,0,steelMat);
- box(crane,.22,.5,.22,10.9,craneMastH+.88,0,darkMetal);
- const trolley=new T.Group();trolley.position.set(5.5,craneMastH+.7,0);crane.add(trolley);
- box(trolley,.7,.22,.65,0,0,0,darkMetal);
- const cable=box(trolley,.045,3.0,.045,0,-1.55,0,steelMat);
- box(trolley,.32,.22,.32,0,-3.15,0,yellow);
- // Excavator on the right-hand working pad; articulated boom and bucket
- const excavator=new T.Group();excavator.position.set(9.0,0,9.0);excavator.rotation.y=-.35;group.add(excavator);
- box(excavator,3.0,.55,1.45,0,.95,0,yellow);
- for(const z of [-.78,.78]){
-   const track=box(excavator,3.35,.48,.28,0,.48,z,rubber);
-   for(let x=-1.25;x<=1.26;x+=.62){const wheel=new T.Mesh(new T.CylinderGeometry(.28,.28,.34,16),darkMetal);wheel.rotation.x=Math.PI/2;wheel.position.set(x,.48,z);excavator.add(wheel)}
- }
- box(excavator,1.35,1.0,1.2,-.35,1.7,-.05,yellow);
- box(excavator,.85,.75,.88,-.28,2.12,-.05,glassCab);
- const boom1=box(excavator,.48,3.0,.48,1.0,3.0,-.12,yellow);boom1.rotation.z=-.38;
- const boom2=box(excavator,.34,2.25,.36,2.15,4.0,-.12,yellow);boom2.rotation.z=.48;
- const bucket=box(excavator,.82,.58,.72,3.05,3.0,-.12,darkMetal);bucket.rotation.z=-.3;
- // Vibratory roller compactor at the front-left, clear of the building facade
- const roller=new T.Group();roller.position.set(-7.0,0,10.5);roller.rotation.y=.22;group.add(roller);
- const drum=new T.Mesh(new T.CylinderGeometry(.82,.82,1.45,24),steelMat);drum.rotation.z=Math.PI/2;drum.position.set(-.95,.88,0);roller.add(drum);
- box(roller,1.8,.48,1.45,.65,1.15,0,yellow);
- box(roller,1.0,.9,1.05,.78,1.78,0,glassCab);
- box(roller,.75,.18,1.0,.75,2.28,0,yellow);
- const rearWheel=new T.Mesh(new T.CylinderGeometry(.62,.62,1.15,20),rubber);rearWheel.rotation.z=Math.PI/2;rearWheel.position.set(1.55,.68,0);roller.add(rearWheel);
- // Heavy wheel loader on the far-right haul road, with raised articulated bucket
- const loader=new T.Group();loader.position.set(10.5,0,-11.5);loader.rotation.y=-.8;group.add(loader);
- box(loader,2.7,.75,1.45,-.15,1.12,0,yellow);
- box(loader,1.35,1.25,1.2,.45,2.0,0,glassCab);
- for(const x of [-1.0,1.15])for(const z of [-.83,.83]){
-   const wheel=new T.Mesh(new T.CylinderGeometry(.62,.62,.34,20),rubber);wheel.rotation.x=Math.PI/2;wheel.position.set(x,.67,z);loader.add(wheel);
-   const hub=new T.Mesh(new T.CylinderGeometry(.24,.24,.36,16),steelMat);hub.rotation.x=Math.PI/2;hub.position.set(x,.67,z*1.02);loader.add(hub);
- }
- for(const z of [-.58,.58]){const arm=box(loader,2.0,.16,.16,1.55,1.55,z,yellow);arm.rotation.z=-.38}
- const loaderBucket=box(loader,1.05,.62,1.75,2.65,.92,0,darkMetal);loaderBucket.rotation.z=-.12;
- // Subtle site materials and safety cones at the perimeter, never in front of the building
- for(const x of [-16,16])for(const z of [-12,12]){
-   const cone=new T.Mesh(new T.ConeGeometry(.22,.7,12),yellow);cone.position.set(x,.35,z);group.add(cone);
- }
- // Slow crane slewing gives the site a live-work feel without distracting from the building
- const stageNames=[['A clear plot. A new project begins.','Every vision starts with a foundation.'],['Vision, built.','Engineering, reimagined.'],['Precision. At every level.','From structure to signature.'],['Every angle. Every detail.','Architectural floor plan · top-down view'],['Great buildings begin with clarity. They last because of care.','CIVIL.AI · ENGINEERING, REIMAGINED']];
- const floorLevels=[3.35,6.75,10.15,13.55,16.95,20.35,23.75,27.15,30.55];
- const originalCameraPosition=new T.Vector3(40,34,48),overheadCameraPosition=new T.Vector3(0,78,.01);
- const originalCameraTarget=new T.Vector3(0,15,0),overheadCameraTarget=new T.Vector3(0,32.8,0);
- const originalCameraUp=new T.Vector3(0,1,0),overheadCameraUp=new T.Vector3(0,0,-1);
- const animatedMeshes=[];for(const key of ['frame','walls','glazing','roof'])parts[key].traverse(o=>{if(o.isMesh){const y=o.position.y;let level=0,dist=Infinity;floorLevels.forEach((v,i)=>{const d=Math.abs(v-y);if(d<dist){dist=d;level=i}});animatedMeshes.push({mesh:o,key,level:key==='roof'?9:level,baseY:o.position.y,baseScale:o.scale.y})}});
- const materialCopies=new WeakMap();
- function opacityMesh(mesh,opacity){if(!materialCopies.has(mesh)){const original=Array.isArray(mesh.material)?mesh.material.map(m=>m.clone()):mesh.material.clone();materialCopies.set(mesh,original);mesh.material=original}const list=Array.isArray(mesh.material)?mesh.material:[mesh.material];list.forEach(m=>{m.transparent=opacity<.999;m.opacity=opacity;m.depthWrite=opacity>.96});mesh.visible=opacity>.005}
- function setProgress(p){p=Math.max(0,Math.min(100,p));
- const foundationT=Math.max(0,Math.min(1,p/20));parts.foundation.visible=foundationT>.005;parts.foundation.scale.y=Math.max(.001,foundationT);
- const buildT=Math.max(0,Math.min(1,(p-20)/25))*9;
- animatedMeshes.forEach(({mesh,level,baseY,baseScale})=>{const reveal=Math.max(0,Math.min(1,buildT-level));mesh.visible=reveal>.005;mesh.scale.y=Math.max(.001,baseScale*reveal);mesh.position.y=baseY-(1-reveal)*1.65});
- const wireT=Math.max(0,Math.min(1,(p-45)/20));animatedMeshes.forEach(({mesh})=>opacityMesh(mesh,1-wireT));wireGroup.visible=wireT>.005;wireMaterial.opacity=wireT;
- const planT=Math.max(0,Math.min(1,(p-65)/20));parts.roof.traverse(o=>{if(o.isMesh)opacityMesh(o,1-planT)});planGroup.visible=planT>.005;planGroup.scale.setScalar(Math.max(.001,planT));
- const endT=Math.max(0,Math.min(1,(p-85)/15));group.traverse(o=>{if(o.isMesh)opacityMesh(o,1-endT)});wireGroup.traverse(o=>{if(o.isLineSegments){o.material.transparent=true;o.material.opacity=wireT*(1-endT)}});planGroup.traverse(o=>{if(o.isMesh)opacityMesh(o,1-endT)});
- const blue=new T.Color(0x0b131e),beige=new T.Color(0xefece6),navy=new T.Color(0x0b131e);const bgT=Math.max(0,Math.min(1,(p-45)/20)),endBgT=Math.max(0,Math.min(1,(p-85)/15));const bg=blue.clone().lerp(beige,bgT).lerp(navy,endBgT);skyDome.visible=p<45;horizon.visible=p<45;renderer.setClearColor(bg,1);scene.background=null;
- const cameraT=Math.max(0,Math.min(1,(p-65)/20)),smooth=cameraT*cameraT*(3-2*cameraT);camera.position.lerpVectors(originalCameraPosition,overheadCameraPosition,smooth);camera.up.lerpVectors(originalCameraUp,overheadCameraUp,smooth).normalize();const target=originalCameraTarget.clone().lerp(overheadCameraTarget,smooth);if(p>=85){const zoom=1+endT*.55;camera.position.set(0,78*zoom,.01);target.set(0,32.8,0)}camera.lookAt(target);
- const idx=p<20?0:p<45?1:p<65?2:p<85?3:4;title.textContent=stageNames[idx][0];const captionLabel=document.querySelector('.build-caption span');if(captionLabel)captionLabel.textContent=['STAGE 01 · FOUNDATION','STAGE 02 · BUILDING RISE','STAGE 03 · CAD WIREFRAME','STAGE 04 · FLOOR PLAN','STAGE 05 · EDITORIAL'][idx];meta.textContent=stageNames[idx][1];if(slider&&document.activeElement!==slider)slider.value=String(Math.round(p));return p}
- const resize=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};new ResizeObserver(resize).observe(canvas);resize();
- if(window.gsap&&window.ScrollTrigger){gsap.registerPlugin(ScrollTrigger);const proxy={value:0};const timeline=gsap.timeline({scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom bottom',scrub:1,invalidateOnRefresh:true},onUpdate:function(){setProgress(proxy.value)}});timeline.to(proxy,{value:100,duration:1,ease:'none'})}
- else{const update=()=>{const hero=document.querySelector('.hero');if(!hero)return;const r=hero.getBoundingClientRect(),range=Math.max(1,hero.offsetHeight-innerHeight);setProgress(Math.max(0,Math.min(100,(-r.top/range)*100)))};addEventListener('scroll',update,{passive:true});update()}
- slider?.addEventListener('input',()=>setProgress(Number(slider.value)));setProgress(0);function animate(){requestAnimationFrame(animate);renderer.render(scene,camera)}requestAnimationFrame(animate);
+ const canvas=document.getElementById('architecturalCanvas');
+ if(!canvas)return;
+ const ctx=canvas.getContext('2d',{alpha:false});
+ const urls=[
+  'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=2400&q=90',
+  'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=2400&q=90',
+  'https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=2400&q=90',
+  'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=2400&q=90'
+ ];
+ const images=urls.map((url)=>{const img=new Image();img.crossOrigin='anonymous';img.src=url;return img});
+ const hero=document.querySelector('.arch-hero'),copy=[...document.querySelectorAll('.arch-copy')],fill=document.querySelector('.arch-progress-fill'),label=document.querySelector('.arch-progress-label');
+ let width=0,height=0,dpr=1,progress=0;
+ function resize(){const r=canvas.getBoundingClientRect();width=Math.max(1,r.width);height=Math.max(1,r.height);dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
+ function cover(img,alpha){if(!img.complete||!img.naturalWidth)return;const scale=Math.max(width/img.width,height/img.height)*1.035;const w=img.width*scale,h=img.height*scale;const x=(width-w)/2,y=(height-h)/2;ctx.globalAlpha=alpha;ctx.drawImage(img,x,y,w,h)}
+ function draw(){ctx.globalAlpha=1;ctx.fillStyle='#0B1315';ctx.fillRect(0,0,width,height);const pos=progress/100*3;const index=Math.min(3,Math.floor(pos));const mix=pos-index;cover(images[index],1);if(index<3&&mix>0)cover(images[index+1],mix);ctx.globalAlpha=1}
+ function setProgress(value){progress=Math.max(0,Math.min(100,value));draw();const pos=progress/100*4;const active=Math.min(3,Math.floor(Math.min(3.999,pos)));copy.forEach((el,i)=>{const local=Math.max(0,1-Math.abs(pos-(i+.5))/.62);el.style.opacity=local.toFixed(3);el.style.transform='translate3d(0,'+((1-local)*22)+'px,0)';el.style.pointerEvents=local>.5?'auto':'none'});if(fill)fill.style.transform='scaleX('+(progress/100)+')';if(label)label.textContent=String(active+1).padStart(2,'0')+' / 04'}
+ images.forEach(img=>img.addEventListener('load',draw));
+ if('ResizeObserver'in window)new ResizeObserver(resize).observe(canvas);else addEventListener('resize',resize);resize();
+ if(window.gsap&&window.ScrollTrigger){gsap.registerPlugin(ScrollTrigger);const state={value:0};gsap.to(state,{value:100,ease:'none',scrollTrigger:{trigger:hero,start:'top top',end:'bottom bottom',scrub:1,onUpdate:()=>setProgress(state.value)}})}
+ else{const update=()=>{const r=hero.getBoundingClientRect(),range=Math.max(1,hero.offsetHeight-innerHeight);setProgress(-r.top/range*100)};addEventListener('scroll',update,{passive:true});update()}
+ setProgress(0);
 })();
 </script><style id="civil-ai-architectural-visual-refresh">
 /* Transparent hero lets the procedural ArchViz sky, skyline and active site render as one scene. */
@@ -1714,6 +1479,42 @@ document.addEventListener("input", function(event) {
 .hero-copy h1{font-size:clamp(48px,6vw,88px)!important}
 @media(max-width:850px){.build-caption{top:13%!important;left:22px!important;max-width:75vw!important}.hero-copy{margin-left:22px!important;width:82vw!important;padding-bottom:13vh!important}.hero-copy h1{font-size:clamp(42px,8vw,64px)!important}}
 @media(max-width:560px){.build-caption{top:12%!important;max-width:82vw!important;padding:14px!important}.build-caption strong{font-size:27px!important}.hero-copy{width:88vw!important;min-height:100vh!important;padding-bottom:14vh!important}.hero-copy h1{font-size:45px!important}.build-controls{left:16px!important;bottom:16px!important;width:calc(100% - 32px)!important}}
+</style>
+<style id="civil-ai-architectural-landing">
+:root{--arch-bg:#0B1315;--arch-gold:#D4A373;--arch-white:#f4f3ef;--arch-muted:#a7aeac}
+html{scroll-behavior:smooth}body{background:var(--arch-bg);color:var(--arch-white);font-family:Inter,"Space Grotesk",Arial,sans-serif}
+.site-header{position:fixed;inset:0 0 auto;height:76px;padding-inline:clamp(22px,6vw,92px);background:linear-gradient(180deg,rgba(11,19,21,.72),transparent);border:0;backdrop-filter:blur(7px)}
+.logo span,.site-nav a:hover{color:var(--arch-gold)}.site-nav a{color:rgba(244,243,239,.8)}.nav-cta{border-color:rgba(212,163,115,.6)}
+.arch-hero{height:400vh;min-height:400vh;position:relative;display:block;overflow:visible;background:var(--arch-bg);color:var(--arch-white)}
+.arch-stage{position:sticky;top:0;height:100svh;width:100%;overflow:hidden;background:var(--arch-bg)}
+#architecturalCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.arch-vignette{position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,13,15,.78) 0%,rgba(7,13,15,.45) 37%,rgba(7,13,15,.06) 72%),linear-gradient(0deg,rgba(7,13,15,.38),transparent 30%,rgba(7,13,15,.12));pointer-events:none}
+.arch-grain{position:absolute;inset:0;opacity:.07;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.3'/%3E%3C/svg%3E")}
+.arch-scroll-content{position:absolute;inset:0;z-index:2;pointer-events:none}
+.arch-copy-stack{position:sticky;top:0;height:100svh;display:flex;align-items:center;padding:90px clamp(24px,9vw,140px);max-width:820px}
+.arch-copy{position:absolute;left:clamp(24px,9vw,140px);top:50%;width:min(570px,calc(100vw - 48px));transform:translateY(-50%);opacity:0;transition:opacity .18s linear;pointer-events:none}
+.arch-copy.is-active{opacity:1}.arch-eyebrow{display:block;font-size:10px;letter-spacing:.24em;font-weight:700;color:var(--arch-gold);text-transform:uppercase;margin-bottom:28px}
+.arch-copy h1,.arch-copy h2,.arch-section h2{font-size:clamp(52px,7.4vw,104px);font-weight:500;line-height:.94;letter-spacing:-.075em;margin:0 0 25px}
+.arch-copy h1 em,.arch-copy h2 em,.arch-section h2 em{font-style:normal;color:var(--arch-gold)}
+.arch-copy p{max-width:430px;font-size:15px;line-height:1.85;color:rgba(244,243,239,.78);margin:0}
+.arch-link,.arch-outline-link{display:inline-flex;align-items:center;gap:28px;margin-top:35px;padding-bottom:11px;border-bottom:1px solid rgba(212,163,115,.65);text-decoration:none;color:var(--arch-white);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.arch-link span,.arch-outline-link span{color:var(--arch-gold);font-size:18px}
+.arch-progress{position:absolute;bottom:42px;left:clamp(24px,9vw,140px);width:min(390px,52vw);height:2px;background:rgba(255,255,255,.24)}
+.arch-progress-fill{display:block;width:100%;height:100%;background:var(--arch-gold);transform:scaleX(0);transform-origin:left}
+.arch-progress-label{position:absolute;right:0;top:12px;font-size:10px;letter-spacing:.16em;color:rgba(255,255,255,.7)}
+.arch-scroll-hint{position:absolute;right:clamp(24px,6vw,90px);bottom:40px;font-size:9px;letter-spacing:.2em;color:rgba(255,255,255,.7)}.arch-scroll-hint span{color:var(--arch-gold);margin-left:10px}
+.arch-section{position:relative;background:var(--arch-bg);padding:clamp(100px,13vw,190px) clamp(24px,9vw,140px);border-top:1px solid rgba(255,255,255,.08)}
+.arch-section-alt{background:#101a1c}.arch-section-inner{max-width:1160px;margin:auto}
+.arch-section h2{font-size:clamp(48px,6.8vw,90px);margin-bottom:22px}.arch-section-lead{max-width:550px;color:var(--arch-muted);font-size:16px;line-height:1.8;margin:0}
+.arch-card-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:72px}
+.arch-card-grid article,.arch-process>div{padding:30px 0;border-top:1px solid rgba(212,163,115,.45)}
+.arch-card-grid article>span,.arch-process span{font-size:10px;letter-spacing:.2em;color:var(--arch-gold)}
+.arch-card-grid h3,.arch-process h3{font-size:20px;font-weight:500;margin:34px 0 12px}
+.arch-card-grid p,.arch-process p{color:var(--arch-muted);font-size:13px;line-height:1.8;max-width:300px}
+.arch-process{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:65px}
+.arch-contact{min-height:65vh;display:flex;align-items:center;background:#0b1315}
+@media(max-width:760px){.site-header{height:64px}.site-nav{gap:12px}.site-nav a:not(.nav-cta){display:none}.arch-hero{height:400svh;min-height:400svh}.arch-copy-stack{padding:80px 24px}.arch-copy{left:24px;top:48%;width:calc(100vw - 48px)}.arch-copy h1,.arch-copy h2{font-size:clamp(48px,13vw,76px)}.arch-copy p{font-size:14px}.arch-vignette{background:linear-gradient(90deg,rgba(7,13,15,.72),rgba(7,13,15,.22)),linear-gradient(0deg,rgba(7,13,15,.3),transparent 45%)}.arch-progress{left:24px;width:52vw;bottom:36px}.arch-scroll-hint{right:24px;bottom:36px;font-size:8px}.arch-card-grid,.arch-process{grid-template-columns:1fr;gap:10px}.arch-section{padding:90px 24px}.arch-card-grid{margin-top:45px}.arch-card-grid h3{margin-top:22px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.arch-copy{transition:none}}
 </style>
 </body>
 </html>
