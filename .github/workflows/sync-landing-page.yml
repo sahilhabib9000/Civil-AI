@@ -33,6 +33,9 @@ jobs:
       - name: Install dependencies and build landing page
         working-directory: landing-source
         run: |
+          # Vite 8 requires esbuild 0.27+, while the source repo currently pins 0.25.
+          # Align the temporary build checkout with Vite's peer requirement without changing source files.
+          npm pkg set 'devDependencies.esbuild=^0.27.0'
           npm install
           npm run build
 
