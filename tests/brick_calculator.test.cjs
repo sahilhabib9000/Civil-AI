@@ -2,9 +2,9 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const assert = require("node:assert/strict");
 
-const html = fs.readFileSync("index.html", "utf8");
+const html = fs.readFileSync("app.html", "utf8");
 const match = html.match(/<script>\s*(function brickCalculate\(\)[\s\S]*?)\s*<\/script>/);
-assert.ok(match, "Brick calculator function must exist in index.html");
+assert.ok(match, "Brick calculator function must exist in app.html");
 
 function run(values) {
   const elements = {};

@@ -2,11 +2,11 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const assert = require("node:assert/strict");
 
-const html = fs.readFileSync("index.html", "utf8");
+const html = fs.readFileSync("app.html", "utf8");
 
 function extractFunction(name, nextName) {
   const start = html.indexOf("function " + name + "(");
-  assert.notEqual(start, -1, name + " must exist in index.html");
+  assert.notEqual(start, -1, name + " must exist in app.html");
   const end = nextName
     ? Math.max(start, html.indexOf("async function " + nextName + "(", start) >= 0
         ? html.indexOf("async function " + nextName + "(", start)

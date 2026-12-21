@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 files = {
-    "index.html": ROOT / "index.html",
+    "app.html": ROOT / "app.html",
     "guardian.html": ROOT / "guardian.html",
     "wrangler.toml": ROOT / "wrangler.toml",
 }
