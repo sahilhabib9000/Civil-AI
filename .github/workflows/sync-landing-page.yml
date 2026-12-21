@@ -47,7 +47,7 @@ jobs:
             cp -a landing-source/dist/assets/. ./assets/
           fi
 
-          # Route landing-page action buttons and CTA links into the preserved app.
+          # Every button and CTA opens the preserved application. Section navigation remains native.
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
 
@@ -67,8 +67,8 @@ jobs:
               const href = control.getAttribute('href') || '';
               const className = typeof control.className === 'string' ? control.className : '';
               const isCtaLink = control.matches('a') && (
-                /(^|\\s)(button|btn|cta|nav-cta|sequence-link)(\\s|$)/i.test(className) ||
-                /^(account|premium-workspace)\\.html(?:[?#].*)?$/i.test(href) ||
+                /(^|\s)(button|btn|cta|nav-cta|sequence-link)(\s|$)/i.test(className) ||
+                /^(account|premium-workspace)\.html(?:[?#].*)?$/i.test(href) ||
                 /workspace|open tools|explore platform|start|sign in|login|get started/i.test(control.textContent || '')
               );
 
@@ -83,7 +83,7 @@ jobs:
 
           if (!html.includes('civil-ai-app-cta-routing')) {
             if (!html.includes('</body>')) throw new Error('Built index.html has no closing body tag');
-            html = html.replace('</body>', redirect + '\\n</body>');
+            html = html.replace('</body>', redirect + '\n</body>');
             fs.writeFileSync(file, html);
           }
           NODE
