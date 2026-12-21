@@ -1,0 +1,101 @@
+name: Build and publish CIVIL AI landing page
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: civil-ai-landing-page
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out CIVIL AI repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Clone landing page source
+        run: |
+          git clone --depth 1 --branch main https://github.com/sahilhabib9000/civilailandingpage.git landing-source
+
+      - name: Install dependencies and build landing page
+        working-directory: landing-source
+        run: |
+          npm install
+          npm run build
+
+      - name: Publish built landing page into repository root
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s landing-source/dist/index.html
+          cp landing-source/dist/index.html ./index.html
+          if [ -d landing-source/dist/assets ]; then
+            mkdir -p ./assets
+            cp -a landing-source/dist/assets/. ./assets/
+          fi
+
+          # Route landing-page action buttons and CTA links into the preserved app.
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+
+          const file = 'index.html';
+          let html = fs.readFileSync(file, 'utf8');
+          const redirect = `
+          <script id="civil-ai-app-cta-routing">
+          (() => {
+            const appUrl = new URL('/app.html', window.location.origin).href;
+            document.addEventListener('click', (event) => {
+              const control = event.target instanceof Element
+                ? event.target.closest('button, [role="button"], a')
+                : null;
+              if (!control) return;
+
+              const isButton = control.matches('button, [role="button"]');
+              const href = control.getAttribute('href') || '';
+              const className = typeof control.className === 'string' ? control.className : '';
+              const isCtaLink = control.matches('a') && (
+                /(^|\\s)(button|btn|cta|nav-cta|sequence-link)(\\s|$)/i.test(className) ||
+                /^(account|premium-workspace)\\.html(?:[?#].*)?$/i.test(href) ||
+                /workspace|open tools|explore platform|start|sign in|login|get started/i.test(control.textContent || '')
+              );
+
+              if (isButton || isCtaLink) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                window.location.assign(appUrl);
+              }
+            }, true);
+          })();
+          </script>`;
+
+          if (!html.includes('civil-ai-app-cta-routing')) {
+            if (!html.includes('</body>')) throw new Error('Built index.html has no closing body tag');
+            html = html.replace('</body>', redirect + '\\n</body>');
+            fs.writeFileSync(file, html);
+          }
+          NODE
+
+      - name: Commit generated landing page
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html assets/
+          if git diff --cached --quiet; then
+            echo "Landing page output is already up to date."
+            exit 0
+          fi
+          git commit -m "Build and publish CIVIL AI landing page"
+          git push origin HEAD:main
