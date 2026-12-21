@@ -30,6 +30,38 @@ jobs:
         run: |
           git clone --depth 1 --branch main https://github.com/sahilhabib9000/civilailandingpage.git landing-source
 
+      - name: Fix landing source image asset imports before build
+        working-directory: landing-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const file = 'src/data/civilData.ts';
+          let source = fs.readFileSync(file, 'utf8');
+          const marker = "import heroClouds from '../assets/images/civil_hero_clouds_1797861078102.jpg';";
+          if (!source.includes(marker)) {
+            source = `import heroClouds from '../assets/images/civil_hero_clouds_1797861078102.jpg';
+          import aerialMasterplan from '../assets/images/civil_aerial_masterplan_1797861080144.jpg';
+          import towerElevation from '../assets/images/civil_tower_elevation_1797861080382.jpg';
+          import floorplanBackdrop from '../assets/images/civil_floorplan_backdrop_1797861079661.jpg';
+          ` + source;
+            source = source.replace(
+              /export const ASSETS = \{[\s\S]*?\} as const;/,
+              `export const ASSETS = {
+            heroClouds,
+            aerialMasterplan,
+            towerElevation,
+            floorplanBackdrop,
+          } as const;`
+            );
+            fs.writeFileSync(file, source);
+          }
+          if (source.includes("'/src/assets/images/")) {
+            throw new Error('Unbundled /src/assets image URL remains in landing source');
+          }
+          NODE
+
       - name: Install dependencies and build landing page
         working-directory: landing-source
         run: |
@@ -67,16 +99,16 @@ jobs:
                 : null;
               if (!control) return;
 
-              const isButton = control.matches('button, [role="button"]');
               const href = control.getAttribute('href') || '';
-              const className = typeof control.className === 'string' ? control.className : '';
-              const isCtaLink = control.matches('a') && (
-                /(^|\s)(button|btn|cta|nav-cta|sequence-link)(\s|$)/i.test(className) ||
+              const label = (control.textContent || control.getAttribute('aria-label') || '').trim();
+              const isAppButton = control.matches('button, [role="button"]') &&
+                /^(get started|sign in|log in|login|open app|access workspace)$/i.test(label);
+              const isAppLink = control.matches('a') && (
                 /^(account|premium-workspace)\.html(?:[?#].*)?$/i.test(href) ||
-                /workspace|open tools|explore platform|start|sign in|login|get started/i.test(control.textContent || '')
+                /^(get started|sign in|log in|login|open app|access workspace)$/i.test(label)
               );
 
-              if (isButton || isCtaLink) {
+              if (isAppButton || isAppLink) {
                 event.preventDefault();
                 event.stopImmediatePropagation();
                 window.location.assign(appUrl);
