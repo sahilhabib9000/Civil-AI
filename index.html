@@ -22,7 +22,7 @@
       href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
-    <script type="module" crossorigin src="/assets/index-Cd8qbyiK.js"></script>
+    <script type="module" crossorigin src="/assets/index-DzkH0APT.js"></script>
     <link rel="stylesheet" crossorigin href="/assets/index-DarN7y_7.css">
   </head>
   <body class="bg-[#0A0F12] text-[#F4F1EA] antialiased selection:bg-[#38BDF8]/30 selection:text-white">
@@ -37,16 +37,16 @@
       : null;
     if (!control) return;
 
-    const isButton = control.matches('button, [role="button"]');
     const href = control.getAttribute('href') || '';
-    const className = typeof control.className === 'string' ? control.className : '';
-    const isCtaLink = control.matches('a') && (
-      /(^|s)(button|btn|cta|nav-cta|sequence-link)(s|$)/i.test(className) ||
+    const label = (control.textContent || control.getAttribute('aria-label') || '').trim();
+    const isAppButton = control.matches('button, [role="button"]') &&
+      /^(get started|sign in|log in|login|open app|access workspace)$/i.test(label);
+    const isAppLink = control.matches('a') && (
       /^(account|premium-workspace).html(?:[?#].*)?$/i.test(href) ||
-      /workspace|open tools|explore platform|start|sign in|login|get started/i.test(control.textContent || '')
+      /^(get started|sign in|log in|login|open app|access workspace)$/i.test(label)
     );
 
-    if (isButton || isCtaLink) {
+    if (isAppButton || isAppLink) {
       event.preventDefault();
       event.stopImmediatePropagation();
       window.location.assign(appUrl);
