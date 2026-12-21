@@ -8,7 +8,7 @@ import json
 import re
 import sys
 
-FILES = ("index.html", "guardian.html", "account.html", "verify-email.html")
+FILES = ("app.html", "guardian.html", "account.html", "verify-email.html")
 
 
 class AuditParser(HTMLParser):
@@ -101,9 +101,11 @@ def audit(path):
     missing_fragments = sorted(set(parser.fragments) - set(parser.ids))
 
     missing_local_files = []
+    landing_build_workflow = Path(".github/workflows/sync-landing-page.yml").is_file()
     for link in sorted(set(parser.local_links)):
         target = (path.parent / link).resolve()
-        if not target.is_file():
+        # index.html is generated from the landing-page repository after merge.
+        if not target.is_file() and not (link == "index.html" and landing_build_workflow):
             missing_local_files.append(link)
 
     missing_js_ids = set()
