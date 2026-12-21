@@ -47,6 +47,7 @@ jobs:
           cp landing-source/dist/index.html ./index.html
           if [ -d landing-source/dist/assets ]; then
             mkdir -p ./assets
+            find ./assets -mindepth 1 -maxdepth 1 -exec rm -rf {} +
             cp -a landing-source/dist/assets/. ./assets/
           fi
 
