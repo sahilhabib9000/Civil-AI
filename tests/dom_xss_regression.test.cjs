@@ -5,7 +5,7 @@ const app = fs.readFileSync("app.html", "utf8");
 const guardian = fs.readFileSync("guardian.html", "utf8");
 
 // Regression guard: application pages must not assign dynamic HTML.
-for (const [name, source] of [["app.html", index], ["guardian.html", guardian]]) {
+for (const [name, source] of [["app.html", app], ["guardian.html", guardian]]) {
   assert.doesNotMatch(source, /\.innerHTML\s*=/, name + " must not assign innerHTML");
 }
 
