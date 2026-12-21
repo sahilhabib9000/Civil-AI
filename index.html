@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CIVIL AI — Engineering, Reimagined</title>
+    <meta
+      name="description"
+      content="Intelligent civil engineering platform combining structural calculations, quantity takeoffs, BOQ generation, and connected project workflows."
+    />
+    <meta property="og:title" content="CIVIL AI — Engineering, Reimagined" />
+    <meta
+      property="og:description"
+      content="Intelligent civil engineering platform combining structural calculations, quantity takeoffs, BOQ generation, and connected project workflows."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0A0F12" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="/assets/index-Cd8qbyiK.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DarN7y_7.css">
+  </head>
+  <body class="bg-[#0A0F12] text-[#F4F1EA] antialiased selection:bg-[#38BDF8]/30 selection:text-white">
+    <div id="root"></div>
+  
+<script id="civil-ai-app-cta-routing">
+(() => {
+  const appUrl = new URL('/app.html', window.location.origin).href;
+  document.addEventListener('click', (event) => {
+    const control = event.target instanceof Element
+      ? event.target.closest('button, [role="button"], a')
+      : null;
+    if (!control) return;
+
+    const isButton = control.matches('button, [role="button"]');
+    const href = control.getAttribute('href') || '';
+    const className = typeof control.className === 'string' ? control.className : '';
+    const isCtaLink = control.matches('a') && (
+      /(^|s)(button|btn|cta|nav-cta|sequence-link)(s|$)/i.test(className) ||
+      /^(account|premium-workspace).html(?:[?#].*)?$/i.test(href) ||
+      /workspace|open tools|explore platform|start|sign in|login|get started/i.test(control.textContent || '')
+    );
+
+    if (isButton || isCtaLink) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      window.location.assign(appUrl);
+    }
+  }, true);
+})();
+</script>
+</body>
+</html>
