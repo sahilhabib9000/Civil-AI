@@ -17,7 +17,7 @@ export async function handleContactRequest(request, env, { jsonResponse, origin 
   // Reject obviously oversized requests before rate-limit work or body parsing.
   const declaredLength = request.headers.get("Content-Length");
   if (declaredLength !== null) {
-    if (!/^\\d+$/.test(declaredLength)) {
+    if (!/^\d+$/.test(declaredLength)) {
       return jsonResponse({ error: "Invalid request size." }, 400, origin);
     }
     if (Number(declaredLength) > 8192) {
