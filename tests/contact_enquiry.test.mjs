@@ -49,6 +49,27 @@ test("contact enquiry sends a Resend email to the configured CIVIL AI inbox", as
   }
 });
 
+test("oversized declared content length is rejected before rate limiting", async () => {
+  let limiterCalled = false;
+  const guardedEnv = {
+    ...env,
+    CONTACT_FORM_LIMITER: { limit: async () => { limiterCalled = true; return { success: true }; } }
+  };
+  const req = new Request("https://backend.example/api/contact", {
+    method: "POST",
+    headers: {
+      Origin: origin,
+      "Content-Type": "application/json",
+      "Content-Length": "9000",
+      "CF-Connecting-IP": "203.0.113.8"
+    },
+    body: JSON.stringify(validBody)
+  });
+  const response = await handleContactRequest(req, guardedEnv, context);
+  assert.equal(response.status, 413);
+  assert.equal(limiterCalled, false);
+});
+
 test("invalid contact details are rejected before sending email", async () => {
   const response = await handleContactRequest(request({ ...validBody, email: "not-an-email" }), env, context);
   assert.equal(response.status, 400);
