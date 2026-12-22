@@ -59,6 +59,16 @@ replaceOnce(
   "submit button state"
 );
 replaceOnce(
+  "      </footer>",
+  `      <nav aria-label="Legal information" className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs text-[#8E9BA3]">
+        <a href="/privacy-policy.html" className="transition-colors hover:text-[#F4F1EA]">Privacy Policy</a>
+        <a href="/terms-of-service.html" className="transition-colors hover:text-[#F4F1EA]">Terms of Service</a>
+      </nav>
+      </footer>`,
+  "legal footer links"
+);
+
+replaceOnce(
   "                      Send Project Enquiry",
   "                      {isSubmitting ? 'Sending...' : 'Send Project Enquiry'}",
   "submit button label"
