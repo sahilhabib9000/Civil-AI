@@ -31,7 +31,8 @@ jobs:
           git clone --depth 1 --branch main https://github.com/sahilhabib9000/civilailandingpage.git landing-source
 
       - name: Connect landing contact form to CIVIL AI enquiry API
-        run: node tools/patch-contact-form.mjs
+        working-directory: landing-source
+        run: node ../tools/patch-contact-form.mjs
 
       - name: Fix landing source image asset imports before build
         working-directory: landing-source
