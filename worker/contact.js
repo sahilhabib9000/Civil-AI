@@ -14,6 +14,17 @@ export async function handleContactRequest(request, env, { jsonResponse, origin 
     return jsonResponse({ error: "Method not allowed." }, 405, origin);
   }
 
+  // Reject obviously oversized requests before rate-limit work or body parsing.
+  const declaredLength = request.headers.get("Content-Length");
+  if (declaredLength !== null) {
+    if (!/^\\d+$/.test(declaredLength)) {
+      return jsonResponse({ error: "Invalid request size." }, 400, origin);
+    }
+    if (Number(declaredLength) > 8192) {
+      return jsonResponse({ error: "Enquiry is too large." }, 413, origin);
+    }
+  }
+
   const limiter = env?.CONTACT_FORM_LIMITER;
   if (!limiter || typeof limiter.limit !== "function") {
     return jsonResponse({ error: "Enquiry protection is not configured." }, 503, origin);
