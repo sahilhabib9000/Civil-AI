@@ -23,6 +23,7 @@ on:
       - "tests/payments.test.mjs"
       - "tests/razorpay_subscriptions.test.mjs"
       - "tests/internal_account_reporting.test.mjs"
+      - "tests/billing_tax.test.mjs"
       - "migrations/**"
       - "wrangler.toml"
       - ".github/workflows/worker-foundation.yml"
@@ -96,6 +97,8 @@ jobs:
         run: node --test tests/razorpay_subscriptions.test.mjs
       - name: Test internal owner account exclusion from customer reporting
         run: node --test tests/internal_account_reporting.test.mjs
+      - name: Test billing tax decisions and GST breakup
+        run: node --test tests/billing_tax.test.mjs
       - name: Verify Wrangler configuration
         run: |
           test -f worker/index.js
