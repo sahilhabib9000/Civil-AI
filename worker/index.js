@@ -13,6 +13,7 @@ import { handlePremiumTeamRequest, handleTeamInvitationAccept } from "./premium-
 import { handleTeamProjectSharing } from "./premium-project-sharing.js";
 import { buildInternalAccountExclusion } from "./internal-accounts.js";
 import { handleContactRequest } from "./contact.js";
+import { handleBillingRequest } from "./billing.js";
 
 const ALLOWED_ORIGIN = "https://civil-ai.pages.dev";
 const PREVIEW_HOST_SUFFIX = ".civil-ai.pages.dev";
@@ -36,7 +37,7 @@ const MAX_QUESTION_CHARS = 4000;
 function corsHeaders(origin) {
   const headers = new Headers({
     "Vary": "Origin",
-    "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Max-Age": "86400"
   });
@@ -110,6 +111,18 @@ export default {
       } catch (error) {
         console.error("CIVIL AI team invitation acceptance failed:", { name: error instanceof Error ? error.name : "UnknownError" });
         return jsonResponse({ error: "Invitation acceptance is temporarily unavailable." }, 503, origin);
+      }
+    }
+
+    if (url.pathname.startsWith("/api/billing/")) {
+      try {
+        const billingResponse = await handleBillingRequest(request, env, origin);
+        if (billingResponse) return billingResponse;
+      } catch (error) {
+        console.error("CIVIL AI billing handler failed:", {
+          name: error instanceof Error ? error.name : "UnknownError"
+        });
+        return jsonResponse({ error: "Billing service is temporarily unavailable." }, 503, origin);
       }
     }
 
