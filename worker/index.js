@@ -12,6 +12,7 @@ import { handlePremiumTaskRequest } from "./premium-tasks.js";
 import { handlePremiumTeamRequest, handleTeamInvitationAccept } from "./premium-team.js";
 import { handleTeamProjectSharing } from "./premium-project-sharing.js";
 import { buildInternalAccountExclusion } from "./internal-accounts.js";
+import { handleContactRequest } from "./contact.js";
 
 const ALLOWED_ORIGIN = "https://civil-ai.pages.dev";
 const PREVIEW_HOST_SUFFIX = ".civil-ai.pages.dev";
@@ -85,6 +86,16 @@ export default {
     const isStateChangingMethod = !["GET", "HEAD"].includes(request.method);
     if (hasSessionCookie && isStateChangingMethod && !origin) {
       return jsonResponse({ error: "A trusted Origin is required for session changes." }, 403, "");
+    }
+
+    if (url.pathname === "/api/contact") {
+      try {
+        const contactResponse = await handleContactRequest(request, env, { jsonResponse, origin });
+        if (contactResponse) return contactResponse;
+      } catch (error) {
+        console.error("CIVIL AI contact handler failed:", { name: error instanceof Error ? error.name : "UnknownError" });
+        return jsonResponse({ error: "Could not send your enquiry. Please try again later." }, 503, origin);
+      }
     }
 
     if (url.pathname.startsWith("/api/auth/")) {
