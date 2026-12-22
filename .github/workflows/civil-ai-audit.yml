@@ -14,6 +14,8 @@ on:
       - "_headers"
       - "tools/civil_ai_security_audit.py"
       - "worker/auth.js"
+      - "worker/contact.js"
+      - "tests/contact_enquiry.test.mjs"
       - "tests/auth_e2e.test.mjs"
       - "tests/premium_*.test.mjs"
       - ".github/workflows/civil-ai-audit.yml"
@@ -37,6 +39,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Run contact enquiry email delivery tests
+        run: node --test tests/contact_enquiry.test.mjs
       - name: Run isolated authentication end-to-end tests
         run: node tests/auth_e2e.test.mjs
       - name: Run Premium authorization, route and quota regression tests

@@ -48,3 +48,11 @@ namespace_id = "9004"
 [ratelimits.simple]
 limit = 5
 period = 60
+
+[[ratelimits]]
+name = "CONTACT_FORM_LIMITER"
+namespace_id = "9005"
+
+[ratelimits.simple]
+limit = 5
+period = 60
