@@ -8,7 +8,8 @@ export async function enqueueBillingEmail(db, { eventKey, userId, recipient, sub
   if (!db || typeof eventKey !== "string" || !eventKey || eventKey.length > 180 ||
       typeof userId !== "string" || !userId ||
       typeof recipient !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient) ||
-      typeof subject !== "string" || !subject.trim() || typeof text !== "string" || !text.trim() ||\n      (attachments !== null && (!Array.isArray(attachments) || attachments.length > 3 || attachments.some(file => !file || typeof file.filename !== "string" || typeof file.content !== "string" || file.content.length > 1500000)))) {
+      typeof subject !== "string" || !subject.trim() || typeof text !== "string" || !text.trim() ||
+      (attachments !== null && (!Array.isArray(attachments) || attachments.length > 3 || attachments.some(file => !file || typeof file.filename !== "string" || typeof file.content !== "string" || file.content.length > 1500000)))) {
     return { queued: false, reason: "notification_input_invalid" };
   }
   const result = await db.prepare(
