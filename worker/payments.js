@@ -1,6 +1,7 @@
 import { getSessionUser } from "./auth.js";
 import { PLAN_CATALOG } from "./premium.js";
 import { handleSubscriptionWebhookEvent } from "./razorpay-subscriptions.js";
+import { enqueueBillingEmail } from "./billing-notifications.js";
 
 const MAX_BODY_BYTES = 8192;
 const PLAN_IDS = new Set(Object.keys(PLAN_CATALOG));
@@ -118,6 +119,23 @@ async function handleRefundWebhook(db, event) {
   return { handled: true, duplicate: false, status };
 }
 
+async function queuePaymentEmail(db, userId, paymentId, planId) {
+  try {
+    const user = await db.prepare("SELECT email FROM users WHERE id = ? LIMIT 1").bind(userId).first();
+    if (!user?.email) return;
+    const plan = PLAN_CATALOG[planId];
+    await enqueueBillingEmail(db, {
+      eventKey: "payment:" + paymentId + ":captured",
+      userId,
+      recipient: user.email,
+      subject: "CIVIL AI payment received",
+      text: "Your payment for the CIVIL AI " + (plan?.name || planId) + " plan has been confirmed. Premium access is now active. Payment reference: " + paymentId + "."
+    });
+  } catch (error) {
+    console.error("CIVIL AI payment email could not be queued", { name: error instanceof Error ? error.name : "UnknownError" });
+  }
+}
+
 async function activatePayment(db, { userId, planId, orderId, paymentId, now }) {
   const plan = PLAN_CATALOG[planId];
   if (!plan) throw new Error("invalid_plan");
@@ -213,6 +231,7 @@ export async function handlePaymentRequest(request, env, origin) {
         now: Math.floor(Date.now() / 1000)
       });
       if (!activation.activated) throw new Error("premium_activation_not_confirmed");
+      await queuePaymentEmail(env.DB, order.user_id, paymentId, order.plan_id);
       const recorded = await env.DB.prepare(
         "INSERT OR IGNORE INTO webhook_events (provider, event_id, processed_at) VALUES ('razorpay', ?, ?)"
       ).bind(eventId, Math.floor(Date.now() / 1000)).run();

@@ -14,6 +14,7 @@ import { handleTeamProjectSharing } from "./premium-project-sharing.js";
 import { buildInternalAccountExclusion } from "./internal-accounts.js";
 import { handleContactRequest } from "./contact.js";
 import { handleBillingRequest } from "./billing.js";
+import { processBillingEmailOutbox } from "./billing-notifications.js";
 
 const ALLOWED_ORIGIN = "https://civil-ai.pages.dev";
 const PREVIEW_HOST_SUFFIX = ".civil-ai.pages.dev";
@@ -585,5 +586,9 @@ export default {
     }
 
     return jsonResponse({ error: "Not found." }, 404, origin);
+  },
+
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(processBillingEmailOutbox(env));
   }
 };
