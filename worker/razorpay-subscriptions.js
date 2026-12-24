@@ -407,7 +407,31 @@ export async function handleSubscriptionRequest(request, env, origin) {
   }
 }
 
-async function queueSubscriptionEmail(db, userId, subscriptionId, eventType, planId, event) {
+async function issueSubscriptionPaymentReceipt(db, { userId, subscriptionId, payment, planId, subscription, now }) {
+  const existing = await db.prepare(
+    "SELECT receipt_number, amount_minor, currency, captured_at, cycle_start, cycle_end FROM subscription_payment_receipts WHERE provider_payment_id = ? LIMIT 1"
+  ).bind(payment.id).first();
+  if (existing) return existing;
+  const user = await db.prepare("SELECT email FROM users WHERE id = ? LIMIT 1").bind(userId).first();
+  if (!user?.email) throw new Error("subscription_receipt_customer_missing");
+  const cycleStart = Number(subscription.current_start);
+  const cycleEnd = Number(subscription.current_end);
+  if (!Number.isSafeInteger(cycleStart) || !Number.isSafeInteger(cycleEnd) || cycleStart <= 0 || cycleEnd <= cycleStart) {
+    throw new Error("subscription_receipt_cycle_missing");
+  }
+  const nowAt = Number.isSafeInteger(Number(payment.created_at)) && Number(payment.created_at) > 0 ? Number(payment.created_at) : now;
+  const receiptNumber = "CIVIL-SR-" + nowAt + "-" + crypto.randomUUID().slice(0, 8).toUpperCase();
+  await db.prepare(
+    "INSERT OR IGNORE INTO subscription_payment_receipts (id, receipt_number, user_id, provider_subscription_id, provider_payment_id, plan_id, amount_minor, currency, cycle_start, cycle_end, captured_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'INR', ?, ?, ?, ?)"
+  ).bind(crypto.randomUUID(), receiptNumber, userId, subscriptionId, payment.id, planId, Number(payment.amount), cycleStart, cycleEnd, nowAt, now).run();
+  const saved = await db.prepare(
+    "SELECT receipt_number, amount_minor, currency, captured_at, cycle_start, cycle_end FROM subscription_payment_receipts WHERE provider_payment_id = ? LIMIT 1"
+  ).bind(payment.id).first();
+  if (!saved) throw new Error("subscription_receipt_not_saved");
+  return { ...saved, customer_email: user.email };
+}
+
+async function queueSubscriptionEmail(db, userId, subscriptionId, eventType, planId, event, receipt = null) {
   try {
     const user = await db.prepare("SELECT email FROM users WHERE id = ? LIMIT 1").bind(userId).first();
     if (!user?.email) return;
@@ -417,9 +441,23 @@ async function queueSubscriptionEmail(db, userId, subscriptionId, eventType, pla
     const detail = charged
       ? "Your recurring payment for the CIVIL AI " + (plan?.name || planId) + " plan has been confirmed and the paid entitlement period has been updated."
       : "Your CIVIL AI subscription status changed to " + eventType.replace("subscription.", "") + ". Please review your subscription status in your account.";
+    let attachments;
+    if (receipt) {
+      const { buildSubscriptionPaymentReceiptPdf } = await import("./payment-receipts.js");
+      const content = buildSubscriptionPaymentReceiptPdf({
+        receiptNumber: receipt.receipt_number, customerEmail: user.email,
+        planName: plan?.name || planId, amountMinor: Number(receipt.amount_minor),
+        currency: receipt.currency, paymentId: event.payload.payment.entity.id,
+        capturedAt: Number(receipt.captured_at), subscriptionId,
+        cycleStart: Number(receipt.cycle_start), cycleEnd: Number(receipt.cycle_end)
+      });
+      attachments = [{ filename: receipt.receipt_number + ".pdf", content }];
+    }
     await enqueueBillingEmail(db, {
       eventKey: "subscription:" + subscriptionId + ":" + eventType + ":" + String(event.id || event.created_at || "event"),
-      userId, recipient: user.email, subject, text: detail + " Subscription reference: " + subscriptionId + "."
+      userId, recipient: user.email, subject,
+      text: detail + " Subscription reference: " + subscriptionId + (receipt ? ". Your individual billing-period receipt is attached." : "."),
+      attachments
     });
   } catch (error) {
     console.error("CIVIL AI subscription email could not be queued", { name: error instanceof Error ? error.name : "UnknownError" });
@@ -501,6 +539,13 @@ export async function handleSubscriptionWebhookEvent(db, event) {
   await db.prepare(
     "INSERT OR IGNORE INTO webhook_events (provider, event_id, processed_at) VALUES ('razorpay', ?, ?)"
   ).bind(eventId, now).run();
-  await queueSubscriptionEmail(db, local.user_id, subscriptionId, eventType, local.plan_id, event);
-  return { handled: true, duplicate: false, status };
+  let receipt = null;
+  if (eventType === "subscription.charged") {
+    receipt = await issueSubscriptionPaymentReceipt(db, {
+      userId: local.user_id, subscriptionId, payment, planId: local.plan_id,
+      subscription, now
+    });
+  }
+  await queueSubscriptionEmail(db, local.user_id, subscriptionId, eventType, local.plan_id, event, receipt);
+  return { handled: true, duplicate: false, status, ...(receipt ? { receipt_number: receipt.receipt_number } : {}) };
 }
