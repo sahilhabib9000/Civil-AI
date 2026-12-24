@@ -1,6 +1,7 @@
 import { getSessionUser } from "./auth.js";
 import { PLAN_CATALOG } from "./premium.js";
 import { handleSubscriptionWebhookEvent } from "./razorpay-subscriptions.js";
+import { sendBillingEmail } from "./billing-notifications.js";
 
 const MAX_BODY_BYTES = 8192;
 const PLAN_IDS = new Set(Object.keys(PLAN_CATALOG));
@@ -174,7 +175,7 @@ export async function handlePaymentRequest(request, env, origin) {
     }
     if (typeof event?.event === "string" && event.event.startsWith("subscription.")) {
       try {
-        const result = await handleSubscriptionWebhookEvent(env.DB, event);
+        const result = await handleSubscriptionWebhookEvent(env.DB, event, env);
         return json({ received: true, ...result }, 200, origin);
       } catch (error) {
         console.error("Razorpay subscription webhook failed", { name: error instanceof Error ? error.name : "UnknownError" });
@@ -216,6 +217,34 @@ export async function handlePaymentRequest(request, env, origin) {
       const recorded = await env.DB.prepare(
         "INSERT OR IGNORE INTO webhook_events (provider, event_id, processed_at) VALUES ('razorpay', ?, ?)"
       ).bind(eventId, Math.floor(Date.now() / 1000)).run();
+      if (Number(recorded?.meta?.changes || 0) > 0 && env.RESEND_API_KEY && env.EMAIL_FROM) {
+        try {
+          const customer = await env.DB.prepare("SELECT email FROM users WHERE id = ? LIMIT 1").bind(order.user_id).first();
+          const plan = PLAN_CATALOG[order.plan_id];
+          if (customer?.email && plan) {
+            await sendBillingEmail(env, {
+              to: customer.email,
+              subject: "Payment received — CIVIL AI " + plan.name,
+              text: [
+                "Hello,",
+                "",
+                "We have received your CIVIL AI payment and your Premium access has been activated.",
+                "Plan: " + plan.name,
+                "Amount: INR " + (Number(payment.amount) / 100).toFixed(2),
+                "Payment reference: " + paymentId,
+                "",
+                "This is a payment confirmation, not a tax invoice. Your applicable billing document will be provided separately when billing details and tax configuration are complete.",
+                "",
+                "CIVIL AI"
+              ].join("\\n")
+            });
+          }
+        } catch (emailError) {
+          console.error("CIVIL AI payment confirmation lookup failed", {
+            name: emailError instanceof Error ? emailError.name : "UnknownError"
+          });
+        }
+      }
       return json({ received: true, duplicate: Number(recorded?.meta?.changes || 0) === 0 }, 200, origin);
     } catch (error) {
       console.error("Razorpay webhook processing failed", { name: error instanceof Error ? error.name : "UnknownError" });
