@@ -76,6 +76,48 @@ async function razorpay(env, path, options = {}) {
   return payload;
 }
 
+async function handleRefundWebhook(db, event) {
+  const eventType = event?.event;
+  const statusByEvent = {
+    "refund.created": "created",
+    "refund.processed": "processed",
+    "refund.failed": "failed"
+  };
+  const status = statusByEvent[eventType];
+  if (!status) return { handled: false };
+  const refund = event?.payload?.refund?.entity;
+  const refundId = typeof refund?.id === "string" ? refund.id : "";
+  const paymentId = typeof refund?.payment_id === "string" ? refund.payment_id : "";
+  if (!refundId || !paymentId || !Number.isSafeInteger(Number(refund.amount)) ||
+      Number(refund.amount) <= 0 || typeof refund.currency !== "string") {
+    throw new Error("refund_webhook_payload_invalid");
+  }
+  const eventId = typeof event.id === "string" && event.id.length <= 120
+    ? event.id : eventType + ":" + refundId;
+  const duplicate = await db.prepare(
+    "SELECT event_id FROM webhook_events WHERE provider = 'razorpay' AND event_id = ? LIMIT 1"
+  ).bind(eventId).first();
+  if (duplicate) return { handled: true, duplicate: true };
+
+  const local = await db.prepare(
+    "SELECT provider_payment_id, refund_amount_minor, currency, status FROM billing_refunds WHERE provider_refund_id = ? LIMIT 1"
+  ).bind(refundId).first();
+  if (!local) return { handled: true, ignored: true, reason: "unknown_refund" };
+  if (local.provider_payment_id !== paymentId ||
+      Number(local.refund_amount_minor) !== Number(refund.amount) ||
+      local.currency !== refund.currency) {
+    throw new Error("refund_webhook_does_not_match_local_refund");
+  }
+  const now = Math.floor(Date.now() / 1000);
+  await db.prepare(
+    "UPDATE billing_refunds SET status = ?, processed_at = CASE WHEN ? = 'processed' THEN ? ELSE processed_at END WHERE provider_refund_id = ?"
+  ).bind(status, status, now, refundId).run();
+  await db.prepare(
+    "INSERT OR IGNORE INTO webhook_events (provider, event_id, processed_at) VALUES ('razorpay', ?, ?)"
+  ).bind(eventId, now).run();
+  return { handled: true, duplicate: false, status };
+}
+
 async function activatePayment(db, { userId, planId, orderId, paymentId, now }) {
   const plan = PLAN_CATALOG[planId];
   if (!plan) throw new Error("invalid_plan");
@@ -121,6 +163,15 @@ export async function handlePaymentRequest(request, env, origin) {
     if (!safeEqual(supplied, expected)) return json({ error: "Invalid webhook signature." }, 400, origin);
     let event;
     try { event = JSON.parse(raw); } catch { return json({ error: "Invalid webhook payload." }, 400, origin); }
+    if (typeof event?.event === "string" && event.event.startsWith("refund.")) {
+      try {
+        const result = await handleRefundWebhook(env.DB, event);
+        return json({ received: true, ...result }, 200, origin);
+      } catch (error) {
+        console.error("Razorpay refund webhook failed", { name: error instanceof Error ? error.name : "UnknownError" });
+        return json({ error: "Refund webhook could not be processed." }, 500, origin);
+      }
+    }
     if (typeof event?.event === "string" && event.event.startsWith("subscription.")) {
       try {
         const result = await handleSubscriptionWebhookEvent(env.DB, event);
