@@ -33,7 +33,7 @@ class SubscriptionDb {
       },
       async run() {
         if (sql.includes("INSERT OR IGNORE INTO subscription_payment_receipts")) {
-          if (!db.receipts.has(values[4])) db.receipts.set(values[4], { receipt_number: values[1], amount_minor: values[6], currency: "INR", cycle_start: values[8], cycle_end: values[9], captured_at: values[10] });
+          if (!db.receipts.has(values[4])) db.receipts.set(values[4], { receipt_number: values[1], amount_minor: values[6], currency: "INR", cycle_start: values[7], cycle_end: values[8], captured_at: values[9] });
           return { meta: { changes: 1 } };
         }
         if (sql.includes("INSERT OR IGNORE INTO billing_email_outbox")) {
