@@ -461,6 +461,7 @@ async function queueSubscriptionEmail(db, userId, subscriptionId, eventType, pla
     });
   } catch (error) {
     console.error("CIVIL AI subscription email could not be queued", { name: error instanceof Error ? error.name : "UnknownError" });
+    throw error;
   }
 }
 export async function handleSubscriptionWebhookEvent(db, event) {
@@ -521,8 +522,11 @@ export async function handleSubscriptionWebhookEvent(db, event) {
         payment.currency !== "INR" || Number(payment.amount) !== plan.price.INR * 100) {
       throw new Error("subscription_charge_does_not_match_plan");
     }
-    const startsAt = currentStart || now;
-    const expiresAt = currentEnd && currentEnd > startsAt ? currentEnd : startsAt + 30 * 86400;
+    if (!Number.isSafeInteger(currentStart) || !Number.isSafeInteger(currentEnd) || currentStart <= 0 || currentEnd <= currentStart) {
+      throw new Error("subscription_charge_billing_period_invalid");
+    }
+    const startsAt = currentStart;
+    const expiresAt = currentEnd;
     await db.prepare(
       "INSERT OR IGNORE INTO premium_entitlements (id, user_id, status, starts_at, expires_at, provider, provider_reference, created_at, plan_id) VALUES (?, ?, 'active', ?, ?, 'razorpay_subscription', ?, ?, ?)"
     ).bind(crypto.randomUUID(), local.user_id, startsAt, expiresAt, payment.id, now, local.plan_id).run();
@@ -536,9 +540,6 @@ export async function handleSubscriptionWebhookEvent(db, event) {
     typeof payment?.id === "string" ? payment.id : null,
     eventCreatedAt, subscriptionId, eventCreatedAt
   ).run();
-  await db.prepare(
-    "INSERT OR IGNORE INTO webhook_events (provider, event_id, processed_at) VALUES ('razorpay', ?, ?)"
-  ).bind(eventId, now).run();
   let receipt = null;
   if (eventType === "subscription.charged") {
     receipt = await issueSubscriptionPaymentReceipt(db, {
@@ -547,5 +548,8 @@ export async function handleSubscriptionWebhookEvent(db, event) {
     });
   }
   await queueSubscriptionEmail(db, local.user_id, subscriptionId, eventType, local.plan_id, event, receipt);
+  await db.prepare(
+    "INSERT OR IGNORE INTO webhook_events (provider, event_id, processed_at) VALUES ('razorpay', ?, ?)"
+  ).bind(eventId, now).run();
   return { handled: true, duplicate: false, status, ...(receipt ? { receipt_number: receipt.receipt_number } : {}) };
 }
