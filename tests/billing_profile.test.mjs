@@ -17,7 +17,10 @@ test("billing profile encryption round-trips and does not expose tax ID", async 
 
 test("billing profile ciphertext authentication rejects tampering", async () => {
   const encrypted = await encryptBillingProfile({ tax_id: "SENSITIVE" }, { CIVIL_AI_BILLING_ENCRYPTION_KEY: key });
-  const changed = encrypted.slice(0, -1) + (encrypted.endsWith("A") ? "B" : "A");
+  const parts = encrypted.split(".");
+  const first = parts[2][0];
+  parts[2] = (first === "A" ? "B" : "A") + parts[2].slice(1);
+  const changed = parts.join(".");
   await assert.rejects(() => decryptBillingProfile(changed, { CIVIL_AI_BILLING_ENCRYPTION_KEY: key }));
 });
 
