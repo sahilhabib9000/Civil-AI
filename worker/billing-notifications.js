@@ -13,7 +13,7 @@ export async function enqueueBillingEmail(db, { eventKey, userId, recipient, sub
   }
   const result = await db.prepare(
     "INSERT OR IGNORE INTO billing_email_outbox (id, event_key, user_id, recipient, subject, text_body, attachments_json, status, attempts, next_attempt_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?)"
-  ).bind(crypto.randomUUID(), eventKey, userId, recipient, subject.replace(/[\r\n]/g, " ").slice(0, 180), text.slice(0, 12000), now, now).run();
+  ).bind(crypto.randomUUID(), eventKey, userId, recipient, subject.replace(/[\r\n]/g, " ").slice(0, 180), text.slice(0, 12000), attachments ? JSON.stringify(attachments) : null, now, now).run();
   return { queued: Number(result?.meta?.changes || 0) > 0, duplicate: Number(result?.meta?.changes || 0) === 0 };
 }
 
