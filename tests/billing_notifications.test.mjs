@@ -12,7 +12,7 @@ class OutboxDb {
       async run() {
         if (sql.includes("INSERT OR IGNORE INTO billing_email_outbox")) {
           if (db.rows.some(row => row.event_key === values[1])) return { meta: { changes: 0 } };
-          db.rows.push({ id: values[0], event_key: values[1], user_id: values[2], recipient: values[3], subject: values[4], text_body: values[5], attachments_json: values[6], status: "pending", attempts: 0, attachments_json: values[6], next_attempt_at: values[7], created_at: values[8] });
+          db.rows.push({ id: values[0], event_key: values[1], user_id: values[2], recipient: values[3], subject: values[4], text_body: values[5], status: "pending", attempts: 0, attachments_json: values[6], next_attempt_at: values[7], created_at: values[8] });
           return { meta: { changes: 1 } };
         }
         const row = db.rows.find(item => item.id === (sql.includes("SET status = 'sent'") ? values[1] : values[4]));
@@ -78,4 +78,16 @@ test("billing email outbox persists PDF attachments", async () => {
   });
   assert.equal(result.queued, true);
   assert.deepEqual(JSON.parse(db.rows[0].attachments_json), [attachment]);
+});
+
+test("billing email sender includes persisted PDF attachments in Resend payload", async () => {
+  const attachment = { filename: "receipt.pdf", content: "JVBERi0xLjQ=" };
+  const db = new OutboxDb([{ id: "outbox-pdf", recipient: "customer@example.test", subject: "Receipt", text_body: "Attached", attachments_json: JSON.stringify([attachment]), status: "pending", attempts: 0, next_attempt_at: 100 }]);
+  const originalFetch = globalThis.fetch;
+  let payload;
+  globalThis.fetch = async (_url, options) => { payload = JSON.parse(options.body); return new Response("{}", { status: 200 }); };
+  try {
+    await processBillingEmailOutbox({ DB: db, RESEND_API_KEY: "re_test", EMAIL_FROM: "CIVIL AI <billing@example.test>" }, { now: 100 });
+    assert.deepEqual(payload.attachments, [attachment]);
+  } finally { globalThis.fetch = originalFetch; }
 });
