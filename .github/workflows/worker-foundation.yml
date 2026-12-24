@@ -20,6 +20,7 @@ on:
       - "tests/premium_plans.test.mjs"
       - "tests/premium_quota_enforcement.test.mjs"
       - "tests/premium_plan_quota_owner_isolation.test.mjs"
+      - "tests/billing_notifications.test.mjs"
       - "tests/payments.test.mjs"
       - "tests/razorpay_subscriptions.test.mjs"
       - "tests/internal_account_reporting.test.mjs"
@@ -93,6 +94,8 @@ jobs:
         run: node --test tests/premium_project_tasks.test.mjs
       - name: Test Premium team invitations and membership
         run: node --test tests/premium_team.test.mjs
+      - name: Test billing email notifications (mocked)
+        run: node --test tests/billing_notifications.test.mjs
       - name: Test Razorpay payment webhook security and idempotency (mocked)
         run: node --test tests/payments.test.mjs
       - name: Test Razorpay subscription entitlement lifecycle (mocked)
