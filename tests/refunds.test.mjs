@@ -47,7 +47,7 @@ test("refund endpoint requires Test Mode credentials", async () => {
   const env = envFor({ id: "admin-1", email: "owner@example.test", email_verified: 1 });
   env.RAZORPAY_KEY_ID = "rzp_live_abc123";
   const request = new Request("https://worker.example/api/payments/refund", {
-    method: "POST", headers: { "Content-Type": "application/json" },
+    method: "POST", headers: { "Content-Type": "application/json", "Cookie": "__Host-civilai_session=test-session-token" },
     body: JSON.stringify({ payment_id: "pay_123", request_key: "request_key_123456" })
   });
   const response = await handleRefundRequest(request, env, "");
