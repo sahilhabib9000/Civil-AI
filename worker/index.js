@@ -5,6 +5,7 @@
 import { handleAuthRequest, getSessionUser, requirePremium } from "./auth.js";
 import { PLAN_CATALOG, readPremiumUsage, consumePremiumQuota } from "./premium.js";
 import { handlePaymentRequest } from "./payments.js";
+import { handleRefundRequest } from "./refunds.js";
 import { handleSubscriptionRequest } from "./razorpay-subscriptions.js";
 import { handlePremiumToolRequest } from "./premium-tools.js";
 import { handlePremiumBusinessRequest } from "./premium-business.js";
@@ -124,6 +125,16 @@ export default {
           name: error instanceof Error ? error.name : "UnknownError"
         });
         return jsonResponse({ error: "Billing service is temporarily unavailable." }, 503, origin);
+      }
+    }
+
+    if (url.pathname === "/api/payments/refund") {
+      try {
+        const refundResponse = await handleRefundRequest(request, env, origin);
+        if (refundResponse) return refundResponse;
+      } catch (error) {
+        console.error("CIVIL AI refund handler failed:", { name: error instanceof Error ? error.name : "UnknownError" });
+        return jsonResponse({ error: "Refund service is temporarily unavailable." }, 503, origin);
       }
     }
 
