@@ -122,6 +122,13 @@ async function handleRefundWebhook(db, event) {
     await db.prepare(
       "UPDATE payment_refund_requests SET status = ?, updated_at = ?, processed_at = CASE WHEN ? = 'processed' THEN ? ELSE processed_at END WHERE provider_refund_id = ?"
     ).bind(status, now, status, now, refundId).run();
+    if (status === "processed") {
+      // This endpoint only creates full refunds. Revoke the matching one-time
+      // Premium entitlement after Razorpay confirms the refund as processed.
+      await db.prepare(
+        "UPDATE premium_entitlements SET status = 'refunded' WHERE provider = 'razorpay' AND provider_reference = ? AND user_id = (SELECT user_id FROM payment_refund_requests WHERE provider_refund_id = ? LIMIT 1)"
+      ).bind(paymentId, refundId).run();
+    }
   } else {
     const local = await db.prepare(
       "SELECT provider_payment_id, refund_amount_minor, currency, status FROM billing_refunds WHERE provider_refund_id = ? LIMIT 1"
@@ -142,17 +149,50 @@ async function handleRefundWebhook(db, event) {
   return { handled: true, duplicate: false, status };
 }
 
-async function queuePaymentEmail(db, userId, paymentId, planId) {
+async function issuePaymentReceipt(db, { userId, orderId, paymentId, planId, now }) {
+  const existing = await db.prepare(
+    "SELECT receipt_number, amount_minor, currency, captured_at FROM payment_receipts WHERE provider_payment_id = ? LIMIT 1"
+  ).bind(paymentId).first();
+  if (existing) return existing;
+  const order = await db.prepare(
+    "SELECT id, amount, currency, paid_at FROM payment_orders WHERE provider_order_id = ? AND user_id = ? AND status = 'paid' LIMIT 1"
+  ).bind(orderId, userId).first();
+  if (!order || order.currency !== "INR" || !Number.isSafeInteger(Number(order.amount)) || Number(order.amount) <= 0) {
+    throw new Error("captured_order_required_for_receipt");
+  }
+  const receiptNumber = "CIVIL-R-" + now + "-" + crypto.randomUUID().slice(0, 8).toUpperCase();
+  await db.prepare(
+    "INSERT OR IGNORE INTO payment_receipts (id, receipt_number, user_id, payment_order_id, provider_payment_id, plan_id, amount_minor, currency, captured_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'INR', ?, ?)"
+  ).bind(crypto.randomUUID(), receiptNumber, userId, order.id, paymentId, planId, Number(order.amount), Number(order.paid_at) || now, now).run();
+  const saved = await db.prepare(
+    "SELECT receipt_number, amount_minor, currency, captured_at FROM payment_receipts WHERE provider_payment_id = ? LIMIT 1"
+  ).bind(paymentId).first();
+  if (!saved) throw new Error("payment_receipt_not_saved");
+  return saved;
+}
+
+async function queuePaymentEmail(db, userId, paymentId, planId, receipt = null) {
   try {
     const user = await db.prepare("SELECT email FROM users WHERE id = ? LIMIT 1").bind(userId).first();
     if (!user?.email) return;
     const plan = PLAN_CATALOG[planId];
+    let attachments;
+    if (receipt) {
+      const { buildPaymentReceiptPdf } = await import("./payment-receipts.js");
+      const pdf = buildPaymentReceiptPdf({
+        receiptNumber: receipt.receipt_number, customerEmail: user.email,
+        planName: plan?.name || planId, amountMinor: Number(receipt.amount_minor),
+        currency: receipt.currency, paymentId, capturedAt: Number(receipt.captured_at)
+      });
+      attachments = [{ filename: receipt.receipt_number + ".pdf", content: pdf }];
+    }
     await enqueueBillingEmail(db, {
       eventKey: "payment:" + paymentId + ":captured",
       userId,
       recipient: user.email,
       subject: "CIVIL AI payment received",
-      text: "Your payment for the CIVIL AI " + (plan?.name || planId) + " plan has been confirmed. Premium access is now active. Payment reference: " + paymentId + "."
+      text: "Your payment for the CIVIL AI " + (plan?.name || planId) + " plan has been confirmed. Premium access is now active. Payment reference: " + paymentId + (receipt ? ". Your payment receipt is attached." : "."),
+      attachments
     });
   } catch (error) {
     console.error("CIVIL AI payment email could not be queued", { name: error instanceof Error ? error.name : "UnknownError" });
@@ -254,7 +294,11 @@ export async function handlePaymentRequest(request, env, origin) {
         now: Math.floor(Date.now() / 1000)
       });
       if (!activation.activated) throw new Error("premium_activation_not_confirmed");
-      await queuePaymentEmail(env.DB, order.user_id, paymentId, order.plan_id);
+      const receipt = await issuePaymentReceipt(env.DB, {
+        userId: order.user_id, orderId, paymentId, planId: order.plan_id,
+        now: Math.floor(Date.now() / 1000)
+      });
+      await queuePaymentEmail(env.DB, order.user_id, paymentId, order.plan_id, receipt);
       const recorded = await env.DB.prepare(
         "INSERT OR IGNORE INTO webhook_events (provider, event_id, processed_at) VALUES ('razorpay', ?, ?)"
       ).bind(eventId, Math.floor(Date.now() / 1000)).run();
@@ -416,7 +460,12 @@ export async function handlePaymentRequest(request, env, origin) {
       userId: user.id, planId: order.plan_id, orderId, paymentId, now: Math.floor(Date.now() / 1000)
     });
     if (!result.activated) return json({ error: "Premium activation could not be confirmed." }, 503, origin);
-    return json({ verified: true, premium_access: true, plan_id: order.plan_id, already_processed: result.already_processed }, 200, origin);
+    const now = Math.floor(Date.now() / 1000);
+    const receipt = await issuePaymentReceipt(env.DB, {
+      userId: user.id, orderId, paymentId, planId: order.plan_id, now
+    });
+    await queuePaymentEmail(env.DB, user.id, paymentId, order.plan_id, receipt);
+    return json({ verified: true, premium_access: true, plan_id: order.plan_id, receipt_number: receipt.receipt_number, already_processed: result.already_processed }, 200, origin);
   } catch (error) {
     console.error("Razorpay payment verification failed", { name: error instanceof Error ? error.name : "UnknownError" });
     return json({ error: "Payment verification is temporarily unavailable." }, 503, origin);

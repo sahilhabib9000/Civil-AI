@@ -4,23 +4,24 @@ function escapeHtml(value) {
   })[character]);
 }
 
-export async function enqueueBillingEmail(db, { eventKey, userId, recipient, subject, text, now = Math.floor(Date.now() / 1000) }) {
+export async function enqueueBillingEmail(db, { eventKey, userId, recipient, subject, text, attachments = null, now = Math.floor(Date.now() / 1000) }) {
   if (!db || typeof eventKey !== "string" || !eventKey || eventKey.length > 180 ||
       typeof userId !== "string" || !userId ||
       typeof recipient !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient) ||
-      typeof subject !== "string" || !subject.trim() || typeof text !== "string" || !text.trim()) {
+      typeof subject !== "string" || !subject.trim() || typeof text !== "string" || !text.trim() ||
+      (attachments !== null && (!Array.isArray(attachments) || attachments.length > 3 || attachments.some(file => !file || typeof file.filename !== "string" || typeof file.content !== "string" || file.content.length > 1500000)))) {
     return { queued: false, reason: "notification_input_invalid" };
   }
   const result = await db.prepare(
-    "INSERT OR IGNORE INTO billing_email_outbox (id, event_key, user_id, recipient, subject, text_body, status, attempts, next_attempt_at, created_at) VALUES (?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?)"
-  ).bind(crypto.randomUUID(), eventKey, userId, recipient, subject.replace(/[\r\n]/g, " ").slice(0, 180), text.slice(0, 12000), now, now).run();
+    "INSERT OR IGNORE INTO billing_email_outbox (id, event_key, user_id, recipient, subject, text_body, attachments_json, status, attempts, next_attempt_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?)"
+  ).bind(crypto.randomUUID(), eventKey, userId, recipient, subject.replace(/[\r\n]/g, " ").slice(0, 180), text.slice(0, 12000), attachments ? JSON.stringify(attachments) : null, now, now).run();
   return { queued: Number(result?.meta?.changes || 0) > 0, duplicate: Number(result?.meta?.changes || 0) === 0 };
 }
 
 export async function processBillingEmailOutbox(env, { limit = 10, now = Math.floor(Date.now() / 1000) } = {}) {
   if (!env?.DB || !env.RESEND_API_KEY || !env.EMAIL_FROM) return { processed: 0, skipped: "email_not_configured" };
   const result = await env.DB.prepare(
-    "SELECT id, recipient, subject, text_body, attempts FROM billing_email_outbox WHERE status = 'pending' AND next_attempt_at <= ? ORDER BY created_at ASC LIMIT ?"
+    "SELECT id, recipient, subject, text_body, attachments_json, attempts FROM billing_email_outbox WHERE status = 'pending' AND next_attempt_at <= ? ORDER BY created_at ASC LIMIT ?"
   ).bind(now, Math.max(1, Math.min(25, Number(limit) || 10))).all();
   let processed = 0;
   for (const item of result?.results || []) {
@@ -33,7 +34,10 @@ export async function processBillingEmailOutbox(env, { limit = 10, now = Math.fl
           "Content-Type": "application/json",
           "Idempotency-Key": "civil-ai-billing-" + item.id
         },
-        body: JSON.stringify({ from: env.EMAIL_FROM, to: [item.recipient], subject: item.subject, text: item.text_body, html })
+        body: JSON.stringify({
+          from: env.EMAIL_FROM, to: [item.recipient], subject: item.subject, text: item.text_body, html,
+          ...(item.attachments_json ? { attachments: JSON.parse(item.attachments_json) } : {})
+        })
       });
       if (response.ok) {
         await env.DB.prepare(

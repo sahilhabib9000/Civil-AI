@@ -15,11 +15,12 @@ async function sign(secret, body) {
 class FakeD1 {
   constructor() {
     this.order = {
-      user_id: "user-1", plan_id: "individual", amount: 59900,
-      currency: "INR", status: "created", provider_payment_id: null
+      id: "order-local-1", user_id: "user-1", plan_id: "individual", amount: 59900,
+      currency: "INR", status: "created", provider_payment_id: null, paid_at: null
     };
     this.entitlements = new Map();
     this.events = new Set();
+    this.receipts = new Map();
     this.entitlementInserts = 0;
   }
 
@@ -29,6 +30,8 @@ class FakeD1 {
     const statement = {
       bind(...args) { values = args; return statement; },
       async first() {
+        if (sql.includes("FROM payment_receipts WHERE provider_payment_id = ?")) return db.receipts.get(values[0]) || null;
+        if (sql.includes("FROM payment_orders WHERE provider_order_id = ? AND user_id = ? AND status = 'paid'")) return db.order.status === "paid" ? { id: db.order.id, amount: db.order.amount, currency: db.order.currency, paid_at: db.order.paid_at } : null;
         if (sql.includes("FROM payment_orders WHERE provider_order_id = ? LIMIT 1")) return db.order;
         if (sql.includes("SELECT id FROM premium_entitlements WHERE provider = 'razorpay' AND provider_reference = ? LIMIT 1")) {
           const item = db.entitlements.get(values[0]);
@@ -41,6 +44,10 @@ class FakeD1 {
         throw new Error("Unexpected first query: " + sql);
       },
       async run() {
+        if (sql.includes("INSERT OR IGNORE INTO payment_receipts")) {
+          if (!db.receipts.has(values[4])) db.receipts.set(values[4], { receipt_number: values[1], amount_minor: values[6], currency: "INR", captured_at: values[8] });
+          return { meta: { changes: 1 } };
+        }
         if (sql.includes("INSERT OR IGNORE INTO webhook_events")) {
           const key = values[0];
           if (db.events.has(key)) return { meta: { changes: 0 } };
@@ -71,6 +78,7 @@ class FakeD1 {
         if (this.order.status === "created") {
           this.order.status = "paid";
           this.order.provider_payment_id = values[0];
+          this.order.paid_at = values[1];
         }
       } else {
         throw new Error("Unexpected batch query: " + sql);
