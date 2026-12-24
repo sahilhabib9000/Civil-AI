@@ -1,5 +1,6 @@
 import { getSessionUser } from "./auth.js";
 import { PLAN_CATALOG } from "./premium.js";
+import { sendBillingEmail } from "./billing-notifications.js";
 
 const ACTIVE_STATES = ["created", "authenticated", "active", "pending", "halted", "paused"];
 const SUBSCRIPTION_EVENTS = new Set([
@@ -406,7 +407,7 @@ export async function handleSubscriptionRequest(request, env, origin) {
   }
 }
 
-export async function handleSubscriptionWebhookEvent(db, event) {
+export async function handleSubscriptionWebhookEvent(db, event, env = {}) {
   const eventType = event?.event;
   if (!SUBSCRIPTION_EVENTS.has(eventType)) return { handled: false };
   const subscription = event?.payload?.subscription?.entity;
@@ -479,8 +480,49 @@ export async function handleSubscriptionWebhookEvent(db, event) {
     typeof payment?.id === "string" ? payment.id : null,
     eventCreatedAt, subscriptionId, eventCreatedAt
   ).run();
-  await db.prepare(
+  const recorded = await db.prepare(
     "INSERT OR IGNORE INTO webhook_events (provider, event_id, processed_at) VALUES ('razorpay', ?, ?)"
   ).bind(eventId, now).run();
+  if (Number(recorded?.meta?.changes || 0) > 0 && env.RESEND_API_KEY && env.EMAIL_FROM) {
+    try {
+      const customer = await db.prepare("SELECT email FROM users WHERE id = ? LIMIT 1").bind(local.user_id).first();
+      const plan = PLAN_CATALOG[local.plan_id];
+      if (customer?.email && plan) {
+        const statusMessage = {
+          "subscription.activated": "Your monthly subscription is now active.",
+          "subscription.charged": "Your monthly subscription payment was received and Premium access was extended.",
+          "subscription.pending": "Your subscription payment is pending. Please check your payment method.",
+          "subscription.halted": "Your subscription has been halted by the payment provider. Premium renewal may be interrupted.",
+          "subscription.cancelled": "Your subscription has been cancelled. Any already-paid access remains subject to its current end date.",
+          "subscription.completed": "Your subscription billing cycle has completed.",
+          "subscription.paused": "Your subscription has been paused.",
+          "subscription.resumed": "Your subscription has resumed."
+        };
+        const lines = [
+          "Hello,",
+          "",
+          statusMessage[eventType] || "Your CIVIL AI subscription status has changed.",
+          "Plan: " + plan.name,
+          "Status: " + status,
+          "Subscription reference: " + subscriptionId
+        ];
+        if (payment?.id) lines.push("Payment reference: " + payment.id);
+        if (payment?.amount != null && payment?.currency) {
+          lines.push("Payment amount: " + payment.currency + " " + (Number(payment.amount) / 100).toFixed(2));
+        }
+        if (currentEnd) lines.push("Current billing period ends: " + new Date(currentEnd * 1000).toISOString());
+        lines.push("", "This is a subscription status notification, not a tax invoice.", "", "CIVIL AI");
+        await sendBillingEmail(env, {
+          to: customer.email,
+          subject: "CIVIL AI subscription update — " + status,
+          text: lines.join("\\n")
+        });
+      }
+    } catch (emailError) {
+      console.error("CIVIL AI subscription notification lookup failed", {
+        name: emailError instanceof Error ? emailError.name : "UnknownError"
+      });
+    }
+  }
   return { handled: true, duplicate: false, status };
 }
