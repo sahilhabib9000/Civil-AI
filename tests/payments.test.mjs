@@ -21,6 +21,7 @@ class FakeD1 {
     this.entitlements = new Map();
     this.events = new Set();
     this.receipts = new Map();
+    this.outbox = new Map();
     this.entitlementInserts = 0;
   }
 
@@ -30,6 +31,7 @@ class FakeD1 {
     const statement = {
       bind(...args) { values = args; return statement; },
       async first() {
+        if (sql.includes("SELECT email FROM users WHERE id = ?")) return { email: "customer@example.test" };
         if (sql.includes("FROM payment_receipts WHERE provider_payment_id = ?")) return db.receipts.get(values[0]) || null;
         if (sql.includes("FROM payment_orders WHERE provider_order_id = ? AND user_id = ? AND status = 'paid'")) return db.order.status === "paid" ? { id: db.order.id, amount: db.order.amount, currency: db.order.currency, paid_at: db.order.paid_at } : null;
         if (sql.includes("FROM payment_orders WHERE provider_order_id = ? LIMIT 1")) return db.order;
@@ -44,6 +46,12 @@ class FakeD1 {
         throw new Error("Unexpected first query: " + sql);
       },
       async run() {
+        if (sql.includes("INSERT OR IGNORE INTO billing_email_outbox")) {
+          if (!db.outbox.has(values[1])) db.outbox.set(values[1], {
+            recipient: values[3], subject: values[4], text_body: values[5], attachments_json: values[6]
+          });
+          return { meta: { changes: 1 } };
+        }
         if (sql.includes("INSERT OR IGNORE INTO payment_receipts")) {
           if (!db.receipts.has(values[4])) db.receipts.set(values[4], { receipt_number: values[1], amount_minor: values[6], currency: "INR", captured_at: values[8] });
           return { meta: { changes: 1 } };
