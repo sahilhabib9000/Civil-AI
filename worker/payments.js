@@ -101,33 +101,77 @@ async function handleRefundWebhook(db, event) {
   if (duplicate) return { handled: true, duplicate: true };
 
   const now = Math.floor(Date.now() / 1000);
-  // Migration 0020 is forward-only and may not yet be applied. Preserve
-  // legacy refund webhook processing until the new ledger is available.
   let paymentRefund = null;
+  let recurringRefund = null;
   try {
     paymentRefund = await db.prepare(
-      "SELECT provider_payment_id, amount_minor, currency, status FROM payment_refund_requests WHERE provider_refund_id = ? LIMIT 1"
+      "SELECT provider_payment_id, amount_minor, currency, status, user_id FROM payment_refund_requests WHERE provider_refund_id = ? LIMIT 1"
     ).bind(refundId).first();
+    if (!paymentRefund) {
+      recurringRefund = await db.prepare(
+        "SELECT provider_payment_id, amount_minor, currency, status, user_id, id, provider_subscription_id FROM subscription_refund_requests WHERE provider_refund_id = ? LIMIT 1"
+      ).bind(refundId).first();
+    }
   } catch (error) {
-    console.warn("Pre-launch refund ledger unavailable; checking legacy billing ledger", {
+    console.warn("New refund ledger unavailable; checking legacy billing ledger", {
       name: error instanceof Error ? error.name : "UnknownError"
     });
   }
   if (paymentRefund) {
     if (paymentRefund.provider_payment_id !== paymentId ||
         Number(paymentRefund.amount_minor) !== Number(refund.amount) ||
-        paymentRefund.currency !== refund.currency) {
-      throw new Error("refund_webhook_does_not_match_local_payment_refund");
-    }
+        paymentRefund.currency !== refund.currency) throw new Error("refund_webhook_does_not_match_local_payment_refund");
     await db.prepare(
       "UPDATE payment_refund_requests SET status = ?, updated_at = ?, processed_at = CASE WHEN ? = 'processed' THEN ? ELSE processed_at END WHERE provider_refund_id = ?"
     ).bind(status, now, status, now, refundId).run();
     if (status === "processed") {
-      // This endpoint only creates full refunds. Revoke the matching one-time
-      // Premium entitlement after Razorpay confirms the refund as processed.
       await db.prepare(
-        "UPDATE premium_entitlements SET status = 'refunded' WHERE provider = 'razorpay' AND provider_reference = ? AND user_id = (SELECT user_id FROM payment_refund_requests WHERE provider_refund_id = ? LIMIT 1)"
-      ).bind(paymentId, refundId).run();
+        "UPDATE premium_entitlements SET status = 'refunded' WHERE provider = 'razorpay' AND provider_reference = ? AND user_id = ?"
+      ).bind(paymentId, paymentRefund.user_id).run();
+    }
+  } else if (recurringRefund) {
+    if (recurringRefund.provider_payment_id !== paymentId ||
+        Number(recurringRefund.amount_minor) !== Number(refund.amount) ||
+        recurringRefund.currency !== refund.currency) throw new Error("refund_webhook_does_not_match_local_subscription_refund");
+    await db.prepare(
+      "UPDATE subscription_refund_requests SET status = ?, updated_at = ?, processed_at = CASE WHEN ? = 'processed' THEN ? ELSE processed_at END WHERE provider_refund_id = ?"
+    ).bind(status, now, status, now, refundId).run();
+    if (status === "processed") {
+      await db.prepare(
+        "UPDATE premium_entitlements SET status = 'refunded' WHERE provider = 'razorpay_subscription' AND provider_reference = ? AND user_id = ?"
+      ).bind(paymentId, recurringRefund.user_id).run();
+      const existingAdjustment = await db.prepare(
+        "SELECT statement_number FROM subscription_refund_adjustments WHERE refund_id = ? LIMIT 1"
+      ).bind(recurringRefund.id).first();
+      if (!existingAdjustment) {
+        const statementNumber = "CIVIL-SRA-" + now + "-" + crypto.randomUUID().slice(0, 8).toUpperCase();
+        await db.prepare(
+          "INSERT OR IGNORE INTO subscription_refund_adjustments (id, statement_number, refund_id, user_id, provider_payment_id, amount_minor, currency, processed_at, created_at) VALUES (?, ?, ?, ?, ?, ?, 'INR', ?, ?)"
+        ).bind(crypto.randomUUID(), statementNumber, recurringRefund.id, recurringRefund.user_id, paymentId, Number(refund.amount), now, now).run();
+      }
+      const adjustment = await db.prepare(
+        "SELECT statement_number, amount_minor, currency, processed_at FROM subscription_refund_adjustments WHERE refund_id = ? LIMIT 1"
+      ).bind(recurringRefund.id).first();
+      const customer = await db.prepare("SELECT email FROM users WHERE id = ? LIMIT 1").bind(recurringRefund.user_id).first();
+      const subscriptionRow = await db.prepare(
+        "SELECT plan_id FROM razorpay_subscriptions WHERE provider_subscription_id = ? LIMIT 1"
+      ).bind(recurringRefund.provider_subscription_id).first();
+      if (adjustment && customer?.email) {
+        const { buildRefundAdjustmentPdf } = await import("./payment-receipts.js");
+        const content = buildRefundAdjustmentPdf({
+          statementNumber: adjustment.statement_number, customerEmail: customer.email,
+          planName: PLAN_CATALOG[subscriptionRow?.plan_id]?.name || subscriptionRow?.plan_id || "CIVIL AI",
+          amountMinor: Number(adjustment.amount_minor), currency: adjustment.currency,
+          paymentId, refundId, processedAt: Number(adjustment.processed_at)
+        });
+        await enqueueBillingEmail(db, {
+          eventKey: "subscription-refund:" + refundId + ":processed",
+          userId: recurringRefund.user_id, recipient: customer.email,
+          subject: "CIVIL AI subscription refund processed",
+          text: "Your recurring subscription payment refund has been processed. The refund adjustment statement is attached. It is not a tax credit note.",
+          attachments: [{ filename: adjustment.statement_number + ".pdf", content }]
+        });
+      }
     }
   } else {
     const local = await db.prepare(
@@ -136,9 +180,7 @@ async function handleRefundWebhook(db, event) {
     if (!local) return { handled: true, ignored: true, reason: "unknown_refund" };
     if (local.provider_payment_id !== paymentId ||
         Number(local.refund_amount_minor) !== Number(refund.amount) ||
-        local.currency !== refund.currency) {
-      throw new Error("refund_webhook_does_not_match_local_refund");
-    }
+        local.currency !== refund.currency) throw new Error("refund_webhook_does_not_match_local_refund");
     await db.prepare(
       "UPDATE billing_refunds SET status = ?, processed_at = CASE WHEN ? = 'processed' THEN ? ELSE processed_at END WHERE provider_refund_id = ?"
     ).bind(status, status, now, refundId).run();
