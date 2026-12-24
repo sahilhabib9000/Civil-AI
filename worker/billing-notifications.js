@@ -20,7 +20,7 @@ export async function enqueueBillingEmail(db, { eventKey, userId, recipient, sub
 export async function processBillingEmailOutbox(env, { limit = 10, now = Math.floor(Date.now() / 1000) } = {}) {
   if (!env?.DB || !env.RESEND_API_KEY || !env.EMAIL_FROM) return { processed: 0, skipped: "email_not_configured" };
   const result = await env.DB.prepare(
-    "SELECT id, recipient, subject, text_body, attempts FROM billing_email_outbox WHERE status = 'pending' AND next_attempt_at <= ? ORDER BY created_at ASC LIMIT ?"
+    "SELECT id, recipient, subject, text_body, attachments_json, attempts FROM billing_email_outbox WHERE status = 'pending' AND next_attempt_at <= ? ORDER BY created_at ASC LIMIT ?"
   ).bind(now, Math.max(1, Math.min(25, Number(limit) || 10))).all();
   let processed = 0;
   for (const item of result?.results || []) {
@@ -33,7 +33,10 @@ export async function processBillingEmailOutbox(env, { limit = 10, now = Math.fl
           "Content-Type": "application/json",
           "Idempotency-Key": "civil-ai-billing-" + item.id
         },
-        body: JSON.stringify({ from: env.EMAIL_FROM, to: [item.recipient], subject: item.subject, text: item.text_body, html })
+        body: JSON.stringify({
+          from: env.EMAIL_FROM, to: [item.recipient], subject: item.subject, text: item.text_body, html,
+          ...(item.attachments_json ? { attachments: JSON.parse(item.attachments_json) } : {})
+        })
       });
       if (response.ok) {
         await env.DB.prepare(
