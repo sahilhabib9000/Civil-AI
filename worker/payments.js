@@ -122,6 +122,13 @@ async function handleRefundWebhook(db, event) {
     await db.prepare(
       "UPDATE payment_refund_requests SET status = ?, updated_at = ?, processed_at = CASE WHEN ? = 'processed' THEN ? ELSE processed_at END WHERE provider_refund_id = ?"
     ).bind(status, now, status, now, refundId).run();
+    if (status === "processed") {
+      // This endpoint only creates full refunds. Revoke the matching one-time
+      // Premium entitlement after Razorpay confirms the refund as processed.
+      await db.prepare(
+        "UPDATE premium_entitlements SET status = 'refunded' WHERE provider = 'razorpay' AND provider_reference = ? AND user_id = (SELECT user_id FROM payment_refund_requests WHERE provider_refund_id = ? LIMIT 1)"
+      ).bind(paymentId, refundId).run();
+    }
   } else {
     const local = await db.prepare(
       "SELECT provider_payment_id, refund_amount_minor, currency, status FROM billing_refunds WHERE provider_refund_id = ? LIMIT 1"
