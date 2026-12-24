@@ -101,9 +101,18 @@ async function handleRefundWebhook(db, event) {
   if (duplicate) return { handled: true, duplicate: true };
 
   const now = Math.floor(Date.now() / 1000);
-  const paymentRefund = await db.prepare(
-    "SELECT provider_payment_id, amount_minor, currency, status FROM payment_refund_requests WHERE provider_refund_id = ? LIMIT 1"
-  ).bind(refundId).first();
+  // Migration 0020 is forward-only and may not yet be applied. Preserve
+  // legacy refund webhook processing until the new ledger is available.
+  let paymentRefund = null;
+  try {
+    paymentRefund = await db.prepare(
+      "SELECT provider_payment_id, amount_minor, currency, status FROM payment_refund_requests WHERE provider_refund_id = ? LIMIT 1"
+    ).bind(refundId).first();
+  } catch (error) {
+    console.warn("Pre-launch refund ledger unavailable; checking legacy billing ledger", {
+      name: error instanceof Error ? error.name : "UnknownError"
+    });
+  }
   if (paymentRefund) {
     if (paymentRefund.provider_payment_id !== paymentId ||
         Number(paymentRefund.amount_minor) !== Number(refund.amount) ||
