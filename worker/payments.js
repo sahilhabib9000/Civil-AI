@@ -236,7 +236,7 @@ export async function handlePaymentRequest(request, env, origin) {
                 "This is a payment confirmation, not a tax invoice. Your applicable billing document will be provided separately when billing details and tax configuration are complete.",
                 "",
                 "CIVIL AI"
-              ].join("\\n")
+              ].join("\n")
             });
           }
         } catch (emailError) {
