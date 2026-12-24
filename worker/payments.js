@@ -238,6 +238,7 @@ async function queuePaymentEmail(db, userId, paymentId, planId, receipt = null) 
     });
   } catch (error) {
     console.error("CIVIL AI payment email could not be queued", { name: error instanceof Error ? error.name : "UnknownError" });
+    throw error;
   }
 }
 
