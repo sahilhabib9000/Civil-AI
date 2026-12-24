@@ -1,5 +1,6 @@
 import { getSessionUser } from "./auth.js";
 import { PLAN_CATALOG } from "./premium.js";
+import { enqueueBillingEmail } from "./billing-notifications.js";
 
 const ACTIVE_STATES = ["created", "authenticated", "active", "pending", "halted", "paused"];
 const SUBSCRIPTION_EVENTS = new Set([
@@ -406,6 +407,24 @@ export async function handleSubscriptionRequest(request, env, origin) {
   }
 }
 
+async function queueSubscriptionEmail(db, userId, subscriptionId, eventType, planId, event) {
+  try {
+    const user = await db.prepare("SELECT email FROM users WHERE id = ? LIMIT 1").bind(userId).first();
+    if (!user?.email) return;
+    const plan = PLAN_CATALOG[planId];
+    const charged = eventType === "subscription.charged" || eventType === "subscription.activated";
+    const subject = charged ? "CIVIL AI subscription payment confirmed" : "CIVIL AI subscription update";
+    const detail = charged
+      ? "Your recurring payment for the CIVIL AI " + (plan?.name || planId) + " plan has been confirmed and the paid entitlement period has been updated."
+      : "Your CIVIL AI subscription status changed to " + eventType.replace("subscription.", "") + ". Please review your subscription status in your account.";
+    await enqueueBillingEmail(db, {
+      eventKey: "subscription:" + subscriptionId + ":" + eventType + ":" + String(event.id || event.created_at || "event"),
+      userId, recipient: user.email, subject, text: detail + " Subscription reference: " + subscriptionId + "."
+    });
+  } catch (error) {
+    console.error("CIVIL AI subscription email could not be queued", { name: error instanceof Error ? error.name : "UnknownError" });
+  }
+}
 export async function handleSubscriptionWebhookEvent(db, event) {
   const eventType = event?.event;
   if (!SUBSCRIPTION_EVENTS.has(eventType)) return { handled: false };
@@ -482,5 +501,6 @@ export async function handleSubscriptionWebhookEvent(db, event) {
   await db.prepare(
     "INSERT OR IGNORE INTO webhook_events (provider, event_id, processed_at) VALUES ('razorpay', ?, ?)"
   ).bind(eventId, now).run();
+  await queueSubscriptionEmail(db, local.user_id, subscriptionId, eventType, local.plan_id, event);
   return { handled: true, duplicate: false, status };
 }
