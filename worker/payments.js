@@ -453,7 +453,12 @@ export async function handlePaymentRequest(request, env, origin) {
       userId: user.id, planId: order.plan_id, orderId, paymentId, now: Math.floor(Date.now() / 1000)
     });
     if (!result.activated) return json({ error: "Premium activation could not be confirmed." }, 503, origin);
-    return json({ verified: true, premium_access: true, plan_id: order.plan_id, already_processed: result.already_processed }, 200, origin);
+    const now = Math.floor(Date.now() / 1000);
+    const receipt = await issuePaymentReceipt(env.DB, {
+      userId: user.id, orderId, paymentId, planId: order.plan_id, now
+    });
+    await queuePaymentEmail(env.DB, user.id, paymentId, order.plan_id, receipt);
+    return json({ verified: true, premium_access: true, plan_id: order.plan_id, receipt_number: receipt.receipt_number, already_processed: result.already_processed }, 200, origin);
   } catch (error) {
     console.error("Razorpay payment verification failed", { name: error instanceof Error ? error.name : "UnknownError" });
     return json({ error: "Payment verification is temporarily unavailable." }, 503, origin);
