@@ -56,7 +56,7 @@ test("refund endpoint requires Test Mode credentials", async () => {
 
 test("refund endpoint rejects malformed payment and idempotency identifiers", async () => {
   const request = new Request("https://worker.example/api/payments/refund", {
-    method: "POST", headers: { "Content-Type": "application/json" },
+    method: "POST", headers: { "Content-Type": "application/json", "Cookie": "__Host-civilai_session=test-session-token" },
     body: JSON.stringify({ payment_id: "not-a-payment", request_key: "short" })
   });
   const response = await handleRefundRequest(request, envFor({
