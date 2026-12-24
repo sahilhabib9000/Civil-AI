@@ -12,7 +12,7 @@ class OutboxDb {
       async run() {
         if (sql.includes("INSERT OR IGNORE INTO billing_email_outbox")) {
           if (db.rows.some(row => row.event_key === values[1])) return { meta: { changes: 0 } };
-          db.rows.push({ id: values[0], event_key: values[1], user_id: values[2], recipient: values[3], subject: values[4], text_body: values[5], status: "pending", attempts: 0, attachments_json: values[6], next_attempt_at: values[7], created_at: values[8] });
+          db.rows.push({ id: values[0], event_key: values[1], user_id: values[2], recipient: values[3], subject: values[4], text_body: values[5], attachments_json: values[6], status: "pending", attempts: 0, attachments_json: values[6], next_attempt_at: values[7], created_at: values[8] });
           return { meta: { changes: 1 } };
         }
         const row = db.rows.find(item => item.id === (sql.includes("SET status = 'sent'") ? values[1] : values[4]));
@@ -66,4 +66,16 @@ test("billing notification sender retries provider errors", async () => {
 
 test("billing notification sender skips safely when not configured", async () => {
   assert.deepEqual(await processBillingEmailOutbox({ DB: new OutboxDb() }, { now: 100 }), { processed: 0, skipped: "email_not_configured" });
+});
+
+test("billing email outbox persists PDF attachments", async () => {
+  const db = new OutboxDb();
+  const attachment = { filename: "receipt.pdf", content: "JVBERi0xLjQ=" };
+  const result = await enqueueBillingEmail(db, {
+    eventKey: "payment:pay_2:captured", userId: "user-2",
+    recipient: "customer@example.test", subject: "Receipt",
+    text: "Your receipt is attached.", attachments: [attachment]
+  });
+  assert.equal(result.queued, true);
+  assert.deepEqual(JSON.parse(db.rows[0].attachments_json), [attachment]);
 });
