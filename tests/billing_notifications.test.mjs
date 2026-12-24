@@ -12,7 +12,7 @@ class OutboxDb {
       async run() {
         if (sql.includes("INSERT OR IGNORE INTO billing_email_outbox")) {
           if (db.rows.some(row => row.event_key === values[1])) return { meta: { changes: 0 } };
-          db.rows.push({ id: values[0], event_key: values[1], user_id: values[2], recipient: values[3], subject: values[4], text_body: values[5], status: "pending", attempts: 0, next_attempt_at: values[6], created_at: values[7] });
+          db.rows.push({ id: values[0], event_key: values[1], user_id: values[2], recipient: values[3], subject: values[4], text_body: values[5], status: "pending", attempts: 0, attachments_json: values[6], next_attempt_at: values[7], created_at: values[8] });
           return { meta: { changes: 1 } };
         }
         const row = db.rows.find(item => item.id === (sql.includes("SET status = 'sent'") ? values[1] : values[4]));
