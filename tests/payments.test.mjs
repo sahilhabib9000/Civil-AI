@@ -80,14 +80,15 @@ class FakeD1 {
   }
 }
 
-async function deliverWebhook(db, secret, eventId = "evt_1") {
+async function deliverWebhook(db, secret, eventId = "evt_1", paymentOverrides = {}) {
   const body = JSON.stringify({
     id: eventId,
     event: "payment.captured",
     payload: {
       payment: { entity: {
         id: "pay_123", order_id: "order_123", status: "captured",
-        amount: 59900, currency: "INR"
+        amount: 59900, currency: "INR",
+        ...paymentOverrides
       } }
     }
   });
@@ -273,4 +274,25 @@ test("read-only Razorpay diagnostic requires a verified signed-in session", asyn
   }, "");
   assert.equal(response.status, 401);
   assert.deepEqual(await response.json(), { error: "Verified sign-in is required." });
+});
+
+
+test("Razorpay captured webhook rejects an amount mismatch before granting Premium", async () => {
+  const db = new FakeD1();
+  const response = await deliverWebhook(db, "webhook-test-secret", "evt_wrong_amount", { amount: 1 });
+  assert.equal(response.status, 409);
+  assert.deepEqual(await response.json(), { error: "Captured payment does not match the stored order." });
+  assert.equal(db.order.status, "created");
+  assert.equal(db.entitlements.size, 0);
+  assert.equal(db.events.size, 0);
+});
+
+test("Razorpay captured webhook rejects a currency mismatch before granting Premium", async () => {
+  const db = new FakeD1();
+  const response = await deliverWebhook(db, "webhook-test-secret", "evt_wrong_currency", { currency: "USD" });
+  assert.equal(response.status, 409);
+  assert.deepEqual(await response.json(), { error: "Captured payment does not match the stored order." });
+  assert.equal(db.order.status, "created");
+  assert.equal(db.entitlements.size, 0);
+  assert.equal(db.events.size, 0);
 });

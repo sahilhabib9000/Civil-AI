@@ -139,9 +139,19 @@ export async function handlePaymentRequest(request, env, origin) {
     if (!orderId || !paymentId || payment?.status !== "captured") return json({ error: "Captured payment details are missing." }, 400, origin);
     const eventId = typeof event.id === "string" && event.id.length <= 120 ? event.id : paymentId;
     const order = await env.DB.prepare(
-      "SELECT user_id, plan_id FROM payment_orders WHERE provider_order_id = ? LIMIT 1"
+      "SELECT user_id, plan_id, amount, currency FROM payment_orders WHERE provider_order_id = ? LIMIT 1"
     ).bind(orderId).first();
     if (!order) return json({ error: "Order not found." }, 404, origin);
+    // A valid webhook signature proves Razorpay sent the event; it does not
+    // replace checking that the captured payment matches this exact CIVIL AI
+    // order. Reject mismatched amounts/currencies before granting Premium.
+    if (!Number.isSafeInteger(Number(order.amount)) ||
+        !Number.isSafeInteger(Number(payment.amount)) ||
+        Number(payment.amount) !== Number(order.amount) ||
+        typeof payment.currency !== "string" ||
+        payment.currency !== order.currency) {
+      return json({ error: "Captured payment does not match the stored order." }, 409, origin);
+    }
     try {
       // Payment activation is idempotent at the database level: entitlement
       // provider_reference and payment_orders.provider_payment_id are unique.
