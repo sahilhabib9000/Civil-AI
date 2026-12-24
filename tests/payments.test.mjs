@@ -296,3 +296,103 @@ test("Razorpay captured webhook rejects a currency mismatch before granting Prem
   assert.equal(db.entitlements.size, 0);
   assert.equal(db.events.size, 0);
 });
+
+
+class FakeRefundDb {
+  constructor() {
+    this.refund = {
+      provider_payment_id: "pay_refund_1",
+      refund_amount_minor: 25000,
+      currency: "INR",
+      status: "created"
+    };
+    this.events = new Set();
+    this.updated = null;
+  }
+  prepare(sql) {
+    const db = this;
+    let values = [];
+    return {
+      bind(...args) { values = args; return this; },
+      async first() {
+        if (sql.includes("FROM webhook_events")) return db.events.has(values[0]) ? { event_id: values[0] } : null;
+        if (sql.includes("FROM billing_refunds")) return values[0] === "rfnd_1" ? db.refund : null;
+        throw new Error("Unexpected first query: " + sql);
+      },
+      async run() {
+        if (sql.includes("UPDATE billing_refunds")) {
+          db.updated = { status: values[0], refund_id: values[3] };
+          db.refund.status = values[0];
+          return { meta: { changes: 1 } };
+        }
+        if (sql.includes("INSERT OR IGNORE INTO webhook_events")) {
+          const existed = db.events.has(values[0]);
+          db.events.add(values[0]);
+          return { meta: { changes: existed ? 0 : 1 } };
+        }
+        throw new Error("Unexpected run query: " + sql);
+      }
+    };
+  }
+}
+
+async function deliverRefundWebhook(db, secret, eventId, refundOverrides = {}, eventType = "refund.processed") {
+  const body = JSON.stringify({
+    id: eventId,
+    event: eventType,
+    payload: { refund: { entity: {
+      id: "rfnd_1", payment_id: "pay_refund_1", amount: 25000,
+      currency: "INR", status: "processed", ...refundOverrides
+    } } }
+  });
+  const signature = await sign(secret, body);
+  const request = new Request("https://worker.example/api/payments/webhook", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Razorpay-Signature": signature },
+    body
+  });
+  const { handlePaymentRequest } = await import("../worker/payments.js");
+  return handlePaymentRequest(request, { DB: db, RAZORPAY_WEBHOOK_SECRET: secret }, "");
+}
+
+test("Razorpay refund.processed webhook reconciles only the matching local refund", async () => {
+  const db = new FakeRefundDb();
+  const response = await deliverRefundWebhook(db, "webhook-test-secret", "evt_refund_processed");
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { received: true, handled: true, duplicate: false, status: "processed" });
+  assert.equal(db.refund.status, "processed");
+  assert.equal(db.events.has("evt_refund_processed"), true);
+});
+
+test("Razorpay refund webhook rejects a payment or amount mismatch without updating refund", async () => {
+  const db = new FakeRefundDb();
+  const response = await deliverRefundWebhook(db, "webhook-test-secret", "evt_refund_mismatch", { amount: 1 });
+  assert.equal(response.status, 500);
+  assert.equal(db.refund.status, "created");
+  assert.equal(db.events.size, 0);
+});
+
+test("Razorpay refund webhook ignores refunds not recorded in the local ledger", async () => {
+  const db = new FakeRefundDb();
+  const originalPrepare = db.prepare.bind(db);
+  db.prepare = sql => {
+    const statement = originalPrepare(sql);
+    if (sql.includes("FROM billing_refunds")) {
+      return { bind() { return this; }, async first() { return null; } };
+    }
+    return statement;
+  };
+  const response = await deliverRefundWebhook(db, "webhook-test-secret", "evt_unknown_refund");
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { received: true, handled: true, ignored: true, reason: "unknown_refund" });
+  assert.equal(db.events.size, 0);
+});
+
+test("Razorpay refund webhook duplicate delivery is idempotent", async () => {
+  const db = new FakeRefundDb();
+  db.events.add("evt_refund_duplicate");
+  const response = await deliverRefundWebhook(db, "webhook-test-secret", "evt_refund_duplicate");
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { received: true, handled: true, duplicate: true });
+  assert.equal(db.updated, null);
+});
