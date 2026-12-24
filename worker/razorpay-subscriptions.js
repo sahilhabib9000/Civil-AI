@@ -436,7 +436,7 @@ async function queueSubscriptionEmail(db, userId, subscriptionId, eventType, pla
     const user = await db.prepare("SELECT email FROM users WHERE id = ? LIMIT 1").bind(userId).first();
     if (!user?.email) return;
     const plan = PLAN_CATALOG[planId];
-    const charged = eventType === "subscription.charged" || eventType === "subscription.activated";
+    const charged = eventType === "subscription.charged";
     const subject = charged ? "CIVIL AI subscription payment confirmed" : "CIVIL AI subscription update";
     const detail = charged
       ? "Your recurring payment for the CIVIL AI " + (plan?.name || planId) + " plan has been confirmed and the paid entitlement period has been updated."
@@ -454,7 +454,9 @@ async function queueSubscriptionEmail(db, userId, subscriptionId, eventType, pla
       attachments = [{ filename: receipt.receipt_number + ".pdf", content }];
     }
     await enqueueBillingEmail(db, {
-      eventKey: "subscription:" + subscriptionId + ":" + eventType + ":" + String(event.id || event.created_at || "event"),
+      eventKey: receipt && eventType === "subscription.charged"
+        ? "subscription-payment:" + event.payload.payment.entity.id + ":receipt"
+        : "subscription:" + subscriptionId + ":" + eventType + ":" + String(event.id || event.created_at || "event"),
       userId, recipient: user.email, subject,
       text: detail + " Subscription reference: " + subscriptionId + (receipt ? ". Your individual billing-period receipt is attached." : "."),
       attachments
