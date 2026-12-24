@@ -23,7 +23,7 @@ function envFor(user = null) {
 
 test("refund endpoint requires verified administrator access", async () => {
   const request = new Request("https://worker.example/api/payments/refund", {
-    method: "POST", headers: { "Content-Type": "application/json", "Cookie": "__Host-civilai_session=test-session-token" },
+    method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ payment_id: "pay_123", request_key: "request_key_123456" })
   });
   const response = await handleRefundRequest(request, envFor({
@@ -34,7 +34,7 @@ test("refund endpoint requires verified administrator access", async () => {
 
 test("refund endpoint rejects unverified accounts", async () => {
   const request = new Request("https://worker.example/api/payments/refund", {
-    method: "POST", headers: { "Content-Type": "application/json", "Cookie": "__Host-civilai_session=test-session-token" },
+    method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ payment_id: "pay_123", request_key: "request_key_123456" })
   });
   const response = await handleRefundRequest(request, envFor({
