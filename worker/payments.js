@@ -100,19 +100,33 @@ async function handleRefundWebhook(db, event) {
   ).bind(eventId).first();
   if (duplicate) return { handled: true, duplicate: true };
 
-  const local = await db.prepare(
-    "SELECT provider_payment_id, refund_amount_minor, currency, status FROM billing_refunds WHERE provider_refund_id = ? LIMIT 1"
-  ).bind(refundId).first();
-  if (!local) return { handled: true, ignored: true, reason: "unknown_refund" };
-  if (local.provider_payment_id !== paymentId ||
-      Number(local.refund_amount_minor) !== Number(refund.amount) ||
-      local.currency !== refund.currency) {
-    throw new Error("refund_webhook_does_not_match_local_refund");
-  }
   const now = Math.floor(Date.now() / 1000);
-  await db.prepare(
-    "UPDATE billing_refunds SET status = ?, processed_at = CASE WHEN ? = 'processed' THEN ? ELSE processed_at END WHERE provider_refund_id = ?"
-  ).bind(status, status, now, refundId).run();
+  const paymentRefund = await db.prepare(
+    "SELECT provider_payment_id, amount_minor, currency, status FROM payment_refund_requests WHERE provider_refund_id = ? LIMIT 1"
+  ).bind(refundId).first();
+  if (paymentRefund) {
+    if (paymentRefund.provider_payment_id !== paymentId ||
+        Number(paymentRefund.amount_minor) !== Number(refund.amount) ||
+        paymentRefund.currency !== refund.currency) {
+      throw new Error("refund_webhook_does_not_match_local_payment_refund");
+    }
+    await db.prepare(
+      "UPDATE payment_refund_requests SET status = ?, updated_at = ?, processed_at = CASE WHEN ? = 'processed' THEN ? ELSE processed_at END WHERE provider_refund_id = ?"
+    ).bind(status, now, status, now, refundId).run();
+  } else {
+    const local = await db.prepare(
+      "SELECT provider_payment_id, refund_amount_minor, currency, status FROM billing_refunds WHERE provider_refund_id = ? LIMIT 1"
+    ).bind(refundId).first();
+    if (!local) return { handled: true, ignored: true, reason: "unknown_refund" };
+    if (local.provider_payment_id !== paymentId ||
+        Number(local.refund_amount_minor) !== Number(refund.amount) ||
+        local.currency !== refund.currency) {
+      throw new Error("refund_webhook_does_not_match_local_refund");
+    }
+    await db.prepare(
+      "UPDATE billing_refunds SET status = ?, processed_at = CASE WHEN ? = 'processed' THEN ? ELSE processed_at END WHERE provider_refund_id = ?"
+    ).bind(status, status, now, refundId).run();
+  }
   await db.prepare(
     "INSERT OR IGNORE INTO webhook_events (provider, event_id, processed_at) VALUES ('razorpay', ?, ?)"
   ).bind(eventId, now).run();
