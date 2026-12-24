@@ -13,6 +13,9 @@ class SubscriptionDb {
     this.updated = null;
     this.lastEventCreatedAt = null;
     this.cancelAtCycleEnd = 0;
+    this.receipts = new Map();
+    this.outbox = new Map();
+    this.user = { email: "customer@example.test" };
   }
   prepare(sql) {
     const db = this;
@@ -21,12 +24,22 @@ class SubscriptionDb {
       bind(...args) { values = args; return this; },
       async first() {
         if (sql.includes("FROM razorpay_subscriptions WHERE provider_subscription_id")) return { ...db.subscription, last_event_created_at: db.lastEventCreatedAt };
+        if (sql.includes("SELECT email FROM users")) return db.user;
+        if (sql.includes("FROM subscription_payment_receipts WHERE provider_payment_id")) return db.receipts.get(values[0]) || null;
         if (sql.includes("FROM webhook_events")) {
           return db.events.has(values[0]) ? { event_id: values[0] } : null;
         }
         throw new Error("Unexpected first query: " + sql);
       },
       async run() {
+        if (sql.includes("INSERT OR IGNORE INTO subscription_payment_receipts")) {
+          if (!db.receipts.has(values[4])) db.receipts.set(values[4], { receipt_number: values[1], amount_minor: values[6], currency: "INR", cycle_start: values[8], cycle_end: values[9], captured_at: values[10] });
+          return { meta: { changes: 1 } };
+        }
+        if (sql.includes("INSERT OR IGNORE INTO billing_email_outbox")) {
+          if (!db.outbox.has(values[1])) db.outbox.set(values[1], { recipient: values[3], subject: values[4], text: values[5], attachments_json: values[6] });
+          return { meta: { changes: 1 } };
+        }
         if (sql.includes("INSERT OR IGNORE INTO premium_entitlements")) {
           const reference = values[4];
           if (!db.entitlements.has(reference)) db.entitlements.set(reference, {
@@ -313,4 +326,45 @@ test("failed renewal does not extend the previous paid entitlement", async () =>
   }]), "user-1", now);
   assert.deepEqual(result, { error: "plan_not_configured" });
   assert.equal(db.entitlements.size, 0);
+});
+
+test("each captured recurring cycle creates its own receipt and PDF email attachment", async () => {
+  const db = new SubscriptionDb();
+  const first = event("subscription.charged", {
+    id: "evt_cycle_1", created_at: 1800000100,
+    subscription: { current_start: 1800000000, current_end: 1802592000 },
+    payment: { id: "pay_cycle_1", status: "captured", subscription_id: "sub_test_1", amount: 59900, currency: "INR", created_at: 1800000100 }
+  });
+  const second = event("subscription.charged", {
+    id: "evt_cycle_2", created_at: 1802592100,
+    subscription: { current_start: 1802592000, current_end: 1805184000 },
+    payment: { id: "pay_cycle_2", status: "captured", subscription_id: "sub_test_1", amount: 59900, currency: "INR", created_at: 1802592100 }
+  });
+  const a = await handleSubscriptionWebhookEvent(db, first);
+  const b = await handleSubscriptionWebhookEvent(db, second);
+  assert.notEqual(a.receipt_number, b.receipt_number);
+  assert.equal(db.receipts.size, 2);
+  assert.equal(db.receipts.get("pay_cycle_1").cycle_start, 1800000000);
+  assert.equal(db.receipts.get("pay_cycle_2").cycle_start, 1802592000);
+  assert.equal(db.outbox.size, 2);
+  for (const row of db.outbox.values()) {
+    const attachments = JSON.parse(row.attachments_json);
+    assert.equal(attachments.length, 1);
+    assert.ok(attachments[0].filename.endsWith(".pdf"));
+    assert.ok(atob(attachments[0].content).startsWith("%PDF-1.4"));
+  }
+});
+
+test("replayed recurring charge webhook does not duplicate receipt or email", async () => {
+  const db = new SubscriptionDb();
+  const message = event("subscription.charged", {
+    id: "evt_cycle_replay",
+    payment: { id: "pay_cycle_replay", status: "captured", subscription_id: "sub_test_1", amount: 59900, currency: "INR", created_at: 1800000100 }
+  });
+  const first = await handleSubscriptionWebhookEvent(db, message);
+  const duplicate = await handleSubscriptionWebhookEvent(db, message);
+  assert.ok(first.receipt_number);
+  assert.equal(duplicate.duplicate, true);
+  assert.equal(db.receipts.size, 1);
+  assert.equal(db.outbox.size, 1);
 });
