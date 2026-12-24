@@ -21,6 +21,7 @@ class FakeD1 {
     this.entitlements = new Map();
     this.events = new Set();
     this.receipts = new Map();
+    this.outbox = new Map();
     this.entitlementInserts = 0;
   }
 
@@ -30,6 +31,7 @@ class FakeD1 {
     const statement = {
       bind(...args) { values = args; return statement; },
       async first() {
+        if (sql.includes("SELECT email FROM users WHERE id = ?")) return { email: "customer@example.test" };
         if (sql.includes("FROM payment_receipts WHERE provider_payment_id = ?")) return db.receipts.get(values[0]) || null;
         if (sql.includes("FROM payment_orders WHERE provider_order_id = ? AND user_id = ? AND status = 'paid'")) return db.order.status === "paid" ? { id: db.order.id, amount: db.order.amount, currency: db.order.currency, paid_at: db.order.paid_at } : null;
         if (sql.includes("FROM payment_orders WHERE provider_order_id = ? LIMIT 1")) return db.order;
@@ -44,6 +46,12 @@ class FakeD1 {
         throw new Error("Unexpected first query: " + sql);
       },
       async run() {
+        if (sql.includes("INSERT OR IGNORE INTO billing_email_outbox")) {
+          if (!db.outbox.has(values[1])) db.outbox.set(values[1], {
+            recipient: values[3], subject: values[4], text_body: values[5], attachments_json: values[6]
+          });
+          return { meta: { changes: 1 } };
+        }
         if (sql.includes("INSERT OR IGNORE INTO payment_receipts")) {
           if (!db.receipts.has(values[4])) db.receipts.set(values[4], { receipt_number: values[1], amount_minor: values[6], currency: "INR", captured_at: values[8] });
           return { meta: { changes: 1 } };
@@ -316,6 +324,10 @@ class FakeRefundDb {
     };
     this.events = new Set();
     this.updated = null;
+    this.recurringRefund = null;
+    this.adjustment = null;
+    this.outbox = [];
+    this.entitlementRefunded = false;
   }
   prepare(sql) {
     const db = this;
@@ -324,10 +336,31 @@ class FakeRefundDb {
       bind(...args) { values = args; return this; },
       async first() {
         if (sql.includes("FROM webhook_events")) return db.events.has(values[0]) ? { event_id: values[0] } : null;
+        if (sql.includes("FROM payment_refund_requests")) return null;
+        if (sql.includes("FROM subscription_refund_requests")) return db.recurringRefund?.provider_refund_id === values[0] ? db.recurringRefund : null;
+        if (sql.includes("FROM subscription_refund_adjustments")) return db.adjustment?.refund_id === values[0] ? db.adjustment : null;
+        if (sql.includes("SELECT email FROM users")) return { email: "customer@example.test" };
+        if (sql.includes("SELECT plan_id FROM razorpay_subscriptions")) return { plan_id: "individual" };
         if (sql.includes("FROM billing_refunds")) return values[0] === "rfnd_1" ? db.refund : null;
         throw new Error("Unexpected first query: " + sql);
       },
       async run() {
+        if (sql.includes("UPDATE subscription_refund_requests")) {
+          db.recurringRefund.status = values[0];
+          return { meta: { changes: 1 } };
+        }
+        if (sql.includes("UPDATE premium_entitlements SET status = 'refunded'")) {
+          db.entitlementRefunded = true;
+          return { meta: { changes: 1 } };
+        }
+        if (sql.includes("INSERT OR IGNORE INTO subscription_refund_adjustments")) {
+          if (!db.adjustment) db.adjustment = { statement_number: values[1], refund_id: values[2], user_id: values[3], provider_payment_id: values[4], amount_minor: values[5], currency: "INR", processed_at: values[6] };
+          return { meta: { changes: 1 } };
+        }
+        if (sql.includes("INSERT OR IGNORE INTO billing_email_outbox")) {
+          db.outbox.push({ event_key: values[1], recipient: values[3], subject: values[4], attachments_json: values[6] });
+          return { meta: { changes: 1 } };
+        }
         if (sql.includes("UPDATE billing_refunds")) {
           db.updated = { status: values[0], refund_id: values[3] };
           db.refund.status = values[0];
@@ -403,4 +436,41 @@ test("Razorpay refund webhook duplicate delivery is idempotent", async () => {
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { received: true, handled: true, duplicate: true });
   assert.equal(db.updated, null);
+});
+
+
+test("recurring refund webhook creates one adjustment statement, revokes paid cycle and queues PDF email", async () => {
+  const db = new FakeRefundDb();
+  db.recurringRefund = {
+    id: "local-sub-refund-1", provider_subscription_id: "sub_test_1",
+    user_id: "user-1", provider_payment_id: "pay_refund_1",
+    amount_minor: 25000, currency: "INR", status: "created",
+    provider_refund_id: "rfnd_1"
+  };
+  const response = await deliverRefundWebhook(db, "webhook-test-secret", "evt_recurring_refund");
+  assert.equal(response.status, 200);
+  assert.equal(db.recurringRefund.status, "processed");
+  assert.equal(db.entitlementRefunded, true);
+  assert.ok(db.adjustment.statement_number.startsWith("CIVIL-SRA-"));
+  assert.equal(db.adjustment.amount_minor, 25000);
+  assert.equal(db.outbox.length, 1);
+  const attachment = JSON.parse(db.outbox[0].attachments_json)[0];
+  assert.ok(attachment.filename.endsWith(".pdf"));
+  assert.ok(atob(attachment.content).includes("NOT A TAX CREDIT NOTE"));
+});
+
+test("duplicate recurring refund webhook does not create a second statement or email", async () => {
+  const db = new FakeRefundDb();
+  db.recurringRefund = {
+    id: "local-sub-refund-1", provider_subscription_id: "sub_test_1",
+    user_id: "user-1", provider_payment_id: "pay_refund_1",
+    amount_minor: 25000, currency: "INR", status: "created",
+    provider_refund_id: "rfnd_1"
+  };
+  const first = await deliverRefundWebhook(db, "webhook-test-secret", "evt_recurring_refund_duplicate");
+  const duplicate = await deliverRefundWebhook(db, "webhook-test-secret", "evt_recurring_refund_duplicate");
+  assert.equal(first.status, 200);
+  assert.equal(duplicate.status, 200);
+  assert.equal(db.outbox.length, 1);
+  assert.ok(db.adjustment.statement_number);
 });

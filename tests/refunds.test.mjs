@@ -13,6 +13,8 @@ function envFor(user = null) {
           bind() { return this; },
           async first() {
             if (sql.includes("FROM sessions s JOIN users u")) return user;
+            if (sql.includes("FROM payment_refund_requests")) return null;
+            if (sql.includes("FROM subscription_refund_requests")) return null;
             throw new Error("Unexpected query: " + sql);
           }
         };

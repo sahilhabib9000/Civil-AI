@@ -111,6 +111,8 @@ jobs:
         run: node --test tests/refunds.test.mjs
       - name: Test payment receipt PDF generation
         run: node --test tests/payment_receipts.test.mjs
+      - name: Test recurring billing receipts and refund adjustment documents
+        run: node --test tests/recurring_billing_documents.test.mjs
       - name: Verify Wrangler configuration
         run: |
           test -f worker/index.js
