@@ -316,6 +316,10 @@ class FakeRefundDb {
     };
     this.events = new Set();
     this.updated = null;
+    this.recurringRefund = null;
+    this.adjustment = null;
+    this.outbox = [];
+    this.entitlementRefunded = false;
   }
   prepare(sql) {
     const db = this;
@@ -324,10 +328,31 @@ class FakeRefundDb {
       bind(...args) { values = args; return this; },
       async first() {
         if (sql.includes("FROM webhook_events")) return db.events.has(values[0]) ? { event_id: values[0] } : null;
+        if (sql.includes("FROM payment_refund_requests")) return null;
+        if (sql.includes("FROM subscription_refund_requests")) return db.recurringRefund?.provider_refund_id === values[0] ? db.recurringRefund : null;
+        if (sql.includes("FROM subscription_refund_adjustments")) return db.adjustment?.refund_id === values[0] ? db.adjustment : null;
+        if (sql.includes("SELECT email FROM users")) return { email: "customer@example.test" };
+        if (sql.includes("SELECT plan_id FROM razorpay_subscriptions")) return { plan_id: "individual" };
         if (sql.includes("FROM billing_refunds")) return values[0] === "rfnd_1" ? db.refund : null;
         throw new Error("Unexpected first query: " + sql);
       },
       async run() {
+        if (sql.includes("UPDATE subscription_refund_requests")) {
+          db.recurringRefund.status = values[0];
+          return { meta: { changes: 1 } };
+        }
+        if (sql.includes("UPDATE premium_entitlements SET status = 'refunded'")) {
+          db.entitlementRefunded = true;
+          return { meta: { changes: 1 } };
+        }
+        if (sql.includes("INSERT OR IGNORE INTO subscription_refund_adjustments")) {
+          if (!db.adjustment) db.adjustment = { statement_number: values[1], refund_id: values[2], user_id: values[3], provider_payment_id: values[4], amount_minor: values[5], currency: "INR", processed_at: values[6] };
+          return { meta: { changes: 1 } };
+        }
+        if (sql.includes("INSERT OR IGNORE INTO billing_email_outbox")) {
+          db.outbox.push({ event_key: values[1], recipient: values[3], subject: values[4], attachments_json: values[6] });
+          return { meta: { changes: 1 } };
+        }
         if (sql.includes("UPDATE billing_refunds")) {
           db.updated = { status: values[0], refund_id: values[3] };
           db.refund.status = values[0];
@@ -403,4 +428,41 @@ test("Razorpay refund webhook duplicate delivery is idempotent", async () => {
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { received: true, handled: true, duplicate: true });
   assert.equal(db.updated, null);
+});
+
+
+test("recurring refund webhook creates one adjustment statement, revokes paid cycle and queues PDF email", async () => {
+  const db = new FakeRefundDb();
+  db.recurringRefund = {
+    id: "local-sub-refund-1", provider_subscription_id: "sub_test_1",
+    user_id: "user-1", provider_payment_id: "pay_refund_1",
+    amount_minor: 25000, currency: "INR", status: "created",
+    provider_refund_id: "rfnd_1"
+  };
+  const response = await deliverRefundWebhook(db, "webhook-test-secret", "evt_recurring_refund");
+  assert.equal(response.status, 200);
+  assert.equal(db.recurringRefund.status, "processed");
+  assert.equal(db.entitlementRefunded, true);
+  assert.ok(db.adjustment.statement_number.startsWith("CIVIL-SRA-"));
+  assert.equal(db.adjustment.amount_minor, 25000);
+  assert.equal(db.outbox.length, 1);
+  const attachment = JSON.parse(db.outbox[0].attachments_json)[0];
+  assert.ok(attachment.filename.endsWith(".pdf"));
+  assert.ok(atob(attachment.content).includes("NOT A TAX CREDIT NOTE"));
+});
+
+test("duplicate recurring refund webhook does not create a second statement or email", async () => {
+  const db = new FakeRefundDb();
+  db.recurringRefund = {
+    id: "local-sub-refund-1", provider_subscription_id: "sub_test_1",
+    user_id: "user-1", provider_payment_id: "pay_refund_1",
+    amount_minor: 25000, currency: "INR", status: "created",
+    provider_refund_id: "rfnd_1"
+  };
+  const first = await deliverRefundWebhook(db, "webhook-test-secret", "evt_recurring_refund_duplicate");
+  const duplicate = await deliverRefundWebhook(db, "webhook-test-secret", "evt_recurring_refund_duplicate");
+  assert.equal(first.status, 200);
+  assert.equal(duplicate.status, 200);
+  assert.equal(db.outbox.length, 1);
+  assert.ok(db.adjustment.statement_number);
 });
