@@ -1,4 +1,4 @@
-name: CIVIL AI local D1 Premium integration tests
+name: CIVIL AI local D1 Premium and Team isolation tests
 on:
   pull_request:
     branches: [main]
@@ -7,7 +7,9 @@ on:
       - "worker/premium.js"
       - "worker/premium-tools.js"
       - "worker/mix-design-material-trials.js"
+      - "worker/premium-project-sharing.js"
       - "tests/d1-premium-integration.test.mjs"
+      - "tests/d1-team-workspace-isolation.test.mjs"
       - "wrangler.d1-test.toml"
       - ".github/workflows/d1-premium-integration.yml"
   workflow_dispatch:
@@ -23,19 +25,16 @@ jobs:
           node-version: "22"
       - name: Apply all repository migrations to isolated local D1
         run: npx --yes wrangler@4.164.0 d1 migrations apply civil-ai-d1-integration-tests --local --config wrangler.d1-test.toml --persist-to .wrangler/d1-integration-state
-      - name: Run Premium quota, retry and Mix Design D1 integration tests
+      - name: Run Premium quota, retry, Mix Design and Team isolation D1 tests
         shell: bash
         run: |
           set -euo pipefail
-          # metadata.sqlite is Miniflare metadata, not the D1 SQL database.
           db_path="$(find .wrangler/d1-integration-state/v3/d1 -type f -name '*.sqlite' ! -name 'metadata.sqlite' -print -quit)"
           if [ -z "$db_path" ]; then
             echo "::error::Could not find the D1 SQL database file (metadata.sqlite is excluded)."
-            echo "Discovered SQLite files:"
             find .wrangler/d1-integration-state -type f -name '*.sqlite' -print || true
             exit 1
           fi
           echo "Using D1 SQLite database: $db_path"
-          echo "Tables in selected database:"
           node --input-type=module -e 'import {DatabaseSync} from "node:sqlite"; const d=new DatabaseSync(process.argv[1],{readOnly:true}); console.log(d.prepare("SELECT name FROM sqlite_master WHERE type = ? ORDER BY name").all("table")); d.close();' "$db_path"
-          D1_SQLITE_PATH="$db_path" node --test tests/d1-premium-integration.test.mjs
+          D1_SQLITE_PATH="$db_path" node --test tests/d1-premium-integration.test.mjs tests/d1-team-workspace-isolation.test.mjs
