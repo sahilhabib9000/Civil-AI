@@ -1,0 +1,25 @@
+name: CIVIL AI Real Engine PDF OCR Accuracy
+on:
+  pull_request:
+    branches: [main]
+    paths: ["premium-workspace.html","tests/real_engine_pdf_ocr_accuracy.browser.test.cjs",".github/workflows/real-engine-pdf-ocr-accuracy.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  real-engine-pdf-ocr:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install browser and drawing fixture dependencies
+        run: npm install --prefix /tmp/civil-ai-browser playwright@1.57.0 pdfkit sharp
+      - name: Install Chromium
+        run: /tmp/civil-ai-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Run real PDF.js and Tesseract.js OCR accuracy test
+        env:
+          NODE_PATH: /tmp/civil-ai-browser/node_modules
+        run: node --test tests/real_engine_pdf_ocr_accuracy.browser.test.cjs
