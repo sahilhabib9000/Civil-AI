@@ -1,0 +1,22 @@
+name: Premium quota and mix trial unit tests
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "tests/premium-quota-mix-trials.test.mjs"
+      - ".github/workflows/premium-quota-mix-trials.yml"
+      - "worker/premium-tools.js"
+      - "worker/premium.js"
+      - "worker/mix-design-material-trials.js"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test tests/premium-quota-mix-trials.test.mjs
