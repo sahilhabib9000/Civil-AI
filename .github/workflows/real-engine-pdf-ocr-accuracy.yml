@@ -2,7 +2,7 @@ name: CIVIL AI Real Engine PDF OCR Accuracy
 on:
   pull_request:
     branches: [main]
-    paths: ["premium-workspace.html","tests/real_engine_pdf_ocr_accuracy.browser.test.cjs",".github/workflows/real-engine-pdf-ocr-accuracy.yml"]
+    paths: ["premium-workspace.html","takeoff-geometry.js","takeoff-geometry-ui.js","tests/takeoff-geometry.test.mjs","tests/real_engine_pdf_ocr_accuracy.browser.test.cjs",".github/workflows/real-engine-pdf-ocr-accuracy.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,7 +19,7 @@ jobs:
         run: npm install --prefix /tmp/civil-ai-browser playwright@1.57.0 pdfkit sharp
       - name: Install Chromium
         run: /tmp/civil-ai-browser/node_modules/.bin/playwright install --with-deps chromium
-      - name: Run real PDF.js and Tesseract.js OCR accuracy test
+      - name: Run drawing scale, geometry and BOQ unit tests\n        run: node --test tests/takeoff-geometry.test.mjs\n      - name: Run real PDF.js and Tesseract.js OCR accuracy test
         env:
           NODE_PATH: /tmp/civil-ai-browser/node_modules
         run: node --test tests/real_engine_pdf_ocr_accuracy.browser.test.cjs
