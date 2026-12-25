@@ -27,14 +27,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # Wrangler also creates metadata.sqlite under v3/cache. That is NOT the D1 database.
-          # The actual SQLite database used by D1 lives under v3/d1.
-          db_path="$(find .wrangler/d1-integration-state/v3/d1 -type f -name '*.sqlite' -print -quit)"
+          # metadata.sqlite is Miniflare metadata, not the D1 SQL database.
+          db_path="$(find .wrangler/d1-integration-state/v3/d1 -type f -name '*.sqlite' ! -name 'metadata.sqlite' -print -quit)"
           if [ -z "$db_path" ]; then
-            echo "::error::Wrangler local D1 SQLite database was not created under v3/d1."
+            echo "::error::Could not find the D1 SQL database file (metadata.sqlite is excluded)."
             echo "Discovered SQLite files:"
             find .wrangler/d1-integration-state -type f -name '*.sqlite' -print || true
             exit 1
           fi
-          echo "Using isolated local D1 database: $db_path"
+          echo "Using D1 SQLite database: $db_path"
+          echo "Tables in selected database:"
+          node --input-type=module -e 'import {DatabaseSync} from "node:sqlite"; const d=new DatabaseSync(process.argv[1],{readOnly:true}); console.log(d.prepare("SELECT name FROM sqlite_master WHERE type = ? ORDER BY name").all("table")); d.close();' "$db_path"
           D1_SQLITE_PATH="$db_path" node --test tests/d1-premium-integration.test.mjs
