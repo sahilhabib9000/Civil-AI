@@ -465,6 +465,16 @@ document.getElementById("runTakeoffOcr").addEventListener("click",async()=>{
    preview.getContext("2d").drawImage(canvas,0,0,preview.width,preview.height);card.append(preview);
    const label=document.createElement("label");label.textContent="Recognized text — edit and verify against the drawing";label.style.display="block";
    const textArea=document.createElement("textarea");textArea.rows=7;textArea.maxLength=20000;textArea.style.width="100%";textArea.value=(recognized.data.text||"").trim();textArea.setAttribute("aria-label","OCR draft for PDF page "+pageNo);card.append(label,textArea);
+   const useText=document.createElement("button");useText.type="button";useText.textContent="Use selected text as item description";
+   useText.addEventListener("click",()=>{
+    const selected=textArea.value.slice(textArea.selectionStart,textArea.selectionEnd).trim();
+    if(!selected){status.textContent="Select text in the OCR draft first.";return}
+    document.getElementById("takeoffPage").value=String(pageNo);
+    document.getElementById("takeoffDescription").value=selected.slice(0,160);
+    document.getElementById("takeoffQuantity").value="";
+    status.textContent="Description copied from page "+pageNo+". Check the unit and enter the measured quantity manually.";
+    document.getElementById("takeoffQuantity").focus();
+   });card.append(useText);
    const confidence=document.createElement("p");confidence.className="muted";confidence.textContent="OCR confidence: "+Math.round(recognized.data.confidence||0)+"% · Not a verified measurement";card.append(confidence);
    results.append(card);canvas.width=0;canvas.height=0;
   }
