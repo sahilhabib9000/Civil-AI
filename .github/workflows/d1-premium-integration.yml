@@ -1,0 +1,36 @@
+name: CIVIL AI local D1 Premium integration tests
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "migrations/**"
+      - "worker/premium.js"
+      - "worker/premium-tools.js"
+      - "worker/mix-design-material-trials.js"
+      - "tests/d1-premium-integration.test.mjs"
+      - "wrangler.d1-test.toml"
+      - ".github/workflows/d1-premium-integration.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  local-d1-integration:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Apply all repository migrations to isolated local D1
+        run: npx --yes wrangler@4.164.0 d1 migrations apply civil-ai-d1-integration-tests --local --config wrangler.d1-test.toml --persist-to .wrangler/d1-integration-state
+      - name: Run Premium quota, retry and Mix Design D1 integration tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          db_path="$(find .wrangler/d1-integration-state -type f -name '*.sqlite' -print -quit)"
+          if [ -z "$db_path" ]; then
+            echo "::error::Wrangler local D1 SQLite database was not created."
+            exit 1
+          fi
+          echo "Using isolated local D1 database: $db_path"
+          D1_SQLITE_PATH="$db_path" node --test tests/d1-premium-integration.test.mjs
