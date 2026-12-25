@@ -12,7 +12,7 @@ function install(card){
  if(!canvas||!textArea)return;
  card.dataset.geometryReady="true";
  const panel=document.createElement("div");panel.className="item";panel.style.marginTop="10px";
- panel.innerHTML='<strong>Scale calibration & drawing measurements</strong><p class="muted">Click points on the drawing preview. Calibrate with a known printed dimension before measuring. OCR-derived dimensions and BOQ rows remain review drafts.</p><div class="grid"><div class="field"><label>Known distance</label><input type="number" min="0.001" step="any" value="5" data-known-length></div><div class="field"><label>Unit</label><select data-known-unit><option value="m">m</option><option value="mm">mm</option><option value="cm">cm</option></select></div></div><div class="grid"><button type="button" data-mode="calibrate">Calibrate scale (2 clicks)</button><button type="button" data-mode="line">Measure line (2 clicks)</button><button type="button" data-mode="area">Measure area (3+ clicks)</button><button type="button" data-finish-area>Finish area</button></div><div class="grid"><button type="button" data-extract>Extract dimension labels from OCR</button><button type="button" data-boq>Generate BOQ quantity draft</button></div><p class="muted" data-status>Scale not calibrated. Select a mode above.</p><div data-measures class="result"></div><div data-dimensions class="result"></div><div data-boq-list class="result"></div><button type="button" data-export hidden>Export BOQ draft CSV</button>';
+ panel.innerHTML='<strong>Scale calibration & drawing measurements</strong><p class="muted">Click points on the drawing preview. Calibrate with a known printed dimension before measuring. OCR-derived dimensions and BOQ rows remain review drafts.</p><div class="grid"><div class="field"><label>Known distance</label><input type="number" min="0.001" step="any" value="5" data-known-length></div><div class="field"><label>Unit</label><select data-known-unit><option value="m">m</option><option value="mm">mm</option><option value="cm">cm</option></select></div></div><div class="grid"><button type="button" data-mode="calibrate">Calibrate scale (2 clicks)</button><button type="button" data-mode="line">Measure line (2 clicks)</button><button type="button" data-mode="area">Measure area (3+ clicks)</button><button type="button" data-finish-area>Finish area</button></div><div class="grid"><button type="button" data-extract>Extract dimension labels from OCR</button><button type="button" data-boq>Generate BOQ quantity draft</button></div><p class="muted" data-status>Scale not calibrated. Select a mode above.</p><div data-measures class="result"></div><div data-dimensions class="result"></div><div data-boq-list class="result"></div><button type="button" data-add-boq hidden>Add draft rows to BOQ Generator</button><button type="button" data-export hidden>Export BOQ draft CSV</button>';
  card.append(panel);
  const status=panel.querySelector("[data-status]"),measures=panel.querySelector("[data-measures]"),dimensionsBox=panel.querySelector("[data-dimensions]"),boqBox=panel.querySelector("[data-boq-list]"),known=panel.querySelector("[data-known-length]"),unit=panel.querySelector("[data-known-unit]"),exportButton=panel.querySelector("[data-export]");
  let mode="",points=[],scale=null,dimensionRows=[],boqRows=[],measureRows=[];
@@ -50,7 +50,22 @@ function install(card){
   if(!dimensionRows.length){note("Extract dimension labels first.");return}
   boqRows=generateBoqSuggestions(dimensionRows).concat(measureRows);
   boqBox.textContent=boqRows.map(x=>"Page "+x.page_number+" · "+x.description+": "+x.quantity+" "+x.unit+" · REVIEW REQUIRED").join("\n");
-  exportButton.hidden=!boqRows.length;note(boqRows.length+" draft quantity row(s) prepared. No wall, slab, concrete or reinforcement quantity is inferred without its required section/detail inputs.");
+  exportButton.hidden=!boqRows.length;addBoqButton.hidden=!boqRows.length;note(boqRows.length+" draft quantity row(s) prepared. No wall, slab, concrete or reinforcement quantity is inferred without its required section/detail inputs.");
+ });
+ addBoqButton.addEventListener("click",()=>{
+  const rows=document.getElementById("boqRows");
+  for(const item of boqRows){
+   if(rows.querySelectorAll(".item").length>=100){note("BOQ Generator limit reached (100 rows). Remaining draft rows were not added.");break}
+   window.addBoqRow();
+   const row=rows.lastElementChild;
+   row.querySelector('[data-k="description"]').value=item.description;
+   row.querySelector('[data-k="quantity"]').value=String(item.quantity);
+   row.querySelector('[data-k="unit"]').value=item.unit;
+   row.querySelector('[data-k="rate"]').value="0";
+  }
+  document.querySelector('[data-tab="boq"]').click();
+  document.getElementById("boq").scrollIntoView({behavior:"smooth",block:"start"});
+  note("Draft rows copied into BOQ Generator with rate 0. Enter actual rates and verify every quantity before generating the priced BOQ.");
  });
  exportButton.addEventListener("click",()=>downloadCsv([["Page","Description","Quantity","Unit","Source","Review Required"],...boqRows.map(x=>[x.page_number,x.description,x.quantity,x.unit,x.source,"YES"])]));
 }
