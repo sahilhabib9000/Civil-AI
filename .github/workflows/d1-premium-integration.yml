@@ -37,4 +37,5 @@ jobs:
           fi
           echo "Using D1 SQLite database: $db_path"
           node --input-type=module -e 'import {DatabaseSync} from "node:sqlite"; const d=new DatabaseSync(process.argv[1],{readOnly:true}); console.log(d.prepare("SELECT name FROM sqlite_master WHERE type = ? ORDER BY name").all("table")); d.close();' "$db_path"
-          D1_SQLITE_PATH="$db_path" node --test tests/d1-premium-integration.test.mjs tests/d1-team-workspace-isolation.test.mjs
+          # These tests share one local SQLite file; run serially to avoid SQLITE_BUSY locks.
+          D1_SQLITE_PATH="$db_path" node --test --test-concurrency=1 tests/d1-premium-integration.test.mjs tests/d1-team-workspace-isolation.test.mjs
