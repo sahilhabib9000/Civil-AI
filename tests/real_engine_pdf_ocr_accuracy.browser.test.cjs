@@ -17,12 +17,11 @@ test("real PDF.js and Tesseract.js OCR recognise known raster dimensions and com
  await page.locator("#takeoffPage").fill("1");await page.locator("#takeoffDescription").fill("Bedroom 1 floor area (verified manual measurement)");await page.locator("#takeoffQuantity").fill("20");await page.locator("#takeoffUnit").selectOption({label:"m²"});await page.locator("#addTakeoffItem").click();await page.getByText("Bedroom 1 floor area (verified manual measurement)",{exact:false}).waitFor();await page.locator("#calculateTakeoff").click();const result=await page.locator("#takeoffResult").innerText();assert.match(result,/20/);assert.match(result,/m²/);assert.equal(takeoffRequest.page_count,1);assert.equal(takeoffRequest.pages[0].page_number,1);assert.deepEqual(takeoffRequest.pages[0].items,[{description:"Bedroom 1 floor area (verified manual measurement)",quantity:20,unit:"m²"}]);
  await page.locator("#takeoffOcrPagesResult [data-mode=calibrate]").waitFor({timeout:10000});
  const preview=page.locator("#takeoffOcrPagesResult canvas").first();
- const rect=await preview.boundingBox();
  await page.locator("#takeoffOcrPagesResult [data-known-length]").fill("5");
  await page.locator("#takeoffOcrPagesResult [data-mode=calibrate]").click();
- await page.mouse.click(rect.x+20,rect.y+20);await page.mouse.click(rect.x+120,rect.y+20);
+ await preview.click({position:{x:20,y:20}});await preview.click({position:{x:120,y:20}});
  await page.locator("#takeoffOcrPagesResult [data-mode=line]").click();
- await page.mouse.click(rect.x+20,rect.y+60);await page.mouse.click(rect.x+120,rect.y+60);
+ await preview.click({position:{x:20,y:60}});await preview.click({position:{x:120,y:60}});
  await page.getByText(/Line length:/).waitFor();
  await page.locator("#takeoffOcrPagesResult [data-extract]").click();
  await page.locator("#takeoffOcrPagesResult [data-boq]").click();
