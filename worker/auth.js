@@ -220,8 +220,27 @@ export async function handleAuthRequest(request, env, origin) {
     if (!EMAIL_RE.test(email) || email.length > 254 || password.length < 12 || password.length > 128) {
       return response({ error: "Enter a valid email and a password of 12–128 characters." }, 400, origin);
     }
-    const existing = await env.DB.prepare("SELECT id FROM users WHERE email = ? LIMIT 1").bind(email).first();
-    if (existing) return response({ error: "Unable to create account with those details." }, 409, origin);
+    const existing = await env.DB.prepare("SELECT id, email_verified FROM users WHERE email = ? LIMIT 1").bind(email).first();
+    if (existing) {
+      // A previous registration may have created the account but the user may
+      // have missed the verification email. Never replace its password or data.
+      if (Number(existing.email_verified) !== 1 && env?.RESEND_API_KEY && env?.EMAIL_FROM) {
+        try {
+          const emailResult = await issueVerification(env.DB, env, existing.id, email);
+          console.log("CIVIL AI existing-account verification retry", {
+            emailSent: Boolean(emailResult?.emailSent),
+            providerStatus: emailResult?.providerStatus ?? null
+          });
+        } catch (error) {
+          console.error("CIVIL AI existing-account verification retry failed:", {
+            name: error instanceof Error ? error.name : "UnknownError"
+          });
+        }
+      }
+      return response({
+        message: "If an unverified account exists, a verification email has been sent. If your email is already verified, sign in instead."
+      }, 200, origin);
+    }
     const salt = crypto.getRandomValues(new Uint8Array(16));
     const saltHex = bytesToHex(salt);
     const passwordHash = await derivePasswordHash(password, saltHex);
