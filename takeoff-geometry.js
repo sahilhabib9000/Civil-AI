@@ -46,14 +46,26 @@ export function parseArchitecturalLengthToMetres(label) {
 }
 export function extractDimensionLabels(text, pageNumber = 1, ocrConfidence = null) {
   const source = String(text || "").replace(/[×*]/g, "x").replace(/,/g, ".");
-  const token = "(?:\\d{1,4}(?:\\.\\d{1,3})?\\s*(?:'|ft|feet)(?:\\s*-?\\s*\\d{1,2}(?:\\.\\d+)?\\s*(?:\\\"|in|inch|inches)?)?|\\d{1,4}(?:\\.\\d{1,3})?\\s*(?:mm|cm|m|met(?:er|re)s?))";
-  // Allow the unit on the second value to apply to the first (e.g. 6.00 x 4.00 m).
-  const pattern = new RegExp("(?:\\b(?:DIM(?:ENSION)?S?\\s*)?)?(" + token + ")\\s*x\\s*(" + token + ")","gi");
+  // A number may omit its unit only when the paired metric value supplies it.
+  // Feet-inch values remain explicitly marked so bare architectural numbers are never guessed.
+  const number = "\\d{1,4}(?:\\.\\d{1,3})?";
+  const feet = number + "\\s*(?:'|ft|feet)(?:\\s*-?\\s*\\d{1,2}(?:\\.\\d+)?\\s*(?:\\"|in|inch|inches)?)?";
+  const metric = number + "\\s*(?:mm|cm|m|met(?:er|re)s?)?";
+  const pairPattern = new RegExp("(" + feet + "|" + metric + ")\\s*x\\s*(" + feet + "|" + metric + ")", "gi");
+  const metricUnit = /\\s*(mm|cm|m|met(?:er|re)s?)$/i;
   const found = [];
-  for (const match of source.matchAll(pattern)) {
-    let left = match[1], right = match[2];
-    const rightMetric = right.match(/\\s*(mm|cm|m|met(?:er|re)s?)$/i);
-    if (rightMetric && !/\\s*(mm|cm|m|met(?:er|re)s?)$/i.test(left)) left += " " + rightMetric[1];
+  for (const match of source.matchAll(pairPattern)) {
+    let left = match[1].trim(), right = match[2].trim();
+    const leftMetric = metricUnit.test(left), rightMetric = metricUnit.test(right);
+    const leftFeet = /(?:'|ft|feet)/i.test(left), rightFeet = /(?:'|ft|feet)/i.test(right);
+    // Only metric pairs may inherit a missing unit; never mix metric and imperial.
+    if (leftFeet || rightFeet) {
+      if (!(leftFeet && rightFeet)) continue;
+    } else {
+      if (!leftMetric && !rightMetric) continue;
+      if (leftMetric && !rightMetric) right += " " + left.match(metricUnit)[1];
+      if (rightMetric && !leftMetric) left += " " + right.match(metricUnit)[1];
+    }
     const width = parseArchitecturalLengthToMetres(left), length = parseArchitecturalLengthToMetres(right);
     if (!(width > 0 && length > 0 && width <= 500 && length <= 500)) continue;
     const key = width.toFixed(3) + "x" + length.toFixed(3);
