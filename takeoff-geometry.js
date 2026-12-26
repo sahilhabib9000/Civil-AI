@@ -33,12 +33,24 @@ export function polygonArea(points, scale) {
   }
   return { squareMetres: Math.abs(twiceArea) / 2 * scale.metresPerPixel ** 2, unit: "m²", method: "calibrated_polygon_area" };
 }
+export function parseArchitecturalLengthToMetres(label) {
+  if (typeof label !== "string") return null;
+  const value=label.trim().replace(/[′’]/g,"'").replace(/[″”]/g,'"').replace(/\s+/g," ");
+  const metric=value.match(/^(\d+(?:\.\d+)?)\s*(mm|cm|m)$/i);
+  if(metric) return Number(metric[1])*({mm:0.001,cm:0.01,m:1}[metric[2].toLowerCase()]);
+  const ftIn=value.match(/^(\d+(?:\.\d+)?)\s*(?:'|ft|feet)(?:\s*-?\s*(\d+(?:\.\d+)?)\s*(?:"|in|inch|inches)?)?$/i);
+  if(!ftIn) return null;
+  const feet=Number(ftIn[1]),inches=Number(ftIn[2]||0);
+  if(inches>=12) return null;
+  return feet*0.3048+inches*0.0254;
+}
 export function extractDimensionLabels(text, pageNumber = 1, ocrConfidence = null) {
   const source = String(text || "").replace(/[×*]/g, "x").replace(/,/g, ".");
-  const pattern = /(?:\b(?:DIM(?:ENSION)?S?\s*)?)?(\d{1,4}(?:\.\d{1,3})?)\s*(?:m|met(?:er|re)s?)?\s*x\s*(\d{1,4}(?:\.\d{1,3})?)\s*(m|met(?:er|re)s?)\b/gi;
+  const token = "(?:\\d{1,4}(?:\\.\\d{1,3})?\\s*(?:'|ft|feet)(?:\\s*-?\\s*\\d{1,2}(?:\\.\\d+)?\\s*(?:\\\"|in|inch|inches)?)?|\\d{1,4}(?:\\.\\d{1,3})?\\s*(?:mm|cm|m|met(?:er|re)s?))";
+  const pattern = new RegExp("(?:\\b(?:DIM(?:ENSION)?S?\\s*)?)?(" + token + ")\\s*x\\s*(" + token + ")","gi");
   const found = [];
   for (const match of source.matchAll(pattern)) {
-    const width = Number(match[1]), length = Number(match[2]);
+    const width = parseArchitecturalLengthToMetres(match[1]), length = parseArchitecturalLengthToMetres(match[2]);
     if (!(width > 0 && length > 0 && width <= 500 && length <= 500)) continue;
     const key = width.toFixed(3) + "x" + length.toFixed(3);
     if (found.some(item => item.key === key)) continue;
