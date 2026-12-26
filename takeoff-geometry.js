@@ -47,10 +47,14 @@ export function parseArchitecturalLengthToMetres(label) {
 export function extractDimensionLabels(text, pageNumber = 1, ocrConfidence = null) {
   const source = String(text || "").replace(/[×*]/g, "x").replace(/,/g, ".");
   const token = "(?:\\d{1,4}(?:\\.\\d{1,3})?\\s*(?:'|ft|feet)(?:\\s*-?\\s*\\d{1,2}(?:\\.\\d+)?\\s*(?:\\\"|in|inch|inches)?)?|\\d{1,4}(?:\\.\\d{1,3})?\\s*(?:mm|cm|m|met(?:er|re)s?))";
+  // Allow the unit on the second value to apply to the first (e.g. 6.00 x 4.00 m).
   const pattern = new RegExp("(?:\\b(?:DIM(?:ENSION)?S?\\s*)?)?(" + token + ")\\s*x\\s*(" + token + ")","gi");
   const found = [];
   for (const match of source.matchAll(pattern)) {
-    const width = parseArchitecturalLengthToMetres(match[1]), length = parseArchitecturalLengthToMetres(match[2]);
+    let left = match[1], right = match[2];
+    const rightMetric = right.match(/\\s*(mm|cm|m|met(?:er|re)s?)$/i);
+    if (rightMetric && !/\\s*(mm|cm|m|met(?:er|re)s?)$/i.test(left)) left += " " + rightMetric[1];
+    const width = parseArchitecturalLengthToMetres(left), length = parseArchitecturalLengthToMetres(right);
     if (!(width > 0 && length > 0 && width <= 500 && length <= 500)) continue;
     const key = width.toFixed(3) + "x" + length.toFixed(3);
     if (found.some(item => item.key === key)) continue;
