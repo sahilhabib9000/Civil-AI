@@ -8,8 +8,8 @@ export function calibrateDrawingScale(pointA, pointB, realLength, unit = "m") {
   if (!Number.isFinite(pixels) || pixels <= 0 || !Number.isFinite(length) || length <= 0) {
     throw new Error("Choose two different calibration points and enter a positive known length.");
   }
-  if (unit !== "m" && unit !== "mm" && unit !== "cm") throw new Error("Unsupported calibration unit.");
-  const metres = unit === "mm" ? length / 1000 : unit === "cm" ? length / 100 : length;
+  if (!["m","mm","cm","ft","in"].includes(unit)) throw new Error("Unsupported calibration unit.");
+  const metres = unit === "mm" ? length / 1000 : unit === "cm" ? length / 100 : unit === "ft" ? length * 0.3048 : unit === "in" ? length * 0.0254 : length;
   return { metresPerPixel: metres / pixels, pixelsPerMetre: pixels / metres, source: "user_calibrated", unit: "m" };
 }
 export function distance(a, b) {
