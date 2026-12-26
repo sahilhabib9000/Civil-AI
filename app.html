@@ -403,7 +403,7 @@ body{background:var(--lux-bg)!important;color:var(--lux-text)!important;font-fam
   <div class="process-steps"><article><span>01</span><h3>Understand</h3><p>Clarify your project, site conditions and engineering goals.</p></article><article><span>02</span><h3>Design</h3><p>Develop the design with connected engineering tools.</p></article><article><span>03</span><h3>Build</h3><p>Coordinate quantities, structure and project delivery.</p></article><article><span>04</span><h3>Handover</h3><p>Bring the completed project information together.</p></article></div>
 </section>
 <section class="lux-section contact-section" id="contact">
-  <div class="lux-kicker">04 / START A PROJECT</div><div class="contact-line"><h2>What would you<br><em>like to build?</em></h2><a href="premium-workspace.html">Enter CIVIL AI <span>↗</span></a></div><p>Tell us about your next project and the engineering support you need.</p><form class="lux-contact-form" action="mailto:hello@civil-ai.pages.dev" method="post" enctype="text/plain"><label>Name<input name="name" autocomplete="name" required></label><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Project type<input name="project" placeholder="Residential, commercial, infrastructure..."></label><label>What would you like to build?<textarea name="message" rows="4" required></textarea></label><button type="submit">Send project enquiry ↗</button></form>
+  <div class="lux-kicker">04 / START A PROJECT</div><div class="contact-line"><h2>What would you<br><em>like to build?</em></h2><a href="premium-workspace.html">Enter CIVIL AI <span>↗</span></a></div><p>Tell us about your next project and the engineering support you need.</p><form class="lux-contact-form" action="mailto:hello@civil-ai.pages.dev" method="post" enctype="text/plain"><label for="contactName">Name<input id="contactName" name="name" autocomplete="name" required></label><label for="contactEmail">Email<input id="contactEmail" name="email" type="email" autocomplete="email" required></label><label for="contactProject">Project type<input id="contactProject" name="project" placeholder="Residential, commercial, infrastructure..."></label><label for="contactMessage">What would you like to build?<textarea id="contactMessage" name="message" rows="4" required></textarea></label><button type="submit">Send project enquiry ↗</button></form>
 </section>
 <section class="tools-scene engineering-showcase" id="tools">
   <div class="showcase-heading"><div><small>04 / OPEN ACCESS · ALWAYS FREE</small><h2>Everyday engineering.<br><em>Built in 3D.</em></h2></div><p>Explore each free tool through a live, animated engineering model. Open a calculator or ask the AI assistant—no registration required.</p></div>
@@ -1502,10 +1502,9 @@ document.addEventListener("input", function(event) {
 });
 </script>
 
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" defer></script>
 <script>
-(()=> {
+window.addEventListener("load",()=>{(()=> {
  const canvas=document.getElementById('construction3d'),slider=document.getElementById('buildScrubber');
  const title=document.getElementById('buildStageName'),meta=document.getElementById('buildStageMeta');
  if(!canvas||!window.THREE)return;
@@ -1740,7 +1739,7 @@ document.addEventListener("input", function(event) {
  /* Single Render presentation: no alternate view controls. */
  setViewMode('render',false);setProgress(0);
  function animate(now){requestAnimationFrame(animate);if(!manual){const elapsed=now-start;progress=setProgress(Math.min(100,(elapsed/duration)*100))}renderer.render(scene,camera)}requestAnimationFrame(animate);
-})();
+})();});
 </script>
 
 </body>
