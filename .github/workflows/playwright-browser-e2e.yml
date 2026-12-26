@@ -1,0 +1,44 @@
+name: CIVIL AI Production Playwright Browser E2E
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "account.html"
+      - "verify-email.html"
+      - "tests/playwright-account-ui.spec.mjs"
+      - ".github/workflows/playwright-browser-e2e.yml"
+  push:
+    branches: [main]
+    paths:
+      - "account.html"
+      - "verify-email.html"
+      - "tests/playwright-account-ui.spec.mjs"
+      - ".github/workflows/playwright-browser-e2e.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: civil-ai-playwright-browser-e2e
+  cancel-in-progress: true
+
+jobs:
+  browser-e2e:
+    name: Production account and verification UI (read-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          npm install --no-save @playwright/test
+          npx playwright install --with-deps chromium
+      - name: Run production browser E2E
+        env:
+          CIVIL_AI_BASE_URL: https://civil-ai.pages.dev
+        run: npx playwright test tests/playwright-account-ui.spec.mjs --reporter=line
