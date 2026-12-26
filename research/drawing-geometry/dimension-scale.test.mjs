@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {proposeScale} from './dimension-scale.mjs';
+const d=(label,x)=>({label,line:[0,0,x,0]});
+assert.equal(proposeScale([]).status,'manual_required');
+assert.equal(proposeScale([d('5000 mm',100),d('10 m',200)]).metresPerPixel,0.05);
+assert.equal(proposeScale([d('5000 mm',100),d('10 m',100)]).status,'conflict');
+assert.equal(proposeScale([d('5000',100)]).status,'manual_required');
+assert.equal(proposeScale([d('0 m',100)]).status,'manual_required');
+assert.equal(proposeScale([d('250 cm',50)]).status,'review_required');
+assert.throws(()=>proposeScale(null));
+console.log('Dimension scale tests passed');
