@@ -1,0 +1,12 @@
+name: OCR dimension matching
+on: [pull_request, workflow_dispatch]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node research/drawing-geometry/dimension-scale.test.mjs
+      - run: node research/drawing-geometry/ocr-line-match.test.mjs
