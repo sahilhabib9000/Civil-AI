@@ -22,7 +22,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .actions{text-align:center;margin-top:18px;display:flex;gap:20px;justify-content:center;flex-wrap:wrap}
 @media(max-width:560px){header{padding:16px 4%}.plan{padding:20px}}
 </style>
-<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
 </head>
 <body>
 <header><div class="brand">CIVIL AI</div><nav><a href="index.html">Home</a>　<a href="account.html">Account</a>　<a href="dashboard.html">Dashboard</a></nav></header>
@@ -30,96 +30,12 @@ button:disabled{opacity:.55;cursor:not-allowed}
 <div class="intro"><div class="eyebrow">CIVIL AI MEMBERSHIP</div><h1>Choose your Premium Plan</h1><p>Professional tools and monthly usage limits for civil-engineering workflows.</p></div>
 <div class="actions"><a href="#plans">View plans ↓</a><a href="account.html">Sign in / Create account</a></div>
 <div id="plans" class="plans">
-<article class="plan"><h2>Individual</h2><div class="price">₹599 <small>/ 30 days</small></div><p class="muted">For independent engineers.</p><ul><li>1 BOQ generation</li><li>1 project report</li><li>2 mix designs</li><li>10 drawing/PDF pages</li><li>1 cost estimate</li><li>1 structural analysis run</li><li>1 active project</li></ul><button data-plan="individual">Choose Individual</button></article>
-<article class="plan featured"><h2>Professional</h2><div class="price">₹1,299 <small>/ 30 days</small></div><p class="muted">For regular professional work.</p><ul><li>3 BOQ generations</li><li>2 project reports</li><li>5 mix designs</li><li>50 drawing/PDF pages</li><li>3 cost estimates</li><li>3 structural analysis runs</li><li>3 active projects</li></ul><button data-plan="professional">Choose Professional</button></article>
-<article class="plan"><h2>Engineering Team</h2><div class="price">₹2,999 <small>/ 30 days</small></div><p class="muted">For small engineering teams.</p><ul><li>10 BOQ generations</li><li>6 project reports</li><li>15 mix designs</li><li>150 drawing/PDF pages</li><li>10 cost estimates</li><li>10 structural analysis runs</li><li>Up to 5 seats; 10 active projects</li></ul><button data-plan="team">Choose Team</button></article>
+<article class="plan"><h2>Individual</h2><div class="price">₹599 <small>/ 30 days</small></div><p class="muted">For independent engineers.</p><ul><li>1 BOQ generation</li><li>1 project report</li><li>2 mix designs</li><li>10 drawing/PDF pages</li><li>1 cost estimate</li><li>1 structural analysis run</li><li>1 active project</li></ul><button type="button" disabled>Premium access not yet open</button></article>
+<article class="plan featured"><h2>Professional</h2><div class="price">₹1,299 <small>/ 30 days</small></div><p class="muted">For regular professional work.</p><ul><li>3 BOQ generations</li><li>2 project reports</li><li>5 mix designs</li><li>50 drawing/PDF pages</li><li>3 cost estimates</li><li>3 structural analysis runs</li><li>3 active projects</li></ul><button type="button" disabled>Premium access not yet open</button></article>
+<article class="plan"><h2>Engineering Team</h2><div class="price">₹2,999 <small>/ 30 days</small></div><p class="muted">For small engineering teams.</p><ul><li>10 BOQ generations</li><li>6 project reports</li><li>15 mix designs</li><li>150 drawing/PDF pages</li><li>10 cost estimates</li><li>10 structural analysis runs</li><li>Up to 5 seats; 10 active projects</li></ul><button type="button" disabled>Premium access not yet open</button></article>
 </div>
-<div id="status" role="status" aria-live="polite">Checking account and payment service…</div>
-<div id="subscriptionStatus" class="notice" role="status" aria-live="polite">Checking subscription status…</div>
-<div class="notice"><label><input id="recurringConsent" type="checkbox"> I authorize CIVIL AI to start a monthly recurring subscription through Razorpay Test Mode. I understand that the selected plan amount may be charged on each billing cycle until I cancel. I can request cancellation from this page.</label></div>
-<button id="cancelSubscription" type="button" hidden>Cancel future renewals</button>
-<p class="notice"><strong>Test mode:</strong> Checkout is connected to Razorpay Test Mode. No real payment should be made or captured. Use only Razorpay's official test payment details. Access is enabled only after the backend verifies the captured payment. Monthly recurring billing is being introduced in Razorpay Test Mode. A subscription begins only after provider authorization and verified webhook confirmation. Do not use live payment credentials. Existing one-time test orders remain supported.<br><br>Plan quotas are monthly allowances. Structural analysis and mix-design outputs are engineering aids, not certified designs, laboratory test results or professional sign-off. Applicable taxes, if any, are not included in displayed prices.</p>
+<div id="status" role="status" aria-live="polite">Premium checkout is not open yet. CIVIL AI is launching its free tools first. Paid plans will become available after billing, invoices, refunds and customer-support arrangements are ready. No payment can be made from this page at present.</div>
+<p class="notice">The plans and prices shown are planned offerings, not an active purchase invitation. AI Engineering Assistant and the free calculators remain available without Premium registration. Premium features are not available for new paid subscriptions during this initial public launch. Structural analysis and mix-design outputs are engineering aids, not certified designs, laboratory test results or professional sign-off.</p>
 </main>
-<script>
-const API="";
-const statusBox=document.getElementById("status");
-function say(message){statusBox.textContent=message}
-async function api(path,body){
- const response=await fetch(API+path,{method:body===undefined?"GET":"POST",credentials:"include",headers:body===undefined?{}:{"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body)});
- let data={};try{data=await response.json()}catch{}
- if(!response.ok)throw new Error(data.error||"Request failed. Please try again.");
- return data;
-}
-let signedIn=false;
-const subscriptionBox=document.getElementById("subscriptionStatus");
-const consent=document.getElementById("recurringConsent");
-const cancelButton=document.getElementById("cancelSubscription");
-let currentSubscription=null;
-async function refreshSubscription(){
- try{
-  const data=await api("/api/payments/subscription/status");
-  currentSubscription=data.subscription||null;
-  if(!currentSubscription){subscriptionBox.textContent="No recurring subscription is registered on this account.";cancelButton.hidden=true;return;}
-  const sub=currentSubscription;
-  const endText=sub.current_end?new Date(sub.current_end*1000).toLocaleString():"not yet supplied by Razorpay";
-  subscriptionBox.textContent="Subscription: "+sub.plan_name+" · Status: "+sub.status+" · Current period ends: "+endText+(sub.cancel_at_cycle_end?" · Renewal cancellation requested.":"");
-  cancelButton.hidden=!["created","authenticated","active","pending","halted","paused"].includes(sub.status)||sub.cancel_at_cycle_end;
- }catch(error){subscriptionBox.textContent="Subscription status is temporarily unavailable: "+error.message;}
-}
-(async()=>{
- try{const data=await api("/api/auth/me");signedIn=Boolean(data.user&&data.user.email_verified);say(signedIn?"Your verified account is ready. Select a plan and authorize monthly recurring billing in Test Mode.":data.user?"Your email is not verified. Verify it before subscribing to Premium.":"Please sign in with your verified CIVIL AI account before checkout.");}
- catch(error){say("Account check: "+error.message+" Sign in before checkout.");}
- await refreshSubscription();
-})();
-async function startCheckout(planId,button){
- if(!consent.checked){say("Please read and accept the monthly recurring billing authorization before continuing.");consent.focus();return;}
- button.disabled=true;const old=button.textContent;button.textContent="Preparing subscription…";
- try{
-  const account=await api("/api/auth/me");
-  if(!account.user){say("Please sign in first. After signing in, return to this Premium page.");window.location.href="account.html";return;}
-  if(!account.user.email_verified){say("Email verification is required. Verify your account, then return here.");return;}
-  if(account.premium_access){throw new Error("This account already has active Premium access. A second recurring subscription cannot be started until it expires.");}
-  if(typeof Razorpay!=="function")throw new Error("Razorpay Checkout could not load. Refresh the page and try again.");
-  const sub=await api("/api/payments/subscription/create",{plan_id:planId});
-  if(sub.mode!=="test"||!sub.key_id||!sub.subscription_id)throw new Error("The server did not return a valid Test Mode subscription.");
-  const checkout=new Razorpay({
-   key:sub.key_id,subscription_id:sub.subscription_id,
-   name:"CIVIL AI",description:sub.plan.name+" · Monthly recurring subscription (Test Mode)",
-   prefill:{email:account.user.email},
-   notes:{plan_id:planId,environment:"TEST",billing:"monthly"},
-   theme:{color:"#0284c7"},
-   handler:async function(payment){
-    say("Razorpay returned the subscription authorization. Verifying the signature and provider status…");
-    try{
-     const verified=await api("/api/payments/subscription/verify",{
-      razorpay_subscription_id:payment.razorpay_subscription_id||sub.subscription_id,
-      razorpay_payment_id:payment.razorpay_payment_id,
-      razorpay_signature:payment.razorpay_signature
-     });
-     say(verified.premium_access
-       ?"TEST MODE SUBSCRIPTION VERIFIED. Premium access is active."
-       :"Subscription authorization was verified. Premium access will begin after Razorpay confirms activation by webhook.");
-     await refreshSubscription();
-    }catch(error){say("Checkout returned a response but server verification did not complete: "+error.message+". Do not create another subscription until this one is checked.");}
-   },
-   modal:{ondismiss:function(){say("Checkout closed. Subscription access is not granted until Razorpay authorization and webhook verification succeed.");}}
-  });
-  checkout.on("payment.failed",function(response){say("Test subscription authorization failed or was cancelled: "+(response.error&&response.error.description?response.error.description:"Please check status before retrying."));});
-  checkout.open();
-  say("Razorpay Test Mode subscription checkout opened. Review the monthly mandate details before authorizing.");
- }catch(error){say(error.message)}
- finally{button.disabled=false;button.textContent=old}
-}
-cancelButton.addEventListener("click",async()=>{
- if(!currentSubscription||!confirm("Cancel future monthly renewals? Your already-paid period should remain available until its end."))return;
- cancelButton.disabled=true;
- try{
-  const result=await api("/api/payments/subscription/cancel",{subscription_id:currentSubscription.id});
-  say(result.message||"Renewal cancellation requested.");
-  await refreshSubscription();
- }catch(error){say(error.message)}
- finally{cancelButton.disabled=false}
-});
-document.querySelectorAll("[data-plan]").forEach(button=>button.addEventListener("click",()=>startCheckout(button.dataset.plan,button)));
-</script>
+
 </body></html>
