@@ -49,7 +49,7 @@ export function extractDimensionLabels(text, pageNumber = 1, ocrConfidence = nul
   // A number may omit its unit only when the paired metric value supplies it.
   // Feet-inch values remain explicitly marked so bare architectural numbers are never guessed.
   const number = "\\d{1,4}(?:\\.\\d{1,3})?";
-  const feet = number + "\\s*(?:'|ft|feet)(?:\\s*-?\\s*\\d{1,2}(?:\\.\\d+)?\\s*(?:["]|in|inch|inches)?)?";
+  const feet = number + "\\s*(?:'|ft|feet)(?:\\s*-?\\s*\\d{1,2}(?:\\.\\d+)?\\s*(?:\\x22|in|inch|inches)?)?";
   const metric = number + "\\s*(?:mm|cm|m|met(?:er|re)s?)?";
   const pairPattern = new RegExp("(" + feet + "|" + metric + ")\\s*x\\s*(" + feet + "|" + metric + ")", "gi");
   const metricUnit = /(mm|cm|m|met(?:er|re)s?)$/i;
