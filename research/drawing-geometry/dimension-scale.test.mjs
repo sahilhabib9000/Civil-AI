@@ -9,7 +9,7 @@ assert.equal(proposeScale([d('0 m',100)]).status,'manual_required');
 assert.equal(proposeScale([d('250 cm',50)]).status,'review_required');
 assert.equal(parseArchitecturalLength("34'-0\""),10.3632);
 assert.equal(parseArchitecturalLength("11'-4\""),3.4544);
-assert.equal(parseArchitecturalLength("5 ft 6 in"),1.6764);
+assert.ok(Math.abs(parseArchitecturalLength("5 ft 6 in")-1.6764)<1e-10);
 assert.equal(parseArchitecturalLength("34′-0″"),10.3632);
 assert.equal(parseArchitecturalLength("5'-14\""),null);
 assert.equal(proposeScale([d("34'-0\"",200),d("17'-0\"",100)]).status,'review_required');
