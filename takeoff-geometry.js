@@ -52,7 +52,7 @@ export function extractDimensionLabels(text, pageNumber = 1, ocrConfidence = nul
   const feet = number + "\\s*(?:'|ft|feet)(?:\\s*-?\\s*\\d{1,2}(?:\\.\\d+)?\\s*(?:\\"|in|inch|inches)?)?";
   const metric = number + "\\s*(?:mm|cm|m|met(?:er|re)s?)?";
   const pairPattern = new RegExp("(" + feet + "|" + metric + ")\\s*x\\s*(" + feet + "|" + metric + ")", "gi");
-  const metricUnit = /\\s*(mm|cm|m|met(?:er|re)s?)$/i;
+  const metricUnit = /(mm|cm|m|met(?:er|re)s?)$/i;
   const found = [];
   for (const match of source.matchAll(pairPattern)) {
     let left = match[1].trim(), right = match[2].trim();
