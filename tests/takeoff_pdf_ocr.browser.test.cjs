@@ -25,6 +25,7 @@ window.pdfjsLib = {
 const ocrStub = `
 window.Tesseract = {
   createWorker: async () => ({
+    setParameters: async () => {},
     recognize: async () => ({ data: { text: "DRAWING NOTE\\nCONCRETE M25", confidence: 93 } }),
     terminate: async () => {}
   })
