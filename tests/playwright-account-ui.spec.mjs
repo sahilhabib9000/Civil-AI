@@ -7,7 +7,7 @@ test.describe("CIVIL AI production account browser smoke", () => {
     const response = await page.goto(`${base}/account.html`, { waitUntil: "domcontentloaded" });
     expect(response?.ok()).toBeTruthy();
     await expect(page).toHaveTitle(/CIVIL AI/i);
-    await expect(page.getByRole("button", { name: /create account/i })).toBeVisible();
+    await expect(page.locator("#registerTab")).toBeVisible();
     await expect(page.locator("#registerEmail")).toHaveAttribute("type", "email");
     await expect(page.locator("#registerPassword")).toHaveAttribute("minlength", "12");
     await expect(page.locator("#registerPassword")).toHaveAttribute("maxlength", "128");
@@ -21,7 +21,7 @@ test.describe("CIVIL AI production account browser smoke", () => {
     await expect(page.locator("#registerForm")).toBeHidden();
     await expect(page.locator("#loginEmail")).toHaveAttribute("type", "email");
     await expect(page.locator("#loginPassword")).toHaveAttribute("type", "password");
-    await page.getByRole("button", { name: /create account/i }).click();
+    await page.locator("#registerTab").click();
     await expect(page.locator("#registerForm")).toBeVisible();
   });
 
