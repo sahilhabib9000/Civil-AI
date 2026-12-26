@@ -146,9 +146,16 @@ assert.match(cookieHeader,/Secure/i);
 assert.match(cookieHeader,/SameSite=None/i);
 const firstVerificationToken = sentVerificationToken;
 
+const retryRegistration = await call("/api/auth/register",{method:"POST",body:{email:email.toUpperCase(),password:"A-Different-Password-Should-Not-Replace"}});
+assert.equal(retryRegistration.status,200,"unverified duplicate registration retries email verification");
+assert.equal(emailSendCount,2);
+const retryVerificationToken = sentVerificationToken;
+assert.notEqual(retryVerificationToken,firstVerificationToken);
+assert.equal(DB.users[0].password_hash !== undefined,true,"existing account credentials remain intact");
+
 const resend = await call("/api/auth/resend-verification",{method:"POST",body:{email}});
 assert.equal(resend.status,200);
-assert.equal(emailSendCount,2);
+assert.equal(emailSendCount,3);
 const currentVerificationToken = sentVerificationToken;
 assert.notEqual(currentVerificationToken,firstVerificationToken);
 
@@ -167,8 +174,11 @@ DB.verificationTokens.push({token_hash:expiredHash,user_id:DB.users[0].id,create
 const expiredVerification = await call("/api/auth/verify-email",{method:"POST",body:{token:expiredToken}});
 assert.equal(expiredVerification.status,400,"expired verification token is rejected");
 
+const emailSendCountBeforeVerifiedDuplicate = emailSendCount;
 const duplicate = await call("/api/auth/register",{method:"POST",body:{email:email.toUpperCase(),password}});
-assert.equal(duplicate.status,409);
+assert.equal(duplicate.status,200,"verified duplicate registration receives a safe generic response");
+assert.equal(emailSendCount,emailSendCountBeforeVerifiedDuplicate,"verified accounts do not receive unnecessary verification emails");
+assert.match((await duplicate.json()).message,/sign in instead/i);
 const me = await call("/api/auth/me",{cookie:sessionCookie});
 const meBody = await me.json();
 assert.equal(meBody.user.email_verified,true);
