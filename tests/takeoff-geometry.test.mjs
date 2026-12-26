@@ -9,7 +9,7 @@ test("drawing scale calibrates known 5 metre reference", () => {
 });
 test("calibration rejects invalid points and unsupported units", () => {
   assert.throws(()=>calibrateDrawingScale({x:1,y:1},{x:1,y:1},5),/different calibration points/);
-  assert.throws(()=>calibrateDrawingScale({x:0,y:0},{x:10,y:0},5,"ft"),/Unsupported/);
+  assert.ok(Math.abs(calibrateDrawingScale({x:0,y:0},{x:10,y:0},5,"ft").metresPerPixel-0.1524)<1e-10);\n  assert.throws(()=>calibrateDrawingScale({x:0,y:0},{x:10,y:0},5,"yd"),/Unsupported/);
 });
 test("polygon area uses calibrated square scale", () => {
   const scale=calibrateDrawingScale({x:0,y:0},{x:100,y:0},1);
