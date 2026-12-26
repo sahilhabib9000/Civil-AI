@@ -450,15 +450,24 @@ document.getElementById("runTakeoffOcr").addEventListener("click",async()=>{
   if(takeoffPdfDocument.numPages<1)throw new Error("The PDF contains no pages.");
   if(takeoffPdfDocument.numPages>30)throw new Error("This first release supports PDFs up to 30 pages. Split the drawing into smaller PDFs.");
   const pagesToRun=Math.min(maxPages,takeoffPdfDocument.numPages);
-  status.textContent="PDF opened locally: "+takeoffPdfDocument.numPages+" page(s). Preparing English OCR…";
+  status.textContent="PDF opened locally: "+takeoffPdfDocument.numPages+" page(s). Preparing enhanced English OCR (2.5× render, sparse-text pass with block retry)…";
   takeoffPdfWorker=await tesseract.createWorker("eng",1,{logger:m=>{if(m.status==="recognizing text")status.textContent="OCR in progress: "+Math.round((m.progress||0)*100)+"% on current page…";}});
   for(let pageNo=1;pageNo<=pagesToRun;pageNo++){
    status.textContent="Rendering page "+pageNo+" of "+pagesToRun+"…";
-   const page=await takeoffPdfDocument.getPage(pageNo),viewport=page.getViewport({scale:1.5});
+   const page=await takeoffPdfDocument.getPage(pageNo),viewport=page.getViewport({scale:2.5});
    const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
    canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
    await page.render({canvasContext:ctx,viewport}).promise;
-   const recognized=await takeoffPdfWorker.recognize(canvas);
+   // Sparse-plan OCR first; retry dense text layout when confidence is weak.
+   await takeoffPdfWorker.setParameters({tessedit_pageseg_mode:"11",preserve_interword_spaces:"1"});
+   const sparsePass=await takeoffPdfWorker.recognize(canvas);
+   let recognized=sparsePass,ocrPass="sparse_text";
+   if(Number(sparsePass.data.confidence||0)<82){
+    await takeoffPdfWorker.setParameters({tessedit_pageseg_mode:"6",preserve_interword_spaces:"1"});
+    const blockPass=await takeoffPdfWorker.recognize(canvas);
+    if(Number(blockPass.data.confidence||0)>Number(sparsePass.data.confidence||0)){recognized=blockPass;ocrPass="text_block_retry"}
+   }
+   // Confidence is a page-level OCR signal, not a guarantee of dimension correctness.
    const card=document.createElement("section");card.className="item";card.style.marginTop="12px";
    const heading=document.createElement("strong");heading.textContent="PDF page "+pageNo+" · OCR draft";card.append(heading);
    const preview=document.createElement("canvas");preview.width=Math.min(420,canvas.width);preview.height=Math.round(canvas.height*preview.width/canvas.width);preview.style.maxWidth="100%";preview.style.height="auto";preview.style.border="1px solid #29445f";
@@ -475,7 +484,7 @@ document.getElementById("runTakeoffOcr").addEventListener("click",async()=>{
     status.textContent="Description copied from page "+pageNo+". Check the unit and enter the measured quantity manually.";
     document.getElementById("takeoffQuantity").focus();
    });card.append(useText);
-   const confidence=document.createElement("p");confidence.className="muted";confidence.textContent="OCR confidence: "+Math.round(recognized.data.confidence||0)+"% · Not a verified measurement";card.append(confidence);
+   const confidence=document.createElement("p");confidence.className="muted";confidence.textContent="OCR confidence: "+Math.round(recognized.data.confidence||0)+"% · Pass: "+ocrPass+" · Not a verified measurement";card.append(confidence);
    results.append(card);canvas.width=0;canvas.height=0;
   }
   status.textContent="OCR finished for "+pagesToRun+" page(s). Review and edit each draft. No dimensions or quantities were calculated.";
