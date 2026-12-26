@@ -1,0 +1,10 @@
+{
+  "source": "Proposed_Residential_Building_G2_Provision_Complete_15Sheets(1).pdf",
+  "page_count": 15,
+  "fixture_type": "transcribed_ocr_regression_cases",
+  "note": "Expected dimension strings transcribed from the user's supplied PDF for parser regression. This is not the original PDF and does not validate OCR recognition or drawing geometry.",
+  "cases": [
+    { "page": 8, "ocr_text": "34'-0\" x 34'-0\"; 31'-0\" x 34'-0\"; 10'-4\"", "expected_pairs": 2 },
+    { "page": 9, "ocr_text": "34'-0\" x 34'-0\"; 34'-0\" x 31'-0\"; 11'-4\"", "expected_pairs": 2 }
+  ]
+}
