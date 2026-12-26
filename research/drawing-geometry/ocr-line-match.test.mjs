@@ -1,9 +1,14 @@
 import assert from 'node:assert/strict';
 import {matchDimensions} from './ocr-line-match.mjs';
-const word=(text,x,y)=>({text,confidence:95,bbox:{x0:x-5,x1:x+5,y0:y-5,y1:y+5}});
+const word=(text,x,y,confidence=95)=>({text,confidence,bbox:{x0:x-5,x1:x+5,y0:y-5,y1:y+5}});
 const lines=[{x1:0,y1:20,x2:100,y2:20},{x1:0,y1:100,x2:200,y2:100}];
 assert.equal(matchDimensions([word('5000mm',50,10),word('10m',100,90)],lines).metresPerPixel,0.05);
 assert.equal(matchDimensions([word('5000mm',50,10),word('20m',100,90)],lines).status,'conflict');
 assert.equal(matchDimensions([word('5000',50,10)],lines).status,'manual_required');
 assert.equal(matchDimensions([word('5000mm',50,10)],[lines[0],lines[0]]).matches.length,0);
-console.log('OCR matching tests passed');
+const ftLines=[{x1:0,y1:20,x2:200,y2:20},{x1:0,y1:100,x2:100,y2:100}];
+assert.equal(matchDimensions([word("34'-0\"",50,10),word("17'-0\"",50,90)],ftLines).status,'review_required');
+const split=[word('34',50,10),word("'",58,10),word('-',62,10),word('0',68,10),word('"',73,10),word("17'-0\"",50,90)];
+assert.equal(matchDimensions(split,ftLines).matches.length,2);
+assert.equal(matchDimensions([word("34'-0\"",50,10,60)],ftLines).matches.length,0);
+console.log('Metric and architectural feet-inch OCR matching tests passed');
