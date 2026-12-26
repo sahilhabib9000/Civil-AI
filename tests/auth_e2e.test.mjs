@@ -146,7 +146,7 @@ assert.match(cookieHeader,/Secure/i);
 assert.match(cookieHeader,/SameSite=None/i);
 const firstVerificationToken = sentVerificationToken;
 
-const retryRegistration = await call("/api/auth/register",{method:"POST",body:{email:email.toUpperCase(),password:"A-Different-Password-Should-Not-Replace"});
+const retryRegistration = await call("/api/auth/register",{method:"POST",body:{email:email.toUpperCase(),password:"A-Different-Password-Should-Not-Replace"}});
 assert.equal(retryRegistration.status,200,"unverified duplicate registration retries email verification");
 assert.equal(emailSendCount,2);
 const retryVerificationToken = sentVerificationToken;
