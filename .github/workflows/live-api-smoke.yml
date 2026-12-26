@@ -5,6 +5,10 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/live-api-smoke.yml"
+  workflow_run:
+    workflows: ["Deploy CIVIL AI Worker"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -17,6 +21,10 @@ concurrency:
 jobs:
   live-api:
     name: Check production Worker endpoints
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     steps:
       - name: Test live health and authentication endpoints
