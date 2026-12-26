@@ -2,7 +2,7 @@ name: CIVIL AI Real Engine PDF OCR Accuracy
 on:
   pull_request:
     branches: [main]
-    paths: ["premium-workspace.html","takeoff-geometry.js","takeoff-geometry-ui.js","tests/takeoff-geometry.test.mjs","tests/real_engine_pdf_ocr_accuracy.browser.test.cjs",".github/workflows/real-engine-pdf-ocr-accuracy.yml"]
+    paths: ["premium-workspace.html","takeoff-geometry.js","takeoff-geometry-ui.js","tests/takeoff-geometry.test.mjs","tests/real_engine_pdf_ocr_accuracy.browser.test.cjs","research/drawing-geometry/ocr-line-match.mjs","research/drawing-geometry/ocr-line-match.test.mjs","research/drawing-geometry/dimension-scale.mjs","research/drawing-geometry/dimension-scale.test.mjs","takeoff-geometry.js","takeoff-geometry-ui.js",".github/workflows/real-engine-pdf-ocr-accuracy.yml"]
   workflow_dispatch:
 permissions:
   contents: read

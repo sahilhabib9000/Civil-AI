@@ -9,7 +9,8 @@ test("drawing scale calibrates known 5 metre reference", () => {
 });
 test("calibration rejects invalid points and unsupported units", () => {
   assert.throws(()=>calibrateDrawingScale({x:1,y:1},{x:1,y:1},5),/different calibration points/);
-  assert.throws(()=>calibrateDrawingScale({x:0,y:0},{x:10,y:0},5,"ft"),/Unsupported/);
+  assert.ok(Math.abs(calibrateDrawingScale({x:0,y:0},{x:10,y:0},5,"ft").metresPerPixel-0.1524)<1e-10);
+  assert.throws(()=>calibrateDrawingScale({x:0,y:0},{x:10,y:0},5,"yd"),/Unsupported/);
 });
 test("polygon area uses calibrated square scale", () => {
   const scale=calibrateDrawingScale({x:0,y:0},{x:100,y:0},1);
@@ -31,4 +32,20 @@ test("BOQ suggestions create review-required area and perimeter items", () => {
 });
 test("dimension extraction ignores zero and implausible dimensions", () => {
   assert.equal(extractDimensionLabels("0 x 4 m 900 x 800 m").length,0);
+});
+
+
+test("architectural feet-inch dimensions convert to metric BOQ suggestions", () => {
+  const result=extractDimensionLabels("PLOT 34'-0\" x 34'-0\"; BUILT UP 34'-0\" x 31'-0\"; GRID 11'-4\"",8,87);
+  assert.equal(result.length,2);
+  assert.ok(Math.abs(result[0].width_m-10.3632)<1e-8);
+  assert.ok(Math.abs(result[0].area_m2-107.39591424)<1e-6);
+  assert.ok(Math.abs(result[1].length_m-9.4488)<1e-8);
+  assert.equal(result[0].ocr_confidence,87);
+  assert.equal(result[0].review_required,true);
+});
+test("feet and inches calibration accepts architectural units", () => {
+  const scale=calibrateDrawingScale({x:0,y:0},{x:100,y:0},34,"ft");
+  assert.ok(Math.abs(scale.metresPerPixel-0.103632)<1e-10);
+  assert.throws(()=>calibrateDrawingScale({x:0,y:0},{x:100,y:0},34,"yd"),/Unsupported/);
 });
