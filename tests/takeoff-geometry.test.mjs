@@ -39,7 +39,7 @@ test("architectural feet-inch dimensions convert to metric BOQ suggestions", () 
   const result=extractDimensionLabels("PLOT 34'-0\" x 34'-0\"; BUILT UP 34'-0\" x 31'-0\"; GRID 11'-4\"",8,87);
   assert.equal(result.length,2);
   assert.ok(Math.abs(result[0].width_m-10.3632)<1e-8);
-  assert.ok(Math.abs(result[0].area_m2-107.39586624)<1e-6);
+  assert.ok(Math.abs(result[0].area_m2-107.39591424)<1e-6);
   assert.ok(Math.abs(result[1].length_m-9.4488)<1e-8);
   assert.equal(result[0].ocr_confidence,87);
   assert.equal(result[0].review_required,true);
