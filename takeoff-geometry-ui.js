@@ -1,3 +1,4 @@
+import {matchDimensions} from "./research/drawing-geometry/ocr-line-match.mjs";
 import { candidatesFromRaster, candidateBoq } from "./pdf-raster-geometry.mjs";
 import { calibrateDrawingScale, measureLine, polygonArea, extractDimensionLabels, generateBoqSuggestions } from "./takeoff-geometry.js";
 const output=document.getElementById("takeoffOcrPagesResult");
@@ -15,6 +16,25 @@ function install(card){
  const panel=document.createElement("div");panel.className="item";panel.style.marginTop="10px";
  panel.innerHTML='<strong>Scale calibration & drawing measurements</strong><p class="muted">Click points on the drawing preview. Calibrate with a known printed dimension before measuring. OCR-derived dimensions and BOQ rows remain review drafts.</p><div class="grid"><div class="field"><label>Known distance</label><input type="number" min="0.001" step="any" value="5" data-known-length></div><div class="field"><label>Unit</label><select data-known-unit><option value="m">m</option><option value="mm">mm</option><option value="cm">cm</option></select></div></div><div class="grid"><button type="button" data-mode="calibrate">Calibrate scale (2 clicks)</button><button type="button" data-mode="line">Measure line (2 clicks)</button><button type="button" data-mode="area">Measure area (3+ clicks)</button><button type="button" data-finish-area>Finish area</button></div><div class="grid"><button type="button" data-raster>Detect drawing geometry</button><button type="button" data-raster-boq>Generate geometry quantity draft</button></div><div data-raster-result class="result"></div><div class="grid"><button type="button" data-extract>Extract dimension labels from OCR</button><button type="button" data-boq>Generate BOQ quantity draft</button></div><p class="muted" data-status>Scale not calibrated. Select a mode above.</p><div data-measures class="result"></div><div data-dimensions class="result"></div><div data-boq-list class="result"></div><button type="button" data-add-boq hidden>Add draft rows to BOQ Generator</button><button type="button" data-export hidden>Export BOQ draft CSV</button>';
  card.append(panel);
+ const auto=document.createElement("button");auto.type="button";auto.textContent="Propose scale and geometry BOQ from OCR";panel.prepend(auto);
+ const autoStatus=document.createElement("p");autoStatus.className="muted";auto.after(autoStatus);
+ auto.addEventListener("click",async()=>{
+  auto.disabled=true;scale=null;boqRows=[];exportButton.hidden=true;addBoqButton.hidden=true;
+  try{
+   if(!window.Tesseract?.recognize)throw new Error("OCR engine unavailable. Use manual calibration.");
+   autoStatus.textContent="Reading dimension labels…";
+   const {data}=await window.Tesseract.recognize(canvas,"eng");
+   const geometry=candidatesFromRaster(canvas.getContext("2d").getImageData(0,0,canvas.width,canvas.height));
+   const result=matchDimensions(data.words||[],geometry.segments);
+   if(result.status!=="review_required" || result.matches.length<2)throw new Error("Insufficient consistent dimension matches. Use manual calibration.");
+   scale={metresPerPixel:result.metresPerPixel};raster=geometry;
+   const page=Number(card.querySelector("strong").textContent.match(/\d+/)?.[0]||1);
+   boqRows=candidateBoq(raster.rectangles,scale.metresPerPixel,page);
+   autoStatus.textContent="Proposed scale: "+scale.metresPerPixel.toPrecision(5)+" m/pixel from "+result.matches.length+" matches. Check scale, boundaries and overlaps before adding.";
+   panel.querySelector("[data-boq-list]").textContent=boqRows.map(x=>x.description+": "+x.quantity+" "+x.unit+" · REVIEW REQUIRED").join("\n");
+   exportButton.hidden=!boqRows.length;addBoqButton.hidden=!boqRows.length;
+  }catch(e){autoStatus.textContent=e.message}finally{auto.disabled=false}
+ });
  const status=panel.querySelector("[data-status]"),measures=panel.querySelector("[data-measures]"),dimensionsBox=panel.querySelector("[data-dimensions]"),boqBox=panel.querySelector("[data-boq-list]"),known=panel.querySelector("[data-known-length]"),unit=panel.querySelector("[data-known-unit]"),exportButton=panel.querySelector("[data-export]");
  const addBoqButton=panel.querySelector("[data-add-boq]");
  let mode="",points=[],scale=null,dimensionRows=[],boqRows=[],measureRows=[],raster=null;
