@@ -164,8 +164,16 @@ assert.notEqual(currentVerificationToken,firstVerificationToken);
 mockEmailResponseStatus = 403;
 const resendBeforeFailure = emailSendCount;
 const failedResend = await call("/api/auth/resend-verification",{method:"POST",body:{email}});
-assert.equal(failedResend.status,503,"provider rejection is surfaced as a delivery failure");
+assert.equal(failedResend.status,200,"anonymous resend keeps a generic response to prevent account enumeration");
+assert.match((await failedResend.json()).message,/if the account exists/i);
 assert.equal(emailSendCount,resendBeforeFailure+1);
+
+// The same failure is actionable for the account owner after sign-in.
+mockEmailResponseStatus = 403;
+const signedInFailedResend = await call("/api/auth/resend-verification",{method:"POST",body:{email},cookie:sessionCookie});
+assert.equal(signedInFailedResend.status,503,"signed-in owner receives a delivery failure");
+assert.match((await signedInFailedResend.json()).error,/could not be sent/i);
+assert.equal(emailSendCount,resendBeforeFailure+2);
 mockEmailResponseStatus = 200;
 
 const oldToken = await call("/api/auth/verify-email",{method:"POST",body:{token:firstVerificationToken}});
