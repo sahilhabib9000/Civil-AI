@@ -44,6 +44,15 @@ h1{font-size:clamp(30px,5vw,42px);margin:9px 0}h2{font-size:20px;margin:0 0 16px
 <div class="detail"><span class="label">Premium access</span><span class="value" id="premium">Not active</span></div>
 <p class="note">Premium tools remain locked until a verified payment or approved entitlement is recorded.</p><a href="premium.html" style="display:inline-block;margin-top:12px;font-weight:700">View Premium Plans / Checkout →</a>
 </section>
+<section class="panel diagnostics" style="grid-column:span 12">
+<h2>Razorpay Test Mode Diagnostics</h2>
+<p class="note">Run a read-only credential check while signed in. After it passes, you can create one unpaid ₹599 Individual test order to confirm order creation. This does not open checkout or capture a payment.</p>
+<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px">
+<button id="checkRazorpay" type="button">Run read-only check</button>
+<button id="createTestOrder" type="button" disabled>Create ₹599 test order</button>
+</div>
+<div id="razorpayDiagnosticResult" class="empty" role="status" aria-live="polite" style="margin-top:14px">Not checked yet.</div>
+</section>
 <section class="panel projects"><h2>My Projects</h2><div id="projectSummary" class="empty">Loading your saved projects…</div><a href="premium-workspace.html" style="display:inline-block;margin-top:14px;font-weight:700">Open Project Workspace →</a></section>
 <section class="panel tools"><h2>Your CIVIL AI Tools</h2><div class="toolgrid">
 <article class="tool"><h3>Concrete Calculator</h3><p>Estimate concrete volume and nominal material quantities.</p><a href="app.html#civil-concrete">Open free tool →</a></article>
@@ -86,6 +95,29 @@ document.getElementById("premium").style.color=premium?"#8af0c8":"#cbd5e1";
 document.getElementById("dashboardContent").hidden=false;
 if(premium){try{const p=await api("/api/premium/projects");const active=p.projects.filter(x=>x.status==="active").length;const total=p.projects.length;document.getElementById("projectSummary").textContent=total?`${active} active · ${total-active} completed/archived · ${total} saved project(s).`:"No projects saved yet. Create your first project in the Premium workspace.";}catch(e){document.getElementById("projectSummary").textContent="Project summary unavailable. Open the Premium workspace to retry."}}else{document.getElementById("projectSummary").textContent="Premium access is required to save and manage projects."}
 }catch(error){showError(error.message+" Please refresh the page or sign in again.")}})();
+let razorpayCredentialsAccepted=false;
+const diagnosticBox=document.getElementById("razorpayDiagnosticResult");
+const checkButton=document.getElementById("checkRazorpay");
+const orderButton=document.getElementById("createTestOrder");
+checkButton.addEventListener("click",async()=>{
+ checkButton.disabled=true;orderButton.disabled=true;razorpayCredentialsAccepted=false;diagnosticBox.textContent="Checking Razorpay Test Mode credentials using a read-only Orders request…";
+ try{
+  const result=await api("/api/payments/diagnostics/credentials");
+  razorpayCredentialsAccepted=Boolean(result.ok&&result.credentials_accepted&&result.mode==="test");
+  diagnosticBox.textContent=razorpayCredentialsAccepted?"PASS — Razorpay accepted the configured Test Mode credentials. No order or payment was created.":(result.diagnostic||"Credential check did not pass.");
+  orderButton.disabled=!razorpayCredentialsAccepted;
+ }catch(error){diagnosticBox.textContent="CHECK FAILED — "+error.message+" Make sure you are signed in here with a verified account.";}
+ finally{checkButton.disabled=false;}
+});
+orderButton.addEventListener("click",async()=>{
+ if(!razorpayCredentialsAccepted)return;
+ orderButton.disabled=true;diagnosticBox.textContent="Creating one unpaid Individual test order (₹599) in Razorpay Test Mode…";
+ try{
+  const order=await api("/api/payments/order",{plan_id:"individual"});
+  diagnosticBox.textContent="TEST ORDER CREATED — "+order.order_id+" | ₹"+(order.amount/100)+" INR | "+order.mode.toUpperCase()+". No payment was captured and Premium access has not been activated.";
+ }catch(error){diagnosticBox.textContent="TEST ORDER FAILED — "+error.message;}
+ finally{orderButton.disabled=false;}
+});
 document.getElementById("logout").addEventListener("click",async()=>{try{await api("/api/auth/logout",{});window.location.replace("account.html")}catch(error){showError(error.message)}});
 </script>
 </body>
