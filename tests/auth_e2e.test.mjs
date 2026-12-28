@@ -47,9 +47,11 @@ class MemoryD1 {
           return {success:true};
         }
         if (sql.startsWith("UPDATE email_verification_tokens SET used_at")) {
-          const [usedAt,second] = args;
+          const [usedAt, second, third] = args;
           db.verificationTokens.forEach(x => {
-            if ((sql.includes("user_id = ?") ? x.user_id === second : x.token_hash === second) && x.used_at === null) x.used_at = usedAt;
+            const matchesUser = sql.includes("user_id = ?") ? x.user_id === second : x.token_hash === second;
+            const excludesToken = sql.includes("token_hash != ?") ? x.token_hash !== third : true;
+            if (matchesUser && excludesToken && x.used_at === null) x.used_at = usedAt;
           });
           return {success:true,meta:{changes:1}};
         }
