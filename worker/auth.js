@@ -10,7 +10,7 @@ async function sendVerificationEmail(env, email, token) {
       hasApiKey: Boolean(env?.RESEND_API_KEY),
       hasEmailFrom: Boolean(env?.EMAIL_FROM)
     });
-    return false;
+    return { emailSent: false, providerStatus: null, providerError: { code: "configuration_missing" } };
   }
   const verifyUrl = `https://civil-ai.pages.dev/verify-email.html?token=${encodeURIComponent(token)}`;
   let result;
@@ -60,10 +60,34 @@ async function issueVerification(db, env, userId, email) {
   const token = bytesToBase64Url(crypto.getRandomValues(new Uint8Array(32)));
   const tokenHash = await digestHex(token);
   const now = Math.floor(Date.now() / 1000);
-  await db.prepare("UPDATE email_verification_tokens SET used_at = ? WHERE user_id = ? AND used_at IS NULL").bind(now, userId).run();
+
+  // Persist the candidate token before delivery, but keep the previous token
+  // valid until the provider confirms that the new email was accepted.
   await db.prepare("INSERT INTO email_verification_tokens (token_hash, user_id, created_at, expires_at, used_at) VALUES (?, ?, ?, ?, NULL)")
     .bind(tokenHash, userId, now, now + VERIFICATION_SECONDS).run();
-  return await sendVerificationEmail(env, email, token);
+
+  let emailResult;
+  try {
+    emailResult = await sendVerificationEmail(env, email, token);
+  } catch (error) {
+    emailResult = {
+      emailSent: false,
+      providerStatus: null,
+      providerError: { code: "delivery_exception", name: error instanceof Error ? error.name : "UnknownError" }
+    };
+  }
+
+  if (!emailResult?.emailSent) {
+    // A failed delivery must not invalidate the user's last working link.
+    await db.prepare("UPDATE email_verification_tokens SET used_at = ? WHERE token_hash = ? AND used_at IS NULL")
+      .bind(now, tokenHash).run();
+    return emailResult || { emailSent: false, providerStatus: null, providerError: { code: "delivery_failed" } };
+  }
+
+  // Only retire older links after the provider has accepted the new message.
+  await db.prepare("UPDATE email_verification_tokens SET used_at = ? WHERE user_id = ? AND used_at IS NULL AND token_hash != ?")
+    .bind(now, userId, tokenHash).run();
+  return emailResult;
 }
 
 
@@ -224,12 +248,13 @@ export async function handleAuthRequest(request, env, origin) {
     if (existing) {
       // A previous registration may have created the account but the user may
       // have missed the verification email. Never replace its password or data.
-      if (Number(existing.email_verified) !== 1 && env?.RESEND_API_KEY && env?.EMAIL_FROM) {
+      if (Number(existing.email_verified) !== 1) {
         try {
           const emailResult = await issueVerification(env.DB, env, existing.id, email);
           console.log("CIVIL AI existing-account verification retry", {
             emailSent: Boolean(emailResult?.emailSent),
-            providerStatus: emailResult?.providerStatus ?? null
+            providerStatus: emailResult?.providerStatus ?? null,
+            ...(emailResult?.providerError ? { providerError: emailResult.providerError } : {})
           });
         } catch (error) {
           console.error("CIVIL AI existing-account verification retry failed:", {
@@ -238,7 +263,7 @@ export async function handleAuthRequest(request, env, origin) {
         }
       }
       return response({
-        message: "If an unverified account exists, a verification email has been sent. If your email is already verified, sign in instead."
+        message: "If an unverified account exists, check your inbox for a verification email. If it does not arrive, use Resend verification. If your email is already verified, sign in instead."
       }, 200, origin);
     }
     const salt = crypto.getRandomValues(new Uint8Array(16));
@@ -312,15 +337,25 @@ export async function handleAuthRequest(request, env, origin) {
     const email = typeof parsed.body?.email === "string" ? parsed.body.email.trim().toLowerCase() : "";
     if (!EMAIL_RE.test(email) || email.length > 254) return response({ error: "If the account exists and needs verification, an email will be sent." }, 200, origin);
     const user = await env.DB.prepare("SELECT id, email_verified FROM users WHERE email = ? AND status = 'active' LIMIT 1").bind(email).first();
-    if (user && Number(user.email_verified) !== 1 && env?.RESEND_API_KEY && env?.EMAIL_FROM) {
-      const emailResult = await issueVerification(env.DB, env, user.id, email);
-      console.log("CIVIL AI verification resend result", {
-        userFound: true,
-        emailVerified: false,
-        emailSent: emailResult.emailSent,
-        providerStatus: emailResult.providerStatus,
-        ...(emailResult.providerError ? { providerError: emailResult.providerError } : {})
-      });
+    if (user && Number(user.email_verified) !== 1) {
+      try {
+        const emailResult = await issueVerification(env.DB, env, user.id, email);
+        console.log("CIVIL AI verification resend result", {
+          userFound: true,
+          emailVerified: false,
+          emailSent: Boolean(emailResult?.emailSent),
+          providerStatus: emailResult?.providerStatus ?? null,
+          ...(emailResult?.providerError ? { providerError: emailResult.providerError } : {})
+        });
+        if (!emailResult?.emailSent) {
+          return response({ error: "Verification email could not be sent right now. Please try again later." }, 503, origin);
+        }
+      } catch (error) {
+        console.error("CIVIL AI verification resend failed:", {
+          name: error instanceof Error ? error.name : "UnknownError"
+        });
+        return response({ error: "Verification email could not be sent right now. Please try again later." }, 503, origin);
+      }
     } else {
       console.log("CIVIL AI verification resend skipped", {
         userFound: Boolean(user),
