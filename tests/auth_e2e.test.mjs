@@ -95,6 +95,7 @@ const password = "Strong-Test-Password-2026!";
 const cookieName = "__Host-civilai_session";
 let sentVerificationToken = "";
 let emailSendCount = 0;
+let mockEmailResponseStatus = 200;
 
 globalThis.fetch = async (_url, options) => {
   assert.match(options.headers.Authorization,/Bearer test-resend-key/);
@@ -104,7 +105,7 @@ globalThis.fetch = async (_url, options) => {
   assert.ok(match,"verification email contains a one-time link");
   sentVerificationToken = decodeURIComponent(match[1]);
   emailSendCount++;
-  return new Response(JSON.stringify({id:"test-email"}),{status:200,headers:{"Content-Type":"application/json"}});
+  return new Response(JSON.stringify(mockEmailResponseStatus === 200 ? {id:"test-email"} : {name:"validation_error",statusCode:mockEmailResponseStatus,message:"Test provider rejection"}),{status:mockEmailResponseStatus,headers:{"Content-Type":"application/json"}});
 };
 
 async function call(path,{method="GET",body,cookie,contentType="application/json",customEnv=env}={}) {
@@ -158,6 +159,14 @@ assert.equal(resend.status,200);
 assert.equal(emailSendCount,3);
 const currentVerificationToken = sentVerificationToken;
 assert.notEqual(currentVerificationToken,firstVerificationToken);
+
+// A provider rejection must report failure and preserve the last delivered link.
+mockEmailResponseStatus = 403;
+const resendBeforeFailure = emailSendCount;
+const failedResend = await call("/api/auth/resend-verification",{method:"POST",body:{email}});
+assert.equal(failedResend.status,503,"provider rejection is surfaced as a delivery failure");
+assert.equal(emailSendCount,resendBeforeFailure+1);
+mockEmailResponseStatus = 200;
 
 const oldToken = await call("/api/auth/verify-email",{method:"POST",body:{token:firstVerificationToken}});
 assert.equal(oldToken.status,400,"resending invalidates the previous token");
