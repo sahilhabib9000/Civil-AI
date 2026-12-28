@@ -61,6 +61,17 @@ export async function handleEarlyAccessRequest(request, env, { jsonResponse, ori
   if (!env?.RESEND_API_KEY || !env?.EMAIL_FROM) {
     return jsonResponse({ error: "Registration email service is not configured." }, 503, origin);
   }
+  if (!env?.DB) return jsonResponse({ error: "Registration database is not configured." }, 503, origin);
+  const now = Math.floor(Date.now() / 1000);
+  const registrationId = crypto.randomUUID();
+  try {
+    await env.DB.prepare(
+      "INSERT INTO early_access_registrations (id, name, email, country, phone, role, interests_json, suggestion, consent, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?) ON CONFLICT(email) DO UPDATE SET name = excluded.name, country = excluded.country, phone = excluded.phone, role = excluded.role, interests_json = excluded.interests_json, suggestion = excluded.suggestion, consent = 1, updated_at = excluded.updated_at"
+    ).bind(registrationId, name, email, country, phone || null, role, JSON.stringify(interests), suggestion || null, now, now).run();
+  } catch (error) {
+    console.error("CIVIL AI early-access database write failed:", { name: error instanceof Error ? error.name : "UnknownError" });
+    return jsonResponse({ error: "Could not save registration. Please try again later." }, 503, origin);
+  }
   const fields = [
     ["Name", name], ["Email", email], ["Country", country], ["Phone / WhatsApp", phone || "Not provided"],
     ["Role", role], ["Interested features", interests.join(", ")], ["Suggestion", suggestion || "None"]
