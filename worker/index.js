@@ -450,6 +450,29 @@ export default {
         return jsonResponse({ error: "Admin access denied." }, 403, origin);
       }
 
+      if (url.pathname === "/api/admin/early-access") {
+        if (request.method !== "GET") return jsonResponse({ error: "Method not allowed." }, 405, origin);
+        const search = (url.searchParams.get("search") || "").trim().slice(0, 120).toLowerCase();
+        try {
+          const totals = await env.DB.prepare("SELECT COUNT(*) AS total FROM early_access_registrations").first();
+          const result = await env.DB.prepare(
+            "SELECT id, name, email, country, phone, role, interests_json, suggestion, created_at, updated_at FROM early_access_registrations WHERE (? = '' OR instr(lower(email), ?) > 0 OR instr(lower(name), ?) > 0) ORDER BY created_at DESC LIMIT 100"
+          ).bind(search, search, search).all();
+          return jsonResponse({
+            total_registrations: Number(totals?.total || 0),
+            registrations: (result?.results || []).map(item => ({
+              ...item,
+              interests: (() => { try { const value = JSON.parse(item.interests_json || "[]"); return Array.isArray(value) ? value : []; } catch { return []; } })()
+            })),
+            limit: 100,
+            search
+          }, 200, origin);
+        } catch (error) {
+          console.error("CIVIL AI admin early-access list failed:", { name: error instanceof Error ? error.name : "UnknownError" });
+          return jsonResponse({ error: "Could not load early-access registrations. Confirm migration 0023 is applied." }, 503, origin);
+        }
+      }
+
       if (url.pathname === "/api/admin/customers/detail") {
         if (request.method !== "GET") return jsonResponse({ error: "Method not allowed." }, 405, origin);
         const userId = (url.searchParams.get("id") || "").trim();
