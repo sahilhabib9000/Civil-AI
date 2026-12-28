@@ -14,6 +14,7 @@ import { handlePremiumTeamRequest, handleTeamInvitationAccept } from "./premium-
 import { handleTeamProjectSharing } from "./premium-project-sharing.js";
 import { buildInternalAccountExclusion } from "./internal-accounts.js";
 import { handleContactRequest } from "./contact.js";
+import { handleEarlyAccessRequest } from "./early-access.js";
 import { handleBillingRequest } from "./billing.js";
 import { processBillingEmailOutbox } from "./billing-notifications.js";
 
@@ -89,6 +90,16 @@ export default {
     const isStateChangingMethod = !["GET", "HEAD"].includes(request.method);
     if (hasSessionCookie && isStateChangingMethod && !origin) {
       return jsonResponse({ error: "A trusted Origin is required for session changes." }, 403, "");
+    }
+
+    if (url.pathname === "/api/early-access") {
+      try {
+        const registrationResponse = await handleEarlyAccessRequest(request, env, { jsonResponse, origin });
+        if (registrationResponse) return registrationResponse;
+      } catch (error) {
+        console.error("CIVIL AI early-access handler failed:", { name: error instanceof Error ? error.name : "UnknownError" });
+        return jsonResponse({ error: "Could not submit registration. Please try again later." }, 503, origin);
+      }
     }
 
     if (url.pathname === "/api/contact") {
