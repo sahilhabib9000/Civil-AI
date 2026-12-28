@@ -66,7 +66,7 @@ export async function handleEarlyAccessRequest(request, env, { jsonResponse, ori
   const registrationId = crypto.randomUUID();
   try {
     await env.DB.prepare(
-      "INSERT INTO early_access_registrations (id, name, email, country, phone, role, interests_json, suggestion, consent, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?) ON CONFLICT(email) DO UPDATE SET name = excluded.name, country = excluded.country, phone = excluded.phone, role = excluded.role, interests_json = excluded.interests_json, suggestion = excluded.suggestion, consent = 1, updated_at = excluded.updated_at"
+      "INSERT INTO early_access_registrations (id, name, email, country, phone, role, interests_json, suggestion, consent, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?) ON CONFLICT DO UPDATE SET name = excluded.name, country = excluded.country, phone = excluded.phone, role = excluded.role, interests_json = excluded.interests_json, suggestion = excluded.suggestion, consent = 1, updated_at = excluded.updated_at"
     ).bind(registrationId, name, email, country, phone || null, role, JSON.stringify(interests), suggestion || null, now, now).run();
   } catch (error) {
     console.error("CIVIL AI early-access database write failed:", { name: error instanceof Error ? error.name : "UnknownError" });
