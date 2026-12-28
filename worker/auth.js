@@ -348,7 +348,13 @@ export async function handleAuthRequest(request, env, origin) {
           ...(emailResult?.providerError ? { providerError: emailResult.providerError } : {})
         });
         if (!emailResult?.emailSent) {
-          return response({ error: "Verification email could not be sent right now. Please try again later." }, 503, origin);
+          // Keep the public response generic to avoid revealing whether an email
+          // address belongs to an account. Only the matching signed-in user gets
+          // a precise delivery failure so the account UI can explain the retry.
+          const sessionUser = await getSessionUser(request, env);
+          if (sessionUser?.id === user.id) {
+            return response({ error: "Verification email could not be sent right now. Please try again later." }, 503, origin);
+          }
         }
       } catch (error) {
         console.error("CIVIL AI verification resend failed:", {
