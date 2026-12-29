@@ -4,30 +4,73 @@ const SESSION_COOKIE = "__Host-civilai_session";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const VERIFICATION_SECONDS = 86400;
 
-async function sendVerificationEmail(env, email, token) {
-  if (!env?.RESEND_API_KEY || !env?.EMAIL_FROM) {
-    console.warn("CIVIL AI verification email skipped: Resend configuration missing", {
-      hasApiKey: Boolean(env?.RESEND_API_KEY),
-      hasEmailFrom: Boolean(env?.EMAIL_FROM)
+function hasConfiguredEmailProvider(env) {
+  return Boolean(
+    (env?.GOOGLE_APPS_SCRIPT_URL && env?.GOOGLE_APPS_SCRIPT_SHARED_SECRET) ||
+    (env?.RESEND_API_KEY && env?.EMAIL_FROM)
+  );
+}
+
+async function sendViaAppsScript(env, email, token) {
+  const verifyUrl = `https://civil-ai.pages.dev/verify-email.html?token=${encodeURIComponent(token)}`;
+  try {
+    const result = await fetch(env.GOOGLE_APPS_SCRIPT_URL, {
+      method: "POST",
+      redirect: "follow",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        secret: env.GOOGLE_APPS_SCRIPT_SHARED_SECRET,
+        to: email,
+        subject: "Verify your CIVIL AI account",
+        textBody: `Welcome to CIVIL AI. Verify your email address using this one-time link (expires in 24 hours): ${verifyUrl} If you did not create this account, ignore this email.`,
+        htmlBody: `<div style="font-family:Arial,sans-serif;line-height:1.6"><h2>Welcome to CIVIL AI</h2><p>Verify your email address. This one-time link expires in 24 hours.</p><p><a href="${verifyUrl}">Verify my email</a></p><p>If you did not create this account, ignore this email.</p></div>`
+      })
     });
-    return { emailSent: false, providerStatus: null, providerError: { code: "configuration_missing" } };
+    let payload = null;
+    try { payload = await result.json(); } catch {}
+    const emailSent = result.ok && payload?.ok === true;
+    console.log("CIVIL AI Google Apps Script provider response", {
+      status: result.status,
+      ok: emailSent
+    });
+    return {
+      emailSent,
+      provider: "google_apps_script",
+      providerStatus: result.status,
+      providerError: emailSent ? null : { code: payload?.error === "Unauthorized" ? "authentication_failed" : "provider_rejected" }
+    };
+  } catch (error) {
+    console.error("CIVIL AI Google Apps Script request failed", {
+      name: error instanceof Error ? error.name : "UnknownError"
+    });
+    return {
+      emailSent: false,
+      provider: "google_apps_script",
+      providerStatus: null,
+      providerError: { code: "request_failed", name: error instanceof Error ? error.name : "UnknownError" }
+    };
   }
+}
+
+async function sendViaResend(env, email, token) {
   const verifyUrl = `https://civil-ai.pages.dev/verify-email.html?token=${encodeURIComponent(token)}`;
   let result;
-  try { result = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { "Authorization": `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from: env.EMAIL_FROM,
-      to: [email],
-      subject: "Verify your CIVIL AI account",
-      html: `<div style="font-family:Arial,sans-serif;line-height:1.6"><h2>Welcome to CIVIL AI</h2><p>Verify your email address. This one-time link expires in 24 hours.</p><p><a href="${verifyUrl}">Verify my email</a></p><p>If you did not create this account, ignore this email.</p></div>`
-    })
-  }); } catch (error) {
+  try {
+    result = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: env.EMAIL_FROM,
+        to: [email],
+        subject: "Verify your CIVIL AI account",
+        html: `<div style="font-family:Arial,sans-serif;line-height:1.6"><h2>Welcome to CIVIL AI</h2><p>Verify your email address. This one-time link expires in 24 hours.</p><p><a href="${verifyUrl}">Verify my email</a></p><p>If you did not create this account, ignore this email.</p></div>`
+      })
+    });
+  } catch (error) {
     console.error("CIVIL AI Resend request failed", {
       name: error instanceof Error ? error.name : "UnknownError"
     });
-    return { emailSent: false, providerStatus: null, providerError: { code: "request_failed", name: error instanceof Error ? error.name : "UnknownError" } };
+    return { emailSent: false, provider: "resend", providerStatus: null, providerError: { code: "request_failed", name: error instanceof Error ? error.name : "UnknownError" } };
   }
   let providerError = null;
   if (!result.ok) {
@@ -37,7 +80,7 @@ async function sendVerificationEmail(env, email, token) {
         name: typeof payload?.name === "string" ? payload.name.slice(0, 80) : null,
         statusCode: Number.isFinite(Number(payload?.statusCode)) ? Number(payload.statusCode) : null,
         message: typeof payload?.message === "string"
-          ? payload.message.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[redacted-email]").slice(0, 240)
+          ? payload.message.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, "[redacted-email]").slice(0, 240)
           : null
       };
     } catch {
@@ -49,13 +92,34 @@ async function sendVerificationEmail(env, email, token) {
     ok: result.ok,
     ...(providerError ? { providerError } : {})
   });
-  return {
-    emailSent: result.ok,
-    providerStatus: result.status,
-    providerError
-  };
+  return { emailSent: result.ok, provider: "resend", providerStatus: result.status, providerError };
 }
 
+async function sendVerificationEmail(env, email, token) {
+  const appsScriptConfigured = Boolean(env?.GOOGLE_APPS_SCRIPT_URL && env?.GOOGLE_APPS_SCRIPT_SHARED_SECRET);
+  const resendConfigured = Boolean(env?.RESEND_API_KEY && env?.EMAIL_FROM);
+
+  if (appsScriptConfigured) {
+    const appsScriptResult = await sendViaAppsScript(env, email, token);
+    if (appsScriptResult.emailSent) return appsScriptResult;
+
+    console.warn("CIVIL AI Google Apps Script delivery failed; checking Resend fallback", {
+      providerStatus: appsScriptResult.providerStatus,
+      errorCode: appsScriptResult.providerError?.code || "unknown"
+    });
+    if (!resendConfigured) return appsScriptResult;
+  }
+
+  if (resendConfigured) return await sendViaResend(env, email, token);
+
+  console.warn("CIVIL AI verification email skipped: no email provider is configured");
+  return {
+    emailSent: false,
+    provider: null,
+    providerStatus: null,
+    providerError: { code: "configuration_missing" }
+  };
+}
 async function issueVerification(db, env, userId, email) {
   const token = bytesToBase64Url(crypto.getRandomValues(new Uint8Array(32)));
   const tokenHash = await digestHex(token);
@@ -236,7 +300,7 @@ export async function handleAuthRequest(request, env, origin) {
       return response({ error: "Registration protection is not configured or temporarily unavailable." }, 503, origin);
     }
     if (!hasDatabase(env)) return response({ error: "Account storage is not configured yet." }, 503, origin);
-    if (!env?.RESEND_API_KEY || !env?.EMAIL_FROM) return response({ error: "Email verification service is not configured." }, 503, origin);
+    if (!hasConfiguredEmailProvider(env)) return response({ error: "Email verification service is not configured." }, 503, origin);
     const parsed = await readJson(request);
     if (parsed.error) return response({ error: "Invalid registration request." }, parsed.error, origin);
     const email = typeof parsed.body?.email === "string" ? parsed.body.email.trim().toLowerCase() : "";
