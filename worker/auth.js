@@ -40,8 +40,15 @@ async function sendViaAppsScript(env, email, token) {
       providerError: emailSent ? null : { code: payload?.error === "Unauthorized" ? "authentication_failed" : "provider_rejected" }
     };
   } catch (error) {
+    const safeErrorText = (value) => typeof value === "string"
+      ? value.replace(/https?:\/\/[^\s"'<>]+/gi, "[redacted-url]").slice(0, 180)
+      : null;
+    const cause = error instanceof Error && error.cause instanceof Error ? error.cause : null;
     console.error("CIVIL AI Google Apps Script request failed", {
-      name: error instanceof Error ? error.name : "UnknownError"
+      name: error instanceof Error ? error.name : "UnknownError",
+      message: safeErrorText(error instanceof Error ? error.message : null),
+      causeName: cause?.name || null,
+      causeMessage: safeErrorText(cause?.message || null)
     });
     return {
       emailSent: false,
