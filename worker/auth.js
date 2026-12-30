@@ -41,7 +41,7 @@ async function sendViaAppsScript(env, email, token) {
     };
   } catch (error) {
     const safeErrorText = (value) => typeof value === "string"
-      ? value.replace(/https?:\\/\\/[^\\s"'<>]+/gi, "[redacted-url]").slice(0, 180)
+      ? value.replace(/https?:\/\/[^\s"'<>]+/gi, "[redacted-url]").slice(0, 180)
       : null;
     const cause = error instanceof Error && error.cause instanceof Error ? error.cause : null;
     console.error("CIVIL AI Google Apps Script request failed", {
