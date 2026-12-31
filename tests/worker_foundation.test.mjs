@@ -36,14 +36,20 @@ test("untrusted preflight requests are rejected", async () => {
 });
 
 
-test("CIVIL AI HTTPS Pages preview origins are allowed", async () => {
-  const previewOrigin = "https://fix-pages-preview-cors.civil-ai.pages.dev";
-  const response = await worker.fetch(new Request("https://backend.example/api/health", {
-    headers: { Origin: previewOrigin }
-  }));
-  assert.equal(response.status, 200);
-  assert.equal(response.headers.get("access-control-allow-origin"), previewOrigin);
-  assert.equal(response.headers.get("access-control-allow-credentials"), "true");
+test("CIVIL AI Pages preview origins are rejected and receive no credentialed CORS access", async () => {
+  const previewOrigins = [
+    "https://fix-pages-preview-cors.civil-ai.pages.dev",
+    "https://b817c7a9.civil-ai.pages.dev",
+    "https://civil-ai-git-main-sahilhabib9000.pages.dev"
+  ];
+  for (const previewOrigin of previewOrigins) {
+    const response = await worker.fetch(new Request("https://backend.example/api/health", {
+      headers: { Origin: previewOrigin }
+    }));
+    assert.equal(response.status, 403, previewOrigin);
+    assert.equal(response.headers.get("access-control-allow-origin"), null, previewOrigin);
+    assert.equal(response.headers.get("access-control-allow-credentials"), null, previewOrigin);
+  }
 });
 
 test("unrelated Pages projects and insecure preview origins are rejected", async () => {
