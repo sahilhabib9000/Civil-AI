@@ -30,6 +30,39 @@ jobs:
         run: |
           git clone --depth 1 --branch main https://github.com/sahilhabib9000/civilailandingpage.git landing-source
 
+      - name: Route all Premium Workflow cards to Premium Workspace
+        working-directory: landing-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const file = 'src/components/WorkflowsAndPlans.tsx';
+          let source = fs.readFileSync(file, 'utf8');
+          const oldHandler = `                onClick={() => {
+                  if (wf.toolKey) {
+                    onChangeTool(wf.toolKey);
+                    document
+                      .getElementById('calculators')
+                      ?.scrollIntoView({ behavior: 'smooth' });
+                  } else {
+                    onInquireWorkflow(wf.title);
+                  }
+                }}`;
+          const newHandler = `                onClick={() => {
+                  window.location.assign('/premium-workspace.html');
+                }}`;
+          if (source.includes(newHandler)) {
+            console.log('Premium Workflow card routing is already fixed.');
+          } else if (source.includes(oldHandler)) {
+            source = source.replace(oldHandler, newHandler);
+            fs.writeFileSync(file, source);
+            console.log('All Premium Workflow cards now open Premium Workspace.');
+          } else {
+            throw new Error('Expected Premium Workflow card handler was not found; refusing an unsafe build.');
+          }
+          NODE
+
       - name: Connect landing contact form to CIVIL AI enquiry API
         working-directory: landing-source
         run: node ../tools/patch-contact-form.mjs
