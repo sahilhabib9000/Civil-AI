@@ -65,6 +65,39 @@ jobs:
           assert.equal(health.response.headers.get('access-control-allow-origin'), origin,
             'frontend origin must be allowed by CORS');
 
+          // Make exactly one small, non-personal production AI request to verify
+          // the complete POST -> Cloudflare AI -> JSON answer path.
+          const aiResponse = await fetch(base + '/api/ai/ask', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+              Origin: origin
+            },
+            body: JSON.stringify({
+              question: 'Explain nominal mix and design mix concrete in simple terms.'
+            }),
+            signal: AbortSignal.timeout(60000)
+          });
+          const aiText = await aiResponse.text();
+          let aiBody;
+          try { aiBody = JSON.parse(aiText); }
+          catch {
+            throw new Error(`/api/ai/ask: expected JSON, received HTTP ${aiResponse.status}: ${aiText.slice(0, 300)}`);
+          }
+          console.log('/api/ai/ask: HTTP', aiResponse.status, {
+            answerPresent: typeof aiBody.answer === 'string' && aiBody.answer.trim().length > 0,
+            model: aiBody.model,
+            disclaimerPresent: typeof aiBody.disclaimer === 'string' && aiBody.disclaimer.length > 0
+          });
+          assert.equal(aiResponse.status, 200, 'AI assistant must return HTTP 200');
+          assert.equal(aiResponse.headers.get('access-control-allow-origin'), origin,
+            'AI endpoint must allow the configured frontend origin');
+          assert.equal(typeof aiBody.answer, 'string', 'AI response must contain an answer string');
+          assert.ok(aiBody.answer.trim().length > 0, 'AI answer must not be empty');
+          assert.equal(aiBody.model, health.body.model, 'AI response model must match the active health model');
+          assert.equal(typeof aiBody.disclaimer, 'string', 'AI response must include its disclaimer');
+
           const me = await getJson('/api/auth/me');
           assert.equal(me.response.status, 200, 'auth/me should respond successfully when D1 is configured');
           assert.equal(me.body.user, null, 'unauthenticated request must not create or expose a user');
@@ -88,5 +121,5 @@ jobs:
           console.log('Untrusted origin: HTTP', blocked.status);
           assert.equal(blocked.status, 403, 'untrusted origins must be rejected');
 
-          console.log('LIVE API SMOKE TESTS PASSED');
+          console.log('LIVE API AND AI ASSISTANT SMOKE TESTS PASSED');
           NODE
