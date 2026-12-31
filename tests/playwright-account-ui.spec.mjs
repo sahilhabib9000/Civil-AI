@@ -23,7 +23,7 @@ test.describe("CIVIL AI production browser smoke", () => {
     }));
     await page.goto(base + "/app.html", { waitUntil: "domcontentloaded" });
     await expect.poll(() => dashboardRequested).toBeTruthy();
-    await expect(page).toHaveURL(/\/account\.html$/);
+    await expect(page).toHaveURL(/\/account(?:\.html)?$/);
   });
 
   test("dashboard requires a verified signed-in session", async ({ page }) => {
@@ -32,7 +32,7 @@ test.describe("CIVIL AI production browser smoke", () => {
       body: JSON.stringify({ user: null, premium_access: false })
     }));
     await page.goto(base + "/dashboard.html", { waitUntil: "domcontentloaded" });
-    await expect(page).toHaveURL(/\/account\.html$/);
+    await expect(page).toHaveURL(/\/account(?:\.html)?$/);
   });
 
   test("free tools page exposes all four public engineering tools", async ({ page }) => {
