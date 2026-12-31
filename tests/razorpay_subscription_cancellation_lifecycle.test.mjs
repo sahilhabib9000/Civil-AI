@@ -27,7 +27,7 @@ class LifecycleDb {
           return {meta:{changes:0}};
         }
         if(sql.includes("INSERT OR IGNORE INTO subscription_payment_receipts")){
-          const receipt={receipt_number:values[1],amount_minor:values[6],currency:"INR",captured_at:values[10],cycle_start:values[8],cycle_end:values[9]};
+          const receipt={receipt_number:values[1],amount_minor:values[6],currency:"INR",captured_at:values[9],cycle_start:values[7],cycle_end:values[8]};
           db.receipts.set(values[4],receipt);return {meta:{changes:1}};
         }
         if(sql.includes("INSERT OR IGNORE INTO billing_email_outbox")) return {meta:{changes:1}};
