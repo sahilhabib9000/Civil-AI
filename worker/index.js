@@ -19,16 +19,14 @@ import { handleBillingRequest } from "./billing.js";
 import { processBillingEmailOutbox } from "./billing-notifications.js";
 
 const ALLOWED_ORIGIN = "https://civil-ai.pages.dev";
-const PREVIEW_HOST_SUFFIX = ".civil-ai.pages.dev";
 
 function isAllowedOrigin(origin) {
   if (!origin) return false;
   try {
     const parsed = new URL(origin);
-    if (parsed.protocol !== "https:" || parsed.origin !== origin) return false;
-    return parsed.origin === ALLOWED_ORIGIN ||
-      (parsed.hostname.endsWith(PREVIEW_HOST_SUFFIX) &&
-       parsed.hostname.length > PREVIEW_HOST_SUFFIX.length);
+    return parsed.protocol === "https:" &&
+      parsed.origin === origin &&
+      parsed.origin === ALLOWED_ORIGIN;
   } catch {
     return false;
   }
