@@ -18,6 +18,7 @@ def read(name):
 files = {
     "index": read("index.html"),
     "app": read("app.html"),
+    "free_tools": read("free-tools.html"),
     "dashboard": read("dashboard.html"),
     "premium_workspace": read("premium-workspace.html"),
     "premium_business": read("worker/premium-business.js"),
@@ -62,7 +63,7 @@ def finding(code, severity, area, title, detail, next_step):
 def has(text, pattern):
     return bool(re.search(pattern, text, re.I | re.M))
 
-idx, worker, auth = files["app"], files["worker"], files["auth"]
+idx, worker, auth = files["free_tools"], files["worker"], files["auth"]
 payments_worker, premium_worker = files["payments_worker"], files["premium_worker"]
 coverage["frontend_calculators"] = {
     "concrete": "function ccCalculate" in idx,
