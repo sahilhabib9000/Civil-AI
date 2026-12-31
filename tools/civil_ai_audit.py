@@ -103,7 +103,7 @@ def audit(path):
     missing_local_files = []
     landing_build_workflow = Path(".github/workflows/sync-landing-page.yml").is_file()
     for link in sorted(set(parser.local_links)):
-        target = (path.parent / link).resolve()
+        target = (Path(link.lstrip("/")) if link.startswith("/") else path.parent / link).resolve()
         # index.html is generated from the landing-page repository after merge.
         if not target.is_file() and not (link == "index.html" and landing_build_workflow):
             missing_local_files.append(link)
