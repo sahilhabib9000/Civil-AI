@@ -151,7 +151,9 @@ test("subscription cancellation requests cycle-end cancellation using Test Mode 
     const payload = await response.json();
     assert.equal(payload.cancelled, true);
     assert.equal(payload.cancel_at_cycle_end, true);
-    assert.equal(db.updated.values[1], 1);
+    assert.equal(db.updated.sql.includes("cancel_at_cycle_end = 1"), true);
+    assert.equal(db.updated.values[0], "active");
+    assert.ok(Number.isSafeInteger(db.updated.values[1]) && db.updated.values[1] > 0);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -184,18 +186,18 @@ test("full refund sends the exact captured INR amount to Razorpay Test Mode with
   globalThis.fetch = async (url, options) => {
     call = { url: String(url), options };
     return new Response(JSON.stringify({
-      id: "rfnd_test_123", payment_id: "pay_test_123", amount: 59900, currency: "INR", status: "created"
+      id: "rfnd_test_123", payment_id: "pay_test123", amount: 59900, currency: "INR", status: "created"
     }), { status: 200, headers: { "Content-Type": "application/json" } });
   };
   try {
     const response = await handleRefundRequest(
       makeSessionRequest("https://worker.example/api/payments/refund", {
-        payment_id: "pay_test_123", request_key: "refund_test_request_1234", reason: "test validation"
+        payment_id: "pay_test123", request_key: "refund_test_request_1234", reason: "test validation"
       }),
       { ...TEST_ENV, DB: db }, ""
     );
     assert.equal(response.status, 201);
-    assert.equal(call.url, "https://api.razorpay.com/v1/payments/pay_test_123/refund");
+    assert.equal(call.url, "https://api.razorpay.com/v1/payments/pay_test123/refund");
     assert.equal(call.options.method, "POST");
     assert.equal(call.options.headers.Authorization, "Basic " + btoa("rzp_test_Abc123:test_secret_value"));
     assert.equal(call.options.headers["Idempotency-Key"], "civil-ai-refund-refund_test_request_1234");
@@ -214,13 +216,13 @@ test("full refund sends the exact captured INR amount to Razorpay Test Mode with
 test("refund webhook rejects an invalid signature without changing the refund ledger", async () => {
   const db = new RefundDb();
   db.refundRequest = {
-    provider_payment_id: "pay_test_123", amount_minor: 59900,
+    provider_payment_id: "pay_test123", amount_minor: 59900,
     currency: "INR", status: "created", provider_refund_id: "rfnd_test_123", user_id: "customer-1"
   };
   const body = JSON.stringify({
     id: "evt_refund_bad_sig", event: "refund.processed",
     payload: { refund: { entity: {
-      id: "rfnd_test_123", payment_id: "pay_test_123",
+      id: "rfnd_test_123", payment_id: "pay_test123",
       amount: 59900, currency: "INR"
     } } }
   });
@@ -236,13 +238,13 @@ test("refund webhook rejects an invalid signature without changing the refund le
 test("valid signed refund webhook reconciles the matching refund once and ignores replay", async () => {
   const db = new RefundDb();
   db.refundRequest = {
-    provider_payment_id: "pay_test_123", amount_minor: 59900,
+    provider_payment_id: "pay_test123", amount_minor: 59900,
     currency: "INR", status: "created", provider_refund_id: "rfnd_test_123", user_id: "customer-1"
   };
   const body = JSON.stringify({
     id: "evt_refund_processed", event: "refund.processed",
     payload: { refund: { entity: {
-      id: "rfnd_test_123", payment_id: "pay_test_123",
+      id: "rfnd_test_123", payment_id: "pay_test123",
       amount: 59900, currency: "INR"
     } } }
   });
