@@ -42,7 +42,7 @@
     const isAppButton = control.matches('button, [role="button"]') &&
       /^(get started|sign in|log in|login|open app|access workspace)$/i.test(label);
     const isAppLink = control.matches('a') && (
-      /^account.html(?:[?#].*)?$/i.test(href) ||
+      /^(account|premium-workspace).html(?:[?#].*)?$/i.test(href) ||
       /^(get started|sign in|log in|login|open app|access workspace)$/i.test(label)
     );
 
