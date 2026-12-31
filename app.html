@@ -4,11 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<meta http-equiv="refresh" content="0;url=/dashboard.html">
 <title>Opening CIVIL AI Workspace</title>
-<script>window.location.replace("/dashboard.html");</script>
+<script>
+(() => {
+  const destination = window.location.hash
+    ? "/free-tools.html" + window.location.hash
+    : "/dashboard.html";
+  window.location.replace(destination);
+})();
+</script>
 </head>
 <body>
-<p>Opening your CIVIL AI workspace… <a href="/dashboard.html">Continue to Dashboard</a></p>
+<p>Opening CIVIL AI… <a href="/dashboard.html">Continue to Dashboard</a> or <a href="/free-tools.html">open Free Tools</a>.</p>
 </body>
 </html>
