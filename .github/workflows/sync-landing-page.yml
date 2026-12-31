@@ -39,27 +39,18 @@ jobs:
           import fs from 'node:fs';
           const file = 'src/components/WorkflowsAndPlans.tsx';
           let source = fs.readFileSync(file, 'utf8');
-          const oldHandler = `                onClick={() => {
-                  if (wf.toolKey) {
-                    onChangeTool(wf.toolKey);
-                    document
-                      .getElementById('calculators')
-                      ?.scrollIntoView({ behavior: 'smooth' });
-                  } else {
-                    onInquireWorkflow(wf.title);
-                  }
-                }}`;
           const newHandler = `                onClick={() => {
                   window.location.assign('/premium-workspace.html');
                 }}`;
+          const cardHandler = /onClick=\{\(\)\s*=>\s*\{\s*if\s*\(wf\.toolKey\)\s*\{[\s\S]*?onInquireWorkflow\(wf\.title\);\s*\}\s*\}\}/;
           if (source.includes(newHandler)) {
             console.log('Premium Workflow card routing is already fixed.');
-          } else if (source.includes(oldHandler)) {
-            source = source.replace(oldHandler, newHandler);
+          } else if (cardHandler.test(source)) {
+            source = source.replace(cardHandler, newHandler.trim());
             fs.writeFileSync(file, source);
             console.log('All Premium Workflow cards now open Premium Workspace.');
           } else {
-            throw new Error('Expected Premium Workflow card handler was not found; refusing an unsafe build.');
+            throw new Error('Premium Workflow card handler pattern not found; refusing an unsafe build.');
           }
           NODE
 
@@ -141,7 +132,7 @@ jobs:
               const isAppButton = control.matches('button, [role="button"]') &&
                 /^(get started|sign in|log in|login|open app|access workspace)$/i.test(label);
               const isAppLink = control.matches('a') && (
-                /^(account|premium-workspace)\.html(?:[?#].*)?$/i.test(href) ||
+                /^account\.html(?:[?#].*)?$/i.test(href) ||
                 /^(get started|sign in|log in|login|open app|access workspace)$/i.test(label)
               );
 
