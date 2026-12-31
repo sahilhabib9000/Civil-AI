@@ -1,0 +1,25 @@
+name: CIVIL AI Razorpay Provider Readiness Tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "worker/payments.js"
+      - "worker/refunds.js"
+      - "worker/razorpay-subscriptions.js"
+      - "tests/razorpay-provider-readiness.test.mjs"
+      - ".github/workflows/razorpay-provider-readiness.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  provider-readiness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run mocked Razorpay Test Mode lifecycle checks
+        run: node --test tests/razorpay-provider-readiness.test.mjs tests/payments.test.mjs tests/razorpay_subscriptions.test.mjs tests/razorpay_subscription_cancellation_lifecycle.test.mjs tests/refunds.test.mjs tests/razorpay_subscription_credentials.test.mjs
