@@ -5,7 +5,7 @@ import { handleSubscriptionWebhookEvent } from "../worker/razorpay-subscriptions
 class LifecycleDb {
   constructor() {
     this.subscription={id:"local-1",user_id:"user-1",plan_id:"individual",provider_plan_id:"plan_test_1"};
-    this.events=new Set(); this.entitlements=new Map(); this.lastEventCreatedAt=null; this.updated=null;
+    this.events=new Set(); this.entitlements=new Map(); this.receipts=new Map(); this.lastEventCreatedAt=null; this.updated=null;
   }
   prepare(sql) {
     const db=this; let values=[];
@@ -13,6 +13,8 @@ class LifecycleDb {
       async first(){
         if(sql.includes("FROM razorpay_subscriptions WHERE provider_subscription_id")) return {...db.subscription,last_event_created_at:db.lastEventCreatedAt};
         if(sql.includes("FROM webhook_events")) return db.events.has(values[0])?{event_id:values[0]}:null;
+        if(sql.includes("FROM subscription_payment_receipts WHERE provider_payment_id")) return db.receipts.get(values[0]) || null;
+        if(sql.includes("SELECT email FROM users WHERE id = ?")) return {email:"customer@example.test"};
         throw new Error("Unexpected first query "+sql);
       },
       async run(){
@@ -24,6 +26,11 @@ class LifecycleDb {
           const incoming=values[6]; if(db.lastEventCreatedAt===null||incoming>=db.lastEventCreatedAt){db.updated={status:values[0],cancel_at_cycle_end:values[4],current_end:values[3]};db.lastEventCreatedAt=incoming;return {meta:{changes:1}};}
           return {meta:{changes:0}};
         }
+        if(sql.includes("INSERT OR IGNORE INTO subscription_payment_receipts")){
+          const receipt={receipt_number:values[1],amount_minor:values[6],currency:"INR",captured_at:values[10],cycle_start:values[8],cycle_end:values[9]};
+          db.receipts.set(values[4],receipt);return {meta:{changes:1}};
+        }
+        if(sql.includes("INSERT OR IGNORE INTO billing_email_outbox")) return {meta:{changes:1}};
         if(sql.includes("INSERT OR IGNORE INTO webhook_events")){
           const id=values[0],had=db.events.has(id);db.events.add(id);return {meta:{changes:had?0:1}};
         }
