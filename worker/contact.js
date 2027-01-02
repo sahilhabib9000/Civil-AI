@@ -82,15 +82,76 @@ export async function handleContactRequest(request, env, { jsonResponse, origin 
       error: "Enter a valid name, email address and project brief (10–5000 characters)."
     }, 400, origin);
   }
-  if (!env?.RESEND_API_KEY || !env?.EMAIL_FROM) {
-    return jsonResponse({ error: "The enquiry email service is not configured." }, 503, origin);
-  }
-
   const safeName = escapeHtml(name);
   const safeEmail = escapeHtml(email);
   const safeProject = escapeHtml(projectType || "Not specified");
   const safeMessage = escapeHtml(message).replace(/\n/g, "<br>");
   const subjectProject = (projectType || "General").replace(/[\r\n]/g, " ").slice(0, 80);
+  const subject = `CIVIL AI Project Enquiry — ${subjectProject}`;
+  const textBody = [
+    "New CIVIL AI project enquiry",
+    `Name: ${name}`,
+    `Email: ${email}`,
+    `Project type: ${projectType || "Not specified"}`,
+    "",
+    message
+  ].join("\n");
+  const htmlBody = `<div style="font-family:Arial,sans-serif;line-height:1.6"><h2>New CIVIL AI project enquiry</h2><p><strong>Name:</strong> ${safeName}</p><p><strong>Email:</strong> ${safeEmail}</p><p><strong>Project type:</strong> ${safeProject}</p><p><strong>Project brief:</strong><br>${safeMessage}</p></div>`;
+
+  // Prefer the existing Google Apps Script Gmail service. Keep Resend as a
+  // compatibility fallback only when the Apps Script settings are absent.
+  if (env?.GOOGLE_APPS_SCRIPT_URL && env?.GOOGLE_APPS_SCRIPT_SHARED_SECRET) {
+    let scriptUrl;
+    try {
+      scriptUrl = new URL(env.GOOGLE_APPS_SCRIPT_URL);
+    } catch {
+      return jsonResponse({ error: "The enquiry email service is not configured correctly." }, 503, origin);
+    }
+    if (scriptUrl.protocol !== "https:" || scriptUrl.hostname !== "script.google.com" ||
+        !/^\/macros\/s\/[^/]+\/exec$/.test(scriptUrl.pathname)) {
+      return jsonResponse({ error: "The enquiry email service is not configured correctly." }, 503, origin);
+    }
+
+    let scriptResponse;
+    try {
+      scriptResponse = await fetch(scriptUrl.toString(), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          secret: env.GOOGLE_APPS_SCRIPT_SHARED_SECRET,
+          to: CONTACT_RECIPIENT,
+          subject,
+          textBody,
+          htmlBody
+        })
+      });
+    } catch (error) {
+      console.error("CIVIL AI Google Apps Script request failed:", {
+        name: error instanceof Error ? error.name : "UnknownError"
+      });
+      return jsonResponse({ error: "Could not send your enquiry. Please try again later." }, 502, origin);
+    }
+
+    let scriptResult;
+    try {
+      scriptResult = await scriptResponse.json();
+    } catch {
+      scriptResult = null;
+    }
+    if (!scriptResponse.ok || !scriptResult?.ok) {
+      console.error("CIVIL AI Google Apps Script rejected enquiry:", {
+        status: scriptResponse.status,
+        reason: typeof scriptResult?.error === "string" ? scriptResult.error : "Invalid response"
+      });
+      return jsonResponse({ error: "Could not send your enquiry. Please try again later." }, 502, origin);
+    }
+    return jsonResponse({ ok: true, message: "Your enquiry was sent successfully." }, 200, origin);
+  }
+
+  // Legacy Resend path remains available until the Gmail service is configured.
+  if (!env?.RESEND_API_KEY || !env?.EMAIL_FROM) {
+    return jsonResponse({ error: "The enquiry email service is not configured." }, 503, origin);
+  }
   let providerResponse;
   try {
     providerResponse = await fetch("https://api.resend.com/emails", {
@@ -103,16 +164,9 @@ export async function handleContactRequest(request, env, { jsonResponse, origin 
         from: env.EMAIL_FROM,
         to: [CONTACT_RECIPIENT],
         reply_to: email,
-        subject: `CIVIL AI Project Enquiry — ${subjectProject}`,
-        text: [
-          "New CIVIL AI project enquiry",
-          `Name: ${name}`,
-          `Email: ${email}`,
-          `Project type: ${projectType || "Not specified"}`,
-          "",
-          message
-        ].join("\n"),
-        html: `<div style="font-family:Arial,sans-serif;line-height:1.6"><h2>New CIVIL AI project enquiry</h2><p><strong>Name:</strong> ${safeName}</p><p><strong>Email:</strong> ${safeEmail}</p><p><strong>Project type:</strong> ${safeProject}</p><p><strong>Project brief:</strong><br>${safeMessage}</p></div>`
+        subject,
+        text: textBody,
+        html: htmlBody
       })
     });
   } catch (error) {
