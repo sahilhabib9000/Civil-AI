@@ -1,4 +1,4 @@
-const CONTACT_RECIPIENT = "sahilhabib9000@gmail.com";
+const CONTACT_RECIPIENT = "sahilrockhabib@gmail.com";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function escapeHtml(value) {
