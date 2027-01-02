@@ -41,7 +41,7 @@ test("contact enquiry sends a Resend email to the configured CIVIL AI inbox", as
     const response = await handleContactRequest(request(), env, context);
     assert.equal(response.status, 200);
     assert.equal((await response.json()).ok, true);
-    assert.deepEqual(sent.to, ["sahilhabib9000@gmail.com"]);
+    assert.deepEqual(sent.to, ["sahilrockhabib@gmail.com"]);
     assert.equal(sent.reply_to, validBody.email);
     assert.match(sent.text, /Test Customer/);
   } finally {
