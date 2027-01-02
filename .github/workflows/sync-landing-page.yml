@@ -45,7 +45,7 @@ jobs:
             throw new Error('Could not locate the Premium Workflow cards section.');
           }
           const section = source.slice(sectionStart, sectionEnd);
-          const routesToWorkspace = /onClick=\\{\\(\\)\\s*=>\\s*window\\.location\\.assign\\(['"]https:\\/\\/civil-ai\\.pages\\.dev\\/premium-workspace\\.html['"]\\)\\}/.test(section);
+          const routesToWorkspace = section.includes("window.location.assign('https://civil-ai.pages.dev/premium-workspace.html')");
           if (!routesToWorkspace) {
             throw new Error('Premium Workflow cards do not route to the Premium Workspace.');
           }
