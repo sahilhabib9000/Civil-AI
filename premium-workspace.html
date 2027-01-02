@@ -125,6 +125,33 @@ button,.studio-actions button{background:#087eae!important;color:#fff!important}
 #planUsage .usage-fill{background:#34d399!important}
 #planUsage .usage-fill.is-full{background:#f59e0b!important}
 #planUsage .usage-retry{background:#087eae!important;color:#fff!important;border:1px solid #38bdf8!important}
+
+/* Strong visual emphasis for Plan & Usage Summary; prevent disabled/faded appearance */
+#planUsage{
+ opacity:1!important;filter:none!important;visibility:visible!important;
+ background:#102b45!important;
+ border:2px solid #38bdf8!important;
+ border-radius:16px!important;
+ box-shadow:0 0 0 2px rgba(56,189,248,.16),0 14px 34px rgba(0,0,0,.42)!important;
+ padding:24px!important;
+}
+#planUsage *{opacity:1!important;filter:none!important}
+#planUsage .usage-head{border-bottom:1px solid #45647f!important;padding-bottom:16px!important}
+#planUsage .usage-head h2{color:#ffffff!important;font-size:22px!important;font-weight:800!important}
+#planUsage .usage-meta,#planUsage .usage-state,#planUsage .usage-refresh{color:#d6e8f7!important;font-weight:600!important}
+#planUsage .usage-card{
+ background:#203f5d!important;border:1px solid #6b8ca9!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.07)!important;
+ border-radius:12px!important;padding:16px!important;
+}
+#planUsage .usage-card strong,#planUsage .usage-card-top strong{color:#ffffff!important;font-size:15px!important}
+#planUsage .usage-count{color:#ffffff!important;font-size:14px!important;font-weight:800!important}
+#planUsage .usage-foot{color:#d6e8f7!important}
+#planUsage .usage-track{background:#496781!important;height:10px!important}
+#planUsage .usage-fill{background:#39d98a!important}
+#planUsage .usage-fill.is-full{background:#ffb454!important}
+#planUsage #refreshUsage{background:#087eae!important;color:#ffffff!important;border:1px solid #63d5ff!important;opacity:1!important}
+#planUsage #refreshUsage:disabled{background:#087eae!important;color:#ffffff!important;opacity:1!important;cursor:wait!important}
 </style></head><body>
 <header><div class="brand">CIVIL AI · PREMIUM WORKSPACE</div><nav><a href="dashboard.html">Dashboard</a>　<a href="https://civilailandingpage.sahilhabib9000.workers.dev/">Home</a></nav></header>
 <main><section class="studio-intro"><div><div class="studio-kicker">CIVIL AI / ENGINEERING STUDIO</div><h1>See the work take shape.</h1></div><p>Explore how project information moves through quantities, structural checks, concrete trials and delivery planning. Select a workflow to see its visual workspace demonstration.</p></section>
