@@ -107,3 +107,46 @@ test("honeypot submissions are discarded without calling Resend", async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+test("contact enquiry uses the existing Google Apps Script Gmail service when configured", async () => {
+  const originalFetch = globalThis.fetch;
+  let sent;
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, "https://script.google.com/macros/s/test-deployment/exec");
+    sent = JSON.parse(options.body);
+    assert.equal(sent.secret, "test-shared-secret");
+    assert.equal(sent.to, "sahilrockhabib@gmail.com");
+    assert.equal(sent.subject, "CIVIL AI Project Enquiry — Commercial project");
+    assert.match(sent.textBody, /customer@example.com/);
+    assert.match(sent.htmlBody, /Test Customer/);
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  };
+  try {
+    const gmailEnv = {
+      ...env,
+      GOOGLE_APPS_SCRIPT_URL: "https://script.google.com/macros/s/test-deployment/exec",
+      GOOGLE_APPS_SCRIPT_SHARED_SECRET: "test-shared-secret"
+    };
+    const response = await handleContactRequest(request(), gmailEnv, context);
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).ok, true);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("contact enquiry fails closed when Google Apps Script rejects the message", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ ok: false, error: "Unauthorized" }), { status: 200 });
+  try {
+    const gmailEnv = {
+      ...env,
+      GOOGLE_APPS_SCRIPT_URL: "https://script.google.com/macros/s/test-deployment/exec",
+      GOOGLE_APPS_SCRIPT_SHARED_SECRET: "test-shared-secret"
+    };
+    const response = await handleContactRequest(request(), gmailEnv, context);
+    assert.equal(response.status, 502);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
