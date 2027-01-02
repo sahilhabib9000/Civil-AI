@@ -30,7 +30,7 @@ jobs:
         run: |
           git clone --depth 1 --branch main https://github.com/sahilhabib9000/civilailandingpage.git landing-source
 
-      - name: Route all Premium Workflow cards to Premium Workspace
+      - name: Verify Premium Workflow cards route to Premium Workspace
         working-directory: landing-source
         shell: bash
         run: |
@@ -38,20 +38,18 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           const file = 'src/components/WorkflowsAndPlans.tsx';
-          let source = fs.readFileSync(file, 'utf8');
-          const newHandler = `                onClick={() => {
-                  window.location.assign('/premium-workspace.html');
-                }}`;
-          const cardHandler = /onClick=\{\(\)\s*=>\s*\{\s*if\s*\(wf\.toolKey\)\s*\{[\s\S]*?onInquireWorkflow\(wf\.title\);\s*\}\s*\}\}/;
-          if (source.includes(newHandler)) {
-            console.log('Premium Workflow card routing is already fixed.');
-          } else if (cardHandler.test(source)) {
-            source = source.replace(cardHandler, newHandler.trim());
-            fs.writeFileSync(file, source);
-            console.log('All Premium Workflow cards now open Premium Workspace.');
-          } else {
-            throw new Error('Premium Workflow card handler pattern not found; refusing an unsafe build.');
+          const source = fs.readFileSync(file, 'utf8');
+          const sectionStart = source.indexOf('PREMIUM_WORKFLOWS.map((wf)');
+          const sectionEnd = source.indexOf('{/* Plans', sectionStart);
+          if (sectionStart < 0 || sectionEnd < 0) {
+            throw new Error('Could not locate the Premium Workflow cards section.');
           }
+          const section = source.slice(sectionStart, sectionEnd);
+          const routesToWorkspace = /onClick=\\{\\(\\)\\s*=>\\s*window\\.location\\.assign\\(['"]https:\\/\\/civil-ai\\.pages\\.dev\\/premium-workspace\\.html['"]\\)\\}/.test(section);
+          if (!routesToWorkspace) {
+            throw new Error('Premium Workflow cards do not route to the Premium Workspace.');
+          }
+          console.log('Verified: all Premium Workflow cards use the shared Premium Workspace route.');
           NODE
 
       - name: Connect landing contact form to CIVIL AI enquiry API
